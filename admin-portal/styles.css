@@ -79,6 +79,18 @@ body {
   margin: 0 auto 14px;
 }
 
+.crest-badge-img {
+  width: 74px;
+  height: 74px;
+  border-radius: 18px;
+  border: 1.5px solid var(--gold);
+  background: #141816;
+  object-fit: cover;
+  display: block;
+  margin: 0 auto 16px;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55), 0 0 0 4px rgba(214, 189, 150, 0.08);
+}
+
 .eyebrow {
   font-size: 11px;
   letter-spacing: 2.6px;
@@ -240,6 +252,46 @@ body {
   margin-bottom: 14px;
 }
 
+.success-box {
+  background: rgba(72, 184, 133, 0.12);
+  border: 1px solid rgba(72, 184, 133, 0.45);
+  color: #a9f0cc;
+  border-radius: var(--radius-sm);
+  padding: 10px 12px;
+  font-size: 13px;
+  margin-bottom: 14px;
+}
+
+.auth-link-row {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  margin-top: 12px;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.auth-link-split {
+  justify-content: space-between;
+}
+
+.auth-link-btn {
+  background: transparent;
+  border: none;
+  color: var(--gold);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  padding: 6px 4px;
+  font-family: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.auth-link-btn:hover {
+  color: var(--gold-strong);
+}
+
 .info-box {
   background: rgba(214, 189, 150, 0.08);
   border: 1px solid var(--gold-subtle);
@@ -304,6 +356,21 @@ body {
   font-weight: 700;
   font-size: 18px;
   flex-shrink: 0;
+}
+
+.sidebar-crest-img {
+  width: 42px;
+  height: 42px;
+  border-radius: 11px;
+  border: 1px solid var(--gold);
+  background: #141816;
+  object-fit: cover;
+  flex-shrink: 0;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+}
+
+.sidebar-change-pw-btn {
+  margin-top: 10px;
 }
 
 .sidebar-nav {

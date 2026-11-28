@@ -138,6 +138,7 @@
     token: null,
     tokenExpiresAt: 0,
     admin: null,
+    pendingResetEmail: "",
     activeModule: "overview",
     searchQuery: "",
     statusFilter: "ALL",
@@ -785,7 +786,351 @@
     }
     document.getElementById("dashboardView").classList.add("hidden");
     document.getElementById("loginView").classList.remove("hidden");
+    setLoginMode("password");
     showToast("Signed out of MILA Admin Control Center.");
+  }
+
+  function setLoginNotice(errMsg, okMsg) {
+    const errBox = document.getElementById("loginError");
+    const okBox = document.getElementById("loginSuccess");
+    if (errBox) {
+      if (errMsg) {
+        errBox.textContent = errMsg;
+        errBox.classList.remove("hidden");
+      } else {
+        errBox.textContent = "";
+        errBox.classList.add("hidden");
+      }
+    }
+    if (okBox) {
+      if (okMsg) {
+        okBox.textContent = okMsg;
+        okBox.classList.remove("hidden");
+      } else {
+        okBox.textContent = "";
+        okBox.classList.add("hidden");
+      }
+    }
+  }
+
+  function setLoginMode(mode) {
+    const loginForm = document.getElementById("loginForm");
+    const reqForm = document.getElementById("forgotOtpRequestForm");
+    const verifyForm = document.getElementById("forgotOtpVerifyForm");
+    const heading = document.getElementById("loginHeading");
+    const subheading = document.getElementById("loginSubheading");
+    if (!loginForm || !reqForm || !verifyForm) return;
+
+    setLoginNotice("", "");
+    loginForm.classList.toggle("hidden", mode !== "password");
+    reqForm.classList.toggle("hidden", mode !== "forgot_request");
+    verifyForm.classList.toggle("hidden", mode !== "forgot_verify");
+
+    const otpInput = document.getElementById("resetOtpCode");
+    const newPwInput = document.getElementById("resetNewPassword");
+    const confirmPwInput = document.getElementById("resetConfirmPassword");
+    if (mode !== "forgot_verify") {
+      if (otpInput) otpInput.value = "";
+      if (newPwInput) newPwInput.value = "";
+      if (confirmPwInput) confirmPwInput.value = "";
+    }
+
+    if (mode === "forgot_request") {
+      if (heading) heading.textContent = "Reset Admin Password";
+      if (subheading) subheading.textContent = "Enter your administrator email to receive a 6-digit OTP verification code.";
+      const typedEmail = (document.getElementById("adminEmail") && document.getElementById("adminEmail").value || "").trim();
+      const resetEmailInput = document.getElementById("resetAdminEmail");
+      if (resetEmailInput && !resetEmailInput.value.trim() && typedEmail) {
+        resetEmailInput.value = typedEmail;
+      }
+    } else if (mode === "forgot_verify") {
+      if (heading) heading.textContent = "Create New Password";
+      if (subheading) subheading.textContent = "Enter the 6-digit OTP from your email and choose your new admin password.";
+    } else {
+      if (heading) heading.textContent = "Administrator Sign In";
+      if (subheading) subheading.textContent = "Standalone web command center completely separate from the MILA client mobile app.";
+    }
+  }
+
+  async function handleSendResetOtp(rawEmail) {
+    setLoginNotice("", "");
+    const email = String(rawEmail || "").trim().toLowerCase();
+    if (!email || !email.includes("@")) {
+      setLoginNotice("Please enter a valid administrator email address.", "");
+      return;
+    }
+    if (!isValidSupabaseUrl(state.supabaseUrl) || !state.supabaseAnonKey) {
+      document.getElementById("connectionDetails").open = true;
+      setLoginNotice("Enter your Supabase Project URL and Publishable/Anon Key in Supabase Backend Connection below.", "");
+      return;
+    }
+    if (isSecretSupabaseKey(state.supabaseAnonKey)) {
+      document.getElementById("connectionDetails").open = true;
+      setLoginNotice("You pasted a Secret / service_role key. Please paste the public Publishable or Legacy anon key instead.", "");
+      return;
+    }
+
+    const btn = document.getElementById("sendResetOtpBtn");
+    btn.disabled = true;
+    btn.textContent = "Sending 6-Digit OTP...";
+    try {
+      const res = await fetch(state.supabaseUrl + "/auth/v1/otp", {
+        method: "POST",
+        headers: {
+          apikey: state.supabaseAnonKey,
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+          email,
+          create_user: false
+        })
+      });
+      const json = await res.json().catch(() => null);
+      if (!res.ok) {
+        const rawErr = (json && (json.error_description || json.msg || json.message)) || "Could not send 6-digit OTP code.";
+        if (/signups not allowed|user not found/i.test(rawErr)) {
+          throw new Error("No registered administrator account was found for that email address.");
+        }
+        throw new Error(rawErr);
+      }
+
+      savePublicEndpoint(state.supabaseUrl, state.supabaseAnonKey);
+      state.pendingResetEmail = email;
+      setLoginMode("forgot_verify");
+      setLoginNotice("", "6-digit OTP code sent to " + email + ". Check your inbox (and Spam folder), then enter the code and your new password below.");
+    } catch (err) {
+      setLoginNotice(err.message || "Could not send reset OTP code.", "");
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "Send 6-Digit Reset OTP";
+    }
+  }
+
+  async function handleVerifyOtpAndResetPassword(rawOtp, newPassword, confirmPassword) {
+    setLoginNotice("", "");
+    const email = (state.pendingResetEmail || "").trim().toLowerCase();
+    const otpCode = String(rawOtp || "").trim().replace(/\s+/g, "");
+    if (!email) {
+      setLoginMode("forgot_request");
+      setLoginNotice("Please enter your administrator email to request a new OTP code.", "");
+      return;
+    }
+    if (!/^\d{6,8}$/.test(otpCode)) {
+      setLoginNotice("Enter the 6-digit numeric OTP code sent to your email.", "");
+      return;
+    }
+    if (!newPassword || newPassword.length < 8) {
+      setLoginNotice("New password must be at least 8 characters long.", "");
+      return;
+    }
+    if (newPassword !== confirmPassword) {
+      setLoginNotice("New password and confirm password do not match.", "");
+      return;
+    }
+
+    const btn = document.getElementById("verifyResetOtpBtn");
+    btn.disabled = true;
+    btn.textContent = "Verifying OTP & Updating Password...";
+    try {
+      let authJson = null;
+      let lastError = "Invalid or expired OTP code. Please request a fresh code.";
+      for (const otpType of ["email", "magiclink", "recovery"]) {
+        const verifyRes = await fetch(state.supabaseUrl + "/auth/v1/verify", {
+          method: "POST",
+          headers: {
+            apikey: state.supabaseAnonKey,
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({
+            email,
+            token: otpCode,
+            type: otpType
+          })
+        });
+        const parsed = await verifyRes.json().catch(() => null);
+        if (verifyRes.ok && parsed && parsed.access_token) {
+          authJson = parsed;
+          break;
+        }
+        if (parsed && (parsed.error_description || parsed.msg || parsed.message)) {
+          lastError = parsed.error_description || parsed.msg || parsed.message;
+        }
+      }
+
+      if (!authJson || !authJson.access_token) {
+        throw new Error(lastError);
+      }
+
+      const token = authJson.access_token;
+
+      // Enforce server-side RBAC check BEFORE updating password or opening dashboard
+      const verified = await verifyAdminTokenOnServer(token);
+      if (verified.status === 404) {
+        throw new Error("MILA database tables/functions are not installed in this Supabase project yet.");
+      }
+      if (!verified.ok || !verified.json || verified.json.authorized !== true || verified.json.active === false) {
+        await fetch(state.supabaseUrl + "/auth/v1/logout", {
+          method: "POST",
+          headers: { apikey: state.supabaseAnonKey, Authorization: "Bearer " + token }
+        }).catch(() => {});
+        throw new Error("This account is not authorised in MILA admin_users. Ordinary client and candidate accounts cannot access the Admin Console.");
+      }
+
+      // Save the new password on Supabase Auth
+      const pwRes = await fetch(state.supabaseUrl + "/auth/v1/user", {
+        method: "PUT",
+        headers: {
+          apikey: state.supabaseAnonKey,
+          Authorization: "Bearer " + token,
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({ password: newPassword })
+      });
+      const pwJson = await pwRes.json().catch(() => null);
+      if (!pwRes.ok) {
+        throw new Error((pwJson && (pwJson.error_description || pwJson.msg || pwJson.message)) || "OTP verified, but could not save new password. Please try a stronger password.");
+      }
+
+      // Sign in directly to the Admin Dashboard
+      state.token = token;
+      state.tokenExpiresAt = Date.now() + Math.max(60, Number(authJson.expires_in || 3600)) * 1000;
+      applyAuthenticatedAdmin(verified.json, email);
+
+      if (authJson.refresh_token) {
+        await writeSavedSession({
+          refreshToken: authJson.refresh_token,
+          activeModule: "overview"
+        });
+      }
+
+      state.pendingResetEmail = "";
+      document.getElementById("resetOtpCode").value = "";
+      document.getElementById("resetNewPassword").value = "";
+      document.getElementById("resetConfirmPassword").value = "";
+      document.getElementById("adminEmail").value = email;
+      document.getElementById("adminPassword").value = "";
+      setLoginMode("password");
+
+      document.getElementById("loginView").classList.add("hidden");
+      document.getElementById("dashboardView").classList.remove("hidden");
+
+      state.activeModule = "overview";
+      state.knownEnquiryIds = new Set();
+      state.knownUserIds = new Set();
+      state.knownReviewIds = new Set();
+      state.hasInitialSync = false;
+      await refreshAllData(false, false);
+      startLiveSyncPolling();
+      logAudit("ADMIN_AUTH", "RESET_PASSWORD_VIA_OTP", state.admin && state.admin.id, "Administrator reset password via 6-digit email OTP").catch(() => {});
+      showToast("New password saved! Signed in to MILA Admin.");
+    } catch (err) {
+      setLoginNotice(err.message || "Could not verify OTP and reset password.", "");
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "Verify OTP, Save New Password & Sign In";
+    }
+  }
+
+  function openChangePasswordModal() {
+    if (!state.admin || !state.token) {
+      showToast("Please sign in first.");
+      return;
+    }
+    const sidebar = document.getElementById("sidebar");
+    const sidebarBackdrop = document.getElementById("sidebarBackdrop");
+    if (sidebar) sidebar.classList.remove("open");
+    if (sidebarBackdrop) sidebarBackdrop.classList.add("hidden");
+
+    const errBanner = el("div", { className: "error-box hidden" });
+    const newPwInput = el("input", {
+      type: "password",
+      placeholder: "Enter new password (min 8 characters)",
+      autocomplete: "new-password"
+    });
+    const confirmPwInput = el("input", {
+      type: "password",
+      placeholder: "Re-enter new password",
+      autocomplete: "new-password"
+    });
+
+    const bodyNodes = [
+      el("p", {
+        style: "font-size:13px;color:#c8c1b4;margin-bottom:14px;",
+        text: "Update the password for " + (state.admin.email || "your administrator account") + ". You will stay signed in on this device."
+      }),
+      errBanner,
+      el("div", { className: "field" }, [
+        el("label", { text: "New Password *" }),
+        newPwInput
+      ]),
+      el("div", { className: "field" }, [
+        el("label", { text: "Confirm New Password *" }),
+        confirmPwInput
+      ])
+    ];
+
+    const saveBtn = el("button", {
+      type: "button",
+      className: "btn btn-gold",
+      text: "Save New Password",
+      onClick: async () => {
+        errBanner.classList.add("hidden");
+        errBanner.textContent = "";
+        const nextPw = newPwInput.value;
+        const confirmPw = confirmPwInput.value;
+        if (!nextPw || nextPw.length < 8) {
+          errBanner.textContent = "New password must be at least 8 characters long.";
+          errBanner.classList.remove("hidden");
+          return;
+        }
+        if (nextPw !== confirmPw) {
+          errBanner.textContent = "New password and confirm password do not match.";
+          errBanner.classList.remove("hidden");
+          return;
+        }
+
+        saveBtn.disabled = true;
+        saveBtn.textContent = "Updating Password...";
+        try {
+          if (state.tokenExpiresAt > 0 && Date.now() >= state.tokenExpiresAt - 120_000) {
+            await refreshAdminSession({ requireVerify: false });
+          }
+          const res = await fetch(state.supabaseUrl + "/auth/v1/user", {
+            method: "PUT",
+            headers: {
+              apikey: state.supabaseAnonKey,
+              Authorization: "Bearer " + state.token,
+              "Content-Type": "application/json"
+            },
+            body: JSON.stringify({ password: nextPw })
+          });
+          const json = await res.json().catch(() => null);
+          if (!res.ok) {
+            throw new Error((json && (json.error_description || json.msg || json.message)) || "Unable to update password.");
+          }
+          newPwInput.value = "";
+          confirmPwInput.value = "";
+          await logAudit("ADMIN_AUTH", "CHANGE_PASSWORD", state.admin && state.admin.id, "Administrator updated account password");
+          closeModal();
+          showToast("Administrator password updated successfully.");
+        } catch (err) {
+          errBanner.textContent = err.message || "Unable to update password.";
+          errBanner.classList.remove("hidden");
+        } finally {
+          saveBtn.disabled = false;
+          saveBtn.textContent = "Save New Password";
+        }
+      }
+    });
+
+    const cancelBtn = el("button", {
+      type: "button",
+      className: "btn btn-ghost",
+      text: "Cancel",
+      onClick: closeModal
+    });
+
+    openModal("Change Administrator Password", bodyNodes, [cancelBtn, saveBtn]);
   }
 
   async function safeFetchList(path) {
@@ -4573,9 +4918,7 @@
       showToast("Connection saved on this device — now just sign in with email & password.");
     });
 
-    document.getElementById("loginForm").addEventListener("submit", (e) => {
-      e.preventDefault();
-      // Auto-apply connection inputs if admin typed them without clicking Save
+    function syncTypedEndpointFromInputs() {
       const typedUrl = normalizeSupabaseUrl(urlInput.value);
       const typedKey = normalizeSupabaseKey(keyInput.value);
       if (isValidSupabaseUrl(typedUrl) && typedKey) {
@@ -4586,11 +4929,62 @@
         }
         updateConnectionBadge();
       }
+    }
+
+    document.getElementById("loginForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      syncTypedEndpointFromInputs();
+      setLoginNotice("", "");
       handleLogin(
         document.getElementById("adminEmail").value,
         document.getElementById("adminPassword").value
       );
     });
+
+    const openForgotBtn = document.getElementById("openForgotBtn");
+    if (openForgotBtn) {
+      openForgotBtn.addEventListener("click", () => setLoginMode("forgot_request"));
+    }
+    const backToLoginFromReqBtn = document.getElementById("backToLoginFromReqBtn");
+    if (backToLoginFromReqBtn) {
+      backToLoginFromReqBtn.addEventListener("click", () => setLoginMode("password"));
+    }
+    const backToLoginFromVerifyBtn = document.getElementById("backToLoginFromVerifyBtn");
+    if (backToLoginFromVerifyBtn) {
+      backToLoginFromVerifyBtn.addEventListener("click", () => setLoginMode("password"));
+    }
+    const resendResetOtpBtn = document.getElementById("resendResetOtpBtn");
+    if (resendResetOtpBtn) {
+      resendResetOtpBtn.addEventListener("click", () => {
+        const resetEmailInput = document.getElementById("resetAdminEmail");
+        if (resetEmailInput && state.pendingResetEmail) {
+          resetEmailInput.value = state.pendingResetEmail;
+        }
+        setLoginMode("forgot_request");
+      });
+    }
+
+    const forgotOtpRequestForm = document.getElementById("forgotOtpRequestForm");
+    if (forgotOtpRequestForm) {
+      forgotOtpRequestForm.addEventListener("submit", (e) => {
+        e.preventDefault();
+        syncTypedEndpointFromInputs();
+        handleSendResetOtp(document.getElementById("resetAdminEmail").value);
+      });
+    }
+
+    const forgotOtpVerifyForm = document.getElementById("forgotOtpVerifyForm");
+    if (forgotOtpVerifyForm) {
+      forgotOtpVerifyForm.addEventListener("submit", (e) => {
+        e.preventDefault();
+        syncTypedEndpointFromInputs();
+        handleVerifyOtpAndResetPassword(
+          document.getElementById("resetOtpCode").value,
+          document.getElementById("resetNewPassword").value,
+          document.getElementById("resetConfirmPassword").value
+        );
+      });
+    }
 
     const liveSyncBtn = document.getElementById("liveSyncBtn");
     if (liveSyncBtn) {
@@ -4608,6 +5002,14 @@
     }
 
     document.getElementById("refreshBtn").addEventListener("click", () => refreshAllData(true, false));
+    const changePasswordBtn = document.getElementById("changePasswordBtn");
+    if (changePasswordBtn) {
+      changePasswordBtn.addEventListener("click", openChangePasswordModal);
+    }
+    const sidebarChangePasswordBtn = document.getElementById("sidebarChangePasswordBtn");
+    if (sidebarChangePasswordBtn) {
+      sidebarChangePasswordBtn.addEventListener("click", openChangePasswordModal);
+    }
     document.getElementById("signOutBtn").addEventListener("click", handleSignOut);
     document.getElementById("modalCloseBtn").addEventListener("click", closeModal);
     document.getElementById("modalBackdrop").addEventListener("click", (e) => {

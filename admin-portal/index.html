@@ -8,22 +8,25 @@
   <meta name="apple-mobile-web-app-title" content="MILA Admin" />
   <title>MILA Executive Admin Control Center</title>
   <link rel="manifest" href="./manifest.json" />
-  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
-  <link rel="stylesheet" href="./styles.css?v=20261127i" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png" />
+  <link rel="stylesheet" href="./styles.css?v=20261128a" />
 </head>
 <body>
   <!-- Dedicated Standalone Admin Login Screen -->
   <section id="loginView" class="login-shell">
     <div class="login-card">
       <div class="login-header">
-        <div class="crest-badge">M</div>
+        <img class="crest-badge-img" src="./icon-192.png" alt="MILA Hospitality Logo" />
         <div class="eyebrow">MILA Executive Console</div>
-        <h1 class="serif">Administrator Sign In</h1>
-        <p>Standalone web command center completely separate from the MILA client mobile app.</p>
+        <h1 id="loginHeading" class="serif">Administrator Sign In</h1>
+        <p id="loginSubheading">Standalone web command center completely separate from the MILA client mobile app.</p>
       </div>
 
       <div id="loginError" class="error-box hidden"></div>
+      <div id="loginSuccess" class="success-box hidden"></div>
 
+      <!-- Standard Password Sign-In -->
       <form id="loginForm" autocomplete="off">
         <div class="field">
           <label for="adminEmail">Administrator Email *</label>
@@ -36,6 +39,54 @@
         <button id="loginSubmitBtn" type="submit" class="btn btn-gold btn-full">
           Sign In to Admin Dashboard
         </button>
+        <div class="auth-link-row">
+          <button id="openForgotBtn" type="button" class="auth-link-btn">
+            Forgot Password? Reset via Email OTP
+          </button>
+        </div>
+      </form>
+
+      <!-- Step 1: Request 6-Digit Email OTP for Password Reset -->
+      <form id="forgotOtpRequestForm" class="hidden" autocomplete="off">
+        <div class="field">
+          <label for="resetAdminEmail">Registered Administrator Email *</label>
+          <input id="resetAdminEmail" type="email" required placeholder="sumiuraon28@gmail.com" />
+        </div>
+        <button id="sendResetOtpBtn" type="submit" class="btn btn-gold btn-full">
+          Send 6-Digit Reset OTP
+        </button>
+        <div class="auth-link-row">
+          <button id="backToLoginFromReqBtn" type="button" class="auth-link-btn">
+            Back to Password Sign In
+          </button>
+        </div>
+      </form>
+
+      <!-- Step 2: Verify 6-Digit OTP & Set New Password (Auto Sign-In) -->
+      <form id="forgotOtpVerifyForm" class="hidden" autocomplete="off">
+        <div class="field">
+          <label for="resetOtpCode">6-Digit OTP Code Sent to Email *</label>
+          <input id="resetOtpCode" type="text" inputmode="numeric" maxlength="8" required placeholder="Enter 6-digit OTP code" />
+        </div>
+        <div class="field">
+          <label for="resetNewPassword">New Password (min 8 characters) *</label>
+          <input id="resetNewPassword" type="password" minlength="8" required placeholder="Create new password" />
+        </div>
+        <div class="field">
+          <label for="resetConfirmPassword">Confirm New Password *</label>
+          <input id="resetConfirmPassword" type="password" minlength="8" required placeholder="Re-enter new password" />
+        </div>
+        <button id="verifyResetOtpBtn" type="submit" class="btn btn-gold btn-full">
+          Verify OTP, Save New Password &amp; Sign In
+        </button>
+        <div class="auth-link-row auth-link-split">
+          <button id="resendResetOtpBtn" type="button" class="auth-link-btn">
+            Resend OTP / Change Email
+          </button>
+          <button id="backToLoginFromVerifyBtn" type="button" class="auth-link-btn">
+            Back to Sign In
+          </button>
+        </div>
       </form>
 
       <details id="connectionDetails" class="config-toggle">
@@ -64,7 +115,7 @@
     <div id="sidebarBackdrop" class="sidebar-backdrop hidden"></div>
     <aside id="sidebar" class="sidebar">
       <div class="sidebar-brand">
-        <div class="sidebar-crest">M</div>
+        <img class="sidebar-crest-img" src="./icon-192.png" alt="MILA Hospitality Logo" />
         <div>
           <div class="eyebrow">MILA Admin</div>
           <div id="sidebarRoleLabel" style="font-size:12px;color:#c8c1b4;">Super Admin</div>
@@ -74,6 +125,9 @@
       <div class="sidebar-footer">
         <div id="sidebarAdminName" style="color:#f5f2eb;font-weight:600;"></div>
         <div id="sidebarAdminEmail" style="word-break:break-all;margin-top:2px;"></div>
+        <button id="sidebarChangePasswordBtn" type="button" class="btn btn-outline btn-sm btn-full sidebar-change-pw-btn">
+          Change Password
+        </button>
       </div>
     </aside>
 
@@ -89,6 +143,7 @@
         <div class="topbar-actions">
           <button id="liveSyncBtn" class="btn btn-ghost btn-sm" type="button">Live Sync: ON</button>
           <button id="refreshBtn" class="btn btn-outline btn-sm" type="button">Refresh Live Data</button>
+          <button id="changePasswordBtn" class="btn btn-ghost btn-sm" type="button">Change Password</button>
           <button id="signOutBtn" class="btn btn-danger btn-sm" type="button">Sign Out</button>
         </div>
       </header>
@@ -113,6 +168,6 @@
   <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
   <script src="./config.js"></script>
-  <script src="./app.js?v=20261127j"></script>
+  <script src="./app.js?v=20261128a"></script>
 </body>
 </html>
