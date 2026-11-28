@@ -35,6 +35,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.R
+import com.example.data.ImpactMetric
 import com.example.data.MilaCatalog
 import com.example.ui.components.GoldFilledButton
 import com.example.ui.components.GoldOutlineButton
@@ -56,6 +57,7 @@ import com.example.ui.theme.MilaWarmStone
 fun AboutUsScreen(
     onContactUs: () -> Unit,
     onViewExpertise: () -> Unit,
+    impactMetrics: List<ImpactMetric> = MilaCatalog.impactMetrics,
     modifier: Modifier = Modifier
 ) {
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
@@ -86,31 +88,22 @@ fun AboutUsScreen(
                 )
             }
 
-            item {
-                if (isWide) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        MilaCatalog.impactMetrics.forEach { metric ->
-                            LuxuryMetricTile(metric = metric, modifier = Modifier.weight(1f))
-                        }
-                    }
-                } else {
+            if (impactMetrics.isNotEmpty()) {
+                item {
+                    val columns = if (isWide) 4 else 2
                     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(12.dp)
-                        ) {
-                            LuxuryMetricTile(MilaCatalog.impactMetrics[0], Modifier.weight(1f))
-                            LuxuryMetricTile(MilaCatalog.impactMetrics[1], Modifier.weight(1f))
-                        }
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(12.dp)
-                        ) {
-                            LuxuryMetricTile(MilaCatalog.impactMetrics[2], Modifier.weight(1f))
-                            LuxuryMetricTile(MilaCatalog.impactMetrics[3], Modifier.weight(1f))
+                        impactMetrics.chunked(columns).forEach { rowMetrics ->
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                            ) {
+                                rowMetrics.forEach { metric ->
+                                    LuxuryMetricTile(metric = metric, modifier = Modifier.weight(1f))
+                                }
+                                repeat(columns - rowMetrics.size) {
+                                    Spacer(modifier = Modifier.weight(1f))
+                                }
+                            }
                         }
                     }
                 }

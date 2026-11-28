@@ -218,6 +218,7 @@
     { id: "applications", label: "Applications & Hiring Status", group: "Recruitment & Talent", roles: ["SUPER_ADMIN", "RECRUITMENT_ADMIN", "REPORTING_ADMIN"], writeRoles: ["SUPER_ADMIN", "RECRUITMENT_ADMIN"] },
     { id: "notifications", label: "Candidate Notifications", group: "Recruitment & Talent", roles: ["SUPER_ADMIN", "RECRUITMENT_ADMIN", "REPORTING_ADMIN"], writeRoles: ["SUPER_ADMIN", "RECRUITMENT_ADMIN"] },
     { id: "home_hero", label: "Home Banner Headline", group: "Content & Branding", roles: ["SUPER_ADMIN", "CONTENT_ADMIN", "REPORTING_ADMIN"], writeRoles: ["SUPER_ADMIN", "CONTENT_ADMIN"] },
+    { id: "track_record", label: "Track Record & Stats", group: "Content & Branding", roles: ["SUPER_ADMIN", "CONTENT_ADMIN", "REPORTING_ADMIN"], writeRoles: ["SUPER_ADMIN", "CONTENT_ADMIN"] },
     { id: "divisions", label: "Business Divisions", group: "Content & Branding", roles: ["SUPER_ADMIN", "CONTENT_ADMIN", "REPORTING_ADMIN"], writeRoles: ["SUPER_ADMIN", "CONTENT_ADMIN"] },
     { id: "banners", label: "Top Banner & Popup Alerts", group: "Content & Branding", roles: ["SUPER_ADMIN", "CONTENT_ADMIN", "REPORTING_ADMIN"], writeRoles: ["SUPER_ADMIN", "CONTENT_ADMIN"] },
     { id: "services", label: "Services", group: "Content & Branding", roles: ["SUPER_ADMIN", "CONTENT_ADMIN", "REPORTING_ADMIN"], writeRoles: ["SUPER_ADMIN", "CONTENT_ADMIN"] },
@@ -4083,6 +4084,392 @@
     return Boolean(row && String(row.page_key || "").toLowerCase().startsWith("division_"));
   }
 
+  function isTrackRecordConfigRow(row) {
+    return Boolean(row && String(row.page_key || "").toLowerCase() === "track_record_config");
+  }
+
+  function isTrackMetricRow(row) {
+    return Boolean(row && String(row.page_key || "").toLowerCase().startsWith("track_metric_"));
+  }
+
+  const DEFAULT_TRACK_RECORD_HEADING = {
+    eyebrow: "Experience & Track Record",
+    title: "15+ Years in Indian Hospitality",
+    subtitle: "Proven pre-opening governance, commercial restaurant launches, and specialist beverage leadership."
+  };
+
+  const DEFAULT_TRACK_METRICS_SEED = [
+    { key: "track_metric_01_experience", code: "01", figure: "15+", label: "Years Experience", detail: "Indian & International Hospitality" },
+    { key: "track_metric_02_preopenings", code: "02", figure: "30+", label: "Pre-Opening Projects", detail: "Hotels, Resorts & Heritage Properties" },
+    { key: "track_metric_03_cafes", code: "03", figure: "20+", label: "Café & Restaurant Setups", detail: "Fine Dining, Roasteries & Lounges" },
+    { key: "track_metric_04_mixologist", code: "04", figure: "3×", label: "Champion Mixologist", detail: "Award-Winning Beverage Specialist" }
+  ];
+
+  function renderTrackRecordManager(container) {
+    const writable = canWrite("track_record");
+    const allPages = state.data.pages || [];
+    const configRow = allPages.find(isTrackRecordConfigRow) || null;
+    const savedRows = allPages
+      .filter(isTrackMetricRow)
+      .sort((a, b) => String(a.eyebrow || "99").trim().padStart(3, "0").localeCompare(String(b.eyebrow || "99").trim().padStart(3, "0")));
+    const isManaged = Boolean(configRow || savedRows.length > 0);
+
+    const currentEyebrow = (configRow && String(configRow.eyebrow || "").trim()) || DEFAULT_TRACK_RECORD_HEADING.eyebrow;
+    const currentTitle = (configRow && String(configRow.headline || "").trim()) || DEFAULT_TRACK_RECORD_HEADING.title;
+    const currentSubtitle = (configRow && String(configRow.subheadline || "").trim()) || DEFAULT_TRACK_RECORD_HEADING.subtitle;
+
+    const displayList = isManaged
+      ? savedRows.map((r) => ({
+          id: r.id,
+          page_key: r.page_key,
+          code: String(r.eyebrow || "01").trim(),
+          figure: String(r.page_title || "").trim(),
+          label: String(r.headline || "").trim(),
+          detail: String(r.subheadline || "").trim(),
+          published: r.published !== false,
+          isDefaultVirtual: false
+        }))
+      : DEFAULT_TRACK_METRICS_SEED.map((m) => ({
+          id: null,
+          page_key: m.key,
+          code: m.code,
+          figure: m.figure,
+          label: m.label,
+          detail: m.detail,
+          published: true,
+          isDefaultVirtual: true
+        }));
+
+    async function ensureTrackRecordConfigMarker(eyebrowVal, titleVal, subtitleVal) {
+      const payload = {
+        page_key: "track_record_config",
+        page_title: "Track Record Section Heading",
+        eyebrow: eyebrowVal || currentEyebrow,
+        headline: titleVal || currentTitle,
+        subheadline: subtitleVal !== undefined ? subtitleVal : currentSubtitle,
+        body_copy: "",
+        hero_image_key: "hero_hotel",
+        cta_label: "Explore",
+        published: true
+      };
+      if (configRow && configRow.id) {
+        if (eyebrowVal !== undefined || titleVal !== undefined || subtitleVal !== undefined) {
+          await mutateTable(
+            "PATCH",
+            "/rest/v1/website_content?id=eq." + encodeURIComponent(configRow.id),
+            payload,
+            { module: "WEBSITE_CONTENT_MANAGEMENT", action: "UPDATE", targetId: configRow.id, summary: "Updated Track Record section heading" }
+          );
+        }
+        return;
+      }
+      await mutateTable(
+        "POST",
+        "/rest/v1/website_content",
+        payload,
+        { module: "WEBSITE_CONTENT_MANAGEMENT", action: "CREATE", targetId: "track_record_config", summary: "Enabled live admin management for Track Record & Stats" }
+      );
+    }
+
+    async function materializeDefaultMetricsExcept(skipKey) {
+      await ensureTrackRecordConfigMarker();
+      for (const m of DEFAULT_TRACK_METRICS_SEED) {
+        if (m.key === skipKey) continue;
+        await mutateTable(
+          "POST",
+          "/rest/v1/website_content",
+          {
+            page_key: m.key,
+            page_title: m.figure,
+            eyebrow: m.code,
+            headline: m.label,
+            subheadline: m.detail,
+            body_copy: "",
+            hero_image_key: "hero_hotel",
+            cta_label: "Explore",
+            published: true
+          },
+          { module: "WEBSITE_CONTENT_MANAGEMENT", action: "CREATE", targetId: m.key, summary: "Initialized Track Record stat: " + m.figure + " " + m.label }
+        );
+      }
+    }
+
+    function openMetricEditor(item) {
+      const isEdit = Boolean(item);
+      const nextCode = String(displayList.length + 1).padStart(2, "0");
+      const codeInput = el("input", { type: "text", value: item ? item.code : nextCode, placeholder: "01" });
+      const figureInput = el("input", { type: "text", value: item ? item.figure : "", placeholder: "e.g. 15+, 30+, 20+, 3×" });
+      const labelInput = el("input", { type: "text", value: item ? item.label : "", placeholder: "e.g. Years Experience" });
+      const detailInput = el("input", { type: "text", value: item ? item.detail : "", placeholder: "e.g. Indian & International Hospitality" });
+      const pubCheck = el("input", { type: "checkbox", checked: item ? item.published : true });
+
+      const saveBtn = el("button", {
+        type: "button",
+        className: "btn btn-gold",
+        text: isEdit ? "Save Stat Live" : "Add Stat Live",
+        onClick: async () => {
+          const figure = figureInput.value.trim();
+          const label = labelInput.value.trim();
+          const code = codeInput.value.trim() || nextCode;
+          if (!figure || !label) {
+            showToast("Please enter both the Big Number/Figure and Label.");
+            return;
+          }
+          saveBtn.disabled = true;
+          saveBtn.textContent = "Saving...";
+          try {
+            const payload = {
+              page_title: figure,
+              eyebrow: code,
+              headline: label,
+              subheadline: detailInput.value.trim(),
+              body_copy: "",
+              hero_image_key: "hero_hotel",
+              cta_label: "Explore",
+              published: Boolean(pubCheck.checked)
+            };
+
+            if (!isManaged) {
+              if (item && item.isDefaultVirtual) {
+                await materializeDefaultMetricsExcept(item.page_key);
+                payload.page_key = item.page_key;
+              } else {
+                await materializeDefaultMetricsExcept(null);
+                const slug = label.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "").slice(0, 24) || "stat";
+                payload.page_key = "track_metric_" + slug + "_" + Date.now();
+              }
+              await mutateTable(
+                "POST",
+                "/rest/v1/website_content",
+                payload,
+                { module: "WEBSITE_CONTENT_MANAGEMENT", action: "CREATE", targetId: payload.page_key, summary: (isEdit ? "Updated" : "Added") + " Track Record stat: " + figure + " " + label }
+              );
+            } else if (item && item.id) {
+              await mutateTable(
+                "PATCH",
+                "/rest/v1/website_content?id=eq." + encodeURIComponent(item.id),
+                payload,
+                { module: "WEBSITE_CONTENT_MANAGEMENT", action: "UPDATE", targetId: item.id, summary: "Updated Track Record stat: " + figure + " " + label }
+              );
+            } else {
+              await ensureTrackRecordConfigMarker();
+              const slug = label.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "").slice(0, 24) || "stat";
+              payload.page_key = "track_metric_" + slug + "_" + Date.now();
+              await mutateTable(
+                "POST",
+                "/rest/v1/website_content",
+                payload,
+                { module: "WEBSITE_CONTENT_MANAGEMENT", action: "CREATE", targetId: payload.page_key, summary: "Added Track Record stat: " + figure + " " + label }
+              );
+            }
+            closeModal();
+            showToast(isEdit ? "Stat updated live in MILA app!" : "New stat added live to MILA app!");
+            await refreshAllData(false);
+          } catch (err) {
+            showToast(err.message || "Could not save stat.");
+          } finally {
+            saveBtn.disabled = false;
+            saveBtn.textContent = isEdit ? "Save Stat Live" : "Add Stat Live";
+          }
+        }
+      });
+
+      openModal(
+        isEdit ? "Edit Track Record Stat" : "Add Track Record Stat",
+        [
+          el("div", { className: "field" }, [el("label", { text: "Order Number (e.g. 01, 02, 03, 04) *" }), codeInput]),
+          el("div", { className: "field" }, [el("label", { text: "Big Gold Number / Figure (e.g. 15+, 30+, 3×) *" }), figureInput]),
+          el("div", { className: "field" }, [el("label", { text: "Stat Title (e.g. Years Experience) *" }), labelInput]),
+          el("div", { className: "field" }, [el("label", { text: "Short Subtitle (e.g. Indian & International Hospitality)" }), detailInput]),
+          el("label", { className: "checkbox-row" }, [pubCheck, el("span", { text: "Visible in MILA Android & iPhone apps" })])
+        ],
+        [
+          el("button", { type: "button", className: "btn btn-ghost", text: "Cancel", onClick: closeModal }),
+          saveBtn
+        ]
+      );
+    }
+
+    const actions = [];
+    if (writable) {
+      actions.push(
+        el("button", {
+          type: "button",
+          className: "btn btn-gold btn-sm",
+          text: "+ Add Stat Card",
+          onClick: () => openMetricEditor(null)
+        })
+      );
+      actions.push(
+        el("button", {
+          type: "button",
+          className: "btn btn-outline btn-sm",
+          text: "Restore Default 4",
+          onClick: () =>
+            confirmDelete(
+              "Restore Default Track Record?",
+              "This will reset the heading and restore the original 4 MILA stat cards (15+, 30+, 20+, 3×).",
+              async () => {
+                for (const r of savedRows) {
+                  await mutateTable(
+                    "DELETE",
+                    "/rest/v1/website_content?id=eq." + encodeURIComponent(r.id),
+                    null,
+                    { module: "WEBSITE_CONTENT_MANAGEMENT", action: "DELETE", targetId: r.id, summary: "Cleared stat during restore: " + r.page_title }
+                  );
+                }
+                if (configRow && configRow.id) {
+                  await mutateTable(
+                    "DELETE",
+                    "/rest/v1/website_content?id=eq." + encodeURIComponent(configRow.id),
+                    null,
+                    { module: "WEBSITE_CONTENT_MANAGEMENT", action: "DELETE", targetId: configRow.id, summary: "Restored default Track Record & Stats" }
+                  );
+                }
+                showToast("Default Track Record & 4 stat cards restored.");
+                await refreshAllData(false);
+              }
+            )
+        })
+      );
+    }
+
+    container.appendChild(
+      renderModuleHeader(
+        "Track Record & Stats",
+        "Edit the 'Experience & Track Record' heading and add, edit, or delete the stat cards (15+, 30+, 20+, 3×) shown on the MILA Home & About Us screens.",
+        actions
+      )
+    );
+
+    // Section Heading Editor Card
+    const eyebrowInput = el("input", { type: "text", value: currentEyebrow, disabled: !writable, placeholder: DEFAULT_TRACK_RECORD_HEADING.eyebrow });
+    const titleInput = el("input", { type: "text", value: currentTitle, disabled: !writable, placeholder: DEFAULT_TRACK_RECORD_HEADING.title });
+    const subtitleInput = el("textarea", { value: currentSubtitle, disabled: !writable, placeholder: DEFAULT_TRACK_RECORD_HEADING.subtitle });
+
+    const saveHeadingBtn = el("button", {
+      type: "button",
+      className: "btn btn-gold btn-sm",
+      disabled: !writable,
+      text: "Save Section Heading Live",
+      onClick: async () => {
+        const eb = eyebrowInput.value.trim() || DEFAULT_TRACK_RECORD_HEADING.eyebrow;
+        const ti = titleInput.value.trim();
+        const su = subtitleInput.value.trim();
+        if (!ti) {
+          showToast("Please enter a Section Title.");
+          return;
+        }
+        saveHeadingBtn.disabled = true;
+        saveHeadingBtn.textContent = "Saving...";
+        try {
+          if (!isManaged) {
+            await materializeDefaultMetricsExcept(null);
+            // Refresh configRow lookup by directly updating via page_key
+            await mutateTable(
+              "PATCH",
+              "/rest/v1/website_content?page_key=eq.track_record_config",
+              { eyebrow: eb, headline: ti, subheadline: su },
+              { module: "WEBSITE_CONTENT_MANAGEMENT", action: "UPDATE", targetId: "track_record_config", summary: "Updated Track Record heading: " + ti }
+            );
+          } else {
+            await ensureTrackRecordConfigMarker(eb, ti, su);
+          }
+          showToast("Track Record heading updated live!");
+          await refreshAllData(false);
+        } catch (err) {
+          showToast(err.message || "Could not save section heading.");
+        } finally {
+          saveHeadingBtn.disabled = !writable;
+          saveHeadingBtn.textContent = "Save Section Heading Live";
+        }
+      }
+    });
+
+    container.appendChild(
+      el("div", { className: "record-card", style: "margin-bottom:18px;" }, [
+        el("div", { className: "record-top", style: "margin-bottom:10px;" }, [
+          pill("Section Heading", "gold"),
+          el("span", { className: "record-small", text: configRow && configRow.updated_at ? "Updated " + formatTimestamp(configRow.updated_at) : "Default Heading Active" })
+        ]),
+        el("div", { className: "form-grid" }, [
+          el("div", { className: "field" }, [el("label", { text: "Top Eyebrow Label" }), eyebrowInput]),
+          el("div", { className: "field" }, [el("label", { text: "Main Section Title" }), titleInput]),
+          el("div", { className: "field", style: "grid-column:1 / -1;" }, [el("label", { text: "Section Subtitle" }), subtitleInput])
+        ]),
+        writable ? el("div", { className: "record-actions", style: "margin-top:12px;" }, [saveHeadingBtn]) : null
+      ])
+    );
+
+    // Stat Cards List
+    if (displayList.length === 0) {
+      container.appendChild(
+        el("div", { className: "empty-state" }, [
+          el("div", { style: "font-weight:600;color:#f5f2eb;margin-bottom:6px;", text: "All Track Record Stats Deleted" }),
+          el("p", { text: "The Track Record section is currently hidden on the Home & About Us screens. Tap '+ Add Stat Card' above to add new stats, or 'Restore Default 4'." })
+        ])
+      );
+      return;
+    }
+
+    const listEl = el("div", { className: "records-list" });
+    displayList.forEach((item) => {
+      const cardBody = [
+        el("div", { className: "record-top" }, [
+          el("div", { style: "display:flex;gap:8px;align-items:center;flex-wrap:wrap;" }, [
+            pill("STAT " + item.code, "gold"),
+            pill(item.published ? "Live" : "Hidden", item.published ? "emerald" : "muted"),
+            item.isDefaultVirtual ? pill("Default", "muted") : null
+          ])
+        ]),
+        el("div", { style: "font-size:28px;font-weight:700;color:#d6bd96;line-height:1.15;margin-top:4px;", className: "serif", text: item.figure }),
+        el("div", { className: "record-title", style: "margin-top:2px;", text: item.label }),
+        item.detail ? el("p", { className: "record-desc", text: item.detail }) : null
+      ];
+
+      if (writable) {
+        cardBody.push(
+          el("div", { className: "record-actions" }, [
+            el("button", {
+              type: "button",
+              className: "btn btn-outline btn-sm",
+              text: "Edit Stat",
+              onClick: () => openMetricEditor(item)
+            }),
+            el("button", {
+              type: "button",
+              className: "btn btn-danger btn-sm",
+              text: "Delete Stat",
+              onClick: () =>
+                confirmDelete(
+                  "Delete '" + item.figure + " " + item.label + "'?",
+                  "This will immediately remove this stat card from both your Android and iPhone apps.",
+                  async () => {
+                    if (!isManaged && item.isDefaultVirtual) {
+                      await materializeDefaultMetricsExcept(item.page_key);
+                    } else if (item.id) {
+                      await ensureTrackRecordConfigMarker();
+                      await mutateTable(
+                        "DELETE",
+                        "/rest/v1/website_content?id=eq." + encodeURIComponent(item.id),
+                        null,
+                        { module: "WEBSITE_CONTENT_MANAGEMENT", action: "DELETE", targetId: item.id, summary: "Deleted Track Record stat: " + item.figure + " " + item.label }
+                      );
+                    }
+                    showToast("Deleted '" + item.figure + " " + item.label + "' from MILA app.");
+                    await refreshAllData(false);
+                  }
+                )
+            })
+          ])
+        );
+      }
+
+      listEl.appendChild(el("div", { className: "record-card" }, cardBody));
+    });
+    container.appendChild(listEl);
+  }
+
   const DEFAULT_DIVISIONS_SEED = [
     {
       key: "division_01_consultancy",
@@ -5418,6 +5805,9 @@
       case "home_hero":
         renderHomeHeroManager(container);
         break;
+      case "track_record":
+        renderTrackRecordManager(container);
+        break;
       case "divisions":
         renderDivisionsManager(container);
         break;
@@ -5433,7 +5823,7 @@
           subtitle: "Edit headlines, copy, and call-to-action labels",
           singular: "Page Content",
           addLabel: "Add Page",
-          items: (state.data.pages || []).filter((p) => !isPromoBannerRow(p) && !isContactDetailsRow(p) && !isHomeHeroRow(p) && !isDivisionRow(p) && !isDivisionConfigRow(p)),
+          items: (state.data.pages || []).filter((p) => !isPromoBannerRow(p) && !isContactDetailsRow(p) && !isHomeHeroRow(p) && !isDivisionRow(p) && !isDivisionConfigRow(p) && !isTrackMetricRow(p) && !isTrackRecordConfigRow(p)),
           getTitle: (p) => (p.page_title || "") + " (" + (p.page_key || "") + ")",
           getBadge: (p) => p.eyebrow || "",
           getBody: (p) => p.headline || p.body_copy || "",

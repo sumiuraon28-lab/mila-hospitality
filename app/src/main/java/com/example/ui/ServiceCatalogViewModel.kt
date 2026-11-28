@@ -15,15 +15,20 @@ import com.example.data.ServiceCatalogRepository
 import com.example.data.SitePageContent
 import com.example.data.SupabaseDatabaseClient
 import com.example.data.Testimonial
+import com.example.data.TrackRecordSection
 import com.example.data.isBusinessDivision
 import com.example.data.isContactDetails
 import com.example.data.isDivisionConfig
 import com.example.data.isHomeHero
 import com.example.data.isPromoBanner
+import com.example.data.isTrackMetric
+import com.example.data.isTrackRecordConfig
 import com.example.data.toBusinessDivision
 import com.example.data.toContactDetails
 import com.example.data.toHomeHeroContent
+import com.example.data.toImpactMetric
 import com.example.data.toPromoBanner
+import com.example.data.trackMetricSortKey
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -59,6 +64,8 @@ class ServiceCatalogViewModel(
     val homeHero: StateFlow<HomeHeroContent> = _homeHero.asStateFlow()
     private val _divisions = MutableStateFlow(MilaCatalog.divisions)
     val divisions: StateFlow<List<BusinessDivision>> = _divisions.asStateFlow()
+    private val _trackRecord = MutableStateFlow(TrackRecordSection())
+    val trackRecord: StateFlow<TrackRecordSection> = _trackRecord.asStateFlow()
     private val shownAutoPopupIds = mutableSetOf<String>()
 
     init {
@@ -97,7 +104,7 @@ class ServiceCatalogViewModel(
             }
             supabaseDb.fetchPublishedWebsiteContent().onSuccess { list ->
                 _websiteContent.value = list.filterNot {
-                    it.isPromoBanner() || it.isContactDetails() || it.isHomeHero() || it.isBusinessDivision() || it.isDivisionConfig()
+                    it.isPromoBanner() || it.isContactDetails() || it.isHomeHero() || it.isBusinessDivision() || it.isDivisionConfig() || it.isTrackMetric() || it.isTrackRecordConfig()
                 }
                 _promoBanners.value = list.filter { it.isPromoBanner() }.map { it.toPromoBanner() }
                 list.firstOrNull { it.isContactDetails() }?.let { _contactDetails.value = it.toContactDetails() }
@@ -108,6 +115,25 @@ class ServiceCatalogViewModel(
                         .filter { it.isBusinessDivision() }
                         .map { it.toBusinessDivision() }
                         .sortedBy { it.code.padStart(3, '0') }
+                } else {
+                    _divisions.value = MilaCatalog.divisions
+                }
+                val hasManagedTrackRecord = list.any { it.isTrackRecordConfig() || it.isTrackMetric() }
+                if (hasManagedTrackRecord) {
+                    val defaults = TrackRecordSection()
+                    val config = list.firstOrNull { it.isTrackRecordConfig() }
+                    val metrics = list
+                        .filter { it.isTrackMetric() }
+                        .sortedBy { it.trackMetricSortKey() }
+                        .map { it.toImpactMetric() }
+                    _trackRecord.value = TrackRecordSection(
+                        eyebrow = config?.eyebrow?.trim()?.takeIf { it.isNotBlank() } ?: defaults.eyebrow,
+                        title = config?.headline?.trim()?.takeIf { it.isNotBlank() } ?: defaults.title,
+                        subtitle = config?.subheadline?.trim()?.takeIf { it.isNotBlank() } ?: defaults.subtitle,
+                        metrics = metrics
+                    )
+                } else {
+                    _trackRecord.value = TrackRecordSection()
                 }
             }
         }
@@ -168,9 +194,16 @@ class ServiceCatalogViewModel(
         if (!supabaseDb.isConfigured()) return
         viewModelScope.launch {
             supabaseDb.fetchPublishedDivisions().onSuccess { managed ->
-                if (managed != null) {
-                    _divisions.value = managed
-                }
+                _divisions.value = managed ?: MilaCatalog.divisions
+            }
+        }
+    }
+
+    fun refreshTrackRecord() {
+        if (!supabaseDb.isConfigured()) return
+        viewModelScope.launch {
+            supabaseDb.fetchPublishedTrackRecord().onSuccess { managed ->
+                _trackRecord.value = managed ?: TrackRecordSection()
             }
         }
     }

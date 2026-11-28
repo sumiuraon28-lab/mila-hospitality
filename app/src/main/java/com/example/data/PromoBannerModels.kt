@@ -134,4 +134,27 @@ fun SitePageContent.toBusinessDivision(): BusinessDivision {
     )
 }
 
+const val TRACK_METRIC_PAGE_KEY_PREFIX = "track_metric_"
+const val TRACK_RECORD_CONFIG_PAGE_KEY = "track_record_config"
 
+data class TrackRecordSection(
+    val eyebrow: String = "Experience & Track Record",
+    val title: String = "15+ Years in Indian Hospitality",
+    val subtitle: String = "Proven pre-opening governance, commercial restaurant launches, and specialist beverage leadership.",
+    val metrics: List<ImpactMetric> = MilaCatalog.impactMetrics
+)
+
+fun SitePageContent.isTrackRecordConfig(): Boolean =
+    pageKey.equals(TRACK_RECORD_CONFIG_PAGE_KEY, ignoreCase = true)
+
+fun SitePageContent.isTrackMetric(): Boolean =
+    pageKey.startsWith(TRACK_METRIC_PAGE_KEY_PREFIX, ignoreCase = true)
+
+fun SitePageContent.trackMetricSortKey(): String =
+    eyebrow.trim().ifBlank { "99" }.padStart(3, '0')
+
+fun SitePageContent.toImpactMetric(): ImpactMetric = ImpactMetric(
+    figure = pageTitle.trim().ifBlank { "—" },
+    label = headline.trim(),
+    detail = subheadline.trim()
+)

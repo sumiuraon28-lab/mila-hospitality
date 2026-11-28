@@ -47,6 +47,7 @@ import com.example.data.HospitalityRole
 import com.example.data.MilaCatalog
 import com.example.data.PromoBanner
 import com.example.data.Testimonial
+import com.example.data.TrackRecordSection
 import com.example.ui.components.ClientReviewSheet
 import com.example.ui.components.GoldOutlineButton
 import com.example.ui.components.LuxuryMetricTile
@@ -77,6 +78,7 @@ fun AtelierScreen(
     contactDetails: ContactDetails = ContactDetails(),
     homeHero: HomeHeroContent = HomeHeroContent(),
     divisions: List<BusinessDivision> = MilaCatalog.divisions,
+    trackRecord: TrackRecordSection = TrackRecordSection(),
     modifier: Modifier = Modifier
 ) {
     var selectedCaseStudy by remember { mutableStateOf<CaseStudy?>(null) }
@@ -168,43 +170,34 @@ fun AtelierScreen(
                 )
             }
 
-            item {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 20.dp),
-                    verticalArrangement = Arrangement.spacedBy(16.dp)
-                ) {
-                    SectionHeading(
-                        eyebrow = "Experience & Track Record",
-                        title = "15+ Years in Indian Hospitality",
-                        subtitle = "Proven pre-opening governance, commercial restaurant launches, and specialist beverage leadership."
-                    )
+            if (trackRecord.metrics.isNotEmpty()) {
+                item {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 20.dp),
+                        verticalArrangement = Arrangement.spacedBy(16.dp)
+                    ) {
+                        SectionHeading(
+                            eyebrow = trackRecord.eyebrow,
+                            title = trackRecord.title,
+                            subtitle = trackRecord.subtitle
+                        )
 
-                    if (isWide) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(12.dp)
-                        ) {
-                            MilaCatalog.impactMetrics.forEach { metric ->
-                                LuxuryMetricTile(metric = metric, modifier = Modifier.weight(1f))
-                            }
-                        }
-                    } else {
+                        val columns = if (isWide) 4 else 2
                         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(12.dp)
-                            ) {
-                                LuxuryMetricTile(MilaCatalog.impactMetrics[0], Modifier.weight(1f))
-                                LuxuryMetricTile(MilaCatalog.impactMetrics[1], Modifier.weight(1f))
-                            }
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(12.dp)
-                            ) {
-                                LuxuryMetricTile(MilaCatalog.impactMetrics[2], Modifier.weight(1f))
-                                LuxuryMetricTile(MilaCatalog.impactMetrics[3], Modifier.weight(1f))
+                            trackRecord.metrics.chunked(columns).forEach { rowMetrics ->
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                                ) {
+                                    rowMetrics.forEach { metric ->
+                                        LuxuryMetricTile(metric = metric, modifier = Modifier.weight(1f))
+                                    }
+                                    repeat(columns - rowMetrics.size) {
+                                        Spacer(modifier = Modifier.weight(1f))
+                                    }
+                                }
                             }
                         }
                     }
@@ -232,15 +225,6 @@ fun AtelierScreen(
                         }
                     }
                 }
-            }
-
-            item {
-                PracticeSnapshotSection(
-                    services = services,
-                    onSelectServicePage = onOpenServiceDetail,
-                    onViewAllServices = { onNavigateRoute("our_services") },
-                    modifier = Modifier.padding(horizontal = 20.dp)
-                )
             }
 
             item {

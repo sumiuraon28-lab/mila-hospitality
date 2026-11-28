@@ -250,6 +250,12 @@
     description: "Complete pre-opening guidance, kitchen & café setups, operational SOPs, staff training, and hospitality recruitment across India."
   };
 
+  const DEFAULT_TRACK_RECORD = {
+    eyebrow: "Experience & Track Record",
+    title: "15+ Years in Indian Hospitality",
+    subtitle: "Proven pre-opening governance, commercial restaurant launches, and specialist beverage leadership."
+  };
+
   const cfg = loadPublicConfig();
   const state = {
     supabaseUrl: cfg.supabaseUrl,
@@ -278,7 +284,8 @@
       banners: [],
       contact: Object.assign({}, DEFAULT_CONTACT),
       homeHero: Object.assign({}, DEFAULT_HOME_HERO),
-      divisions: DIVISIONS.slice()
+      divisions: DIVISIONS.slice(),
+      trackRecord: Object.assign({}, DEFAULT_TRACK_RECORD, { metrics: IMPACT_METRICS.slice() })
     }
   };
 
@@ -526,6 +533,31 @@
             tab: routeToTab[String(p.hero_image_key || "").trim()] || "services"
           }))
           .sort((a, b) => a.code.padStart(3, "0").localeCompare(b.code.padStart(3, "0")));
+      } else {
+        state.data.divisions = DIVISIONS.slice();
+      }
+      const hasManagedTrackRecord = pages.some((p) => {
+        const k = String(p.page_key || "").toLowerCase();
+        return k === "track_record_config" || k.startsWith("track_metric_");
+      });
+      if (hasManagedTrackRecord) {
+        const cfgRow = pages.find((p) => String(p.page_key || "").toLowerCase() === "track_record_config");
+        const liveMetrics = pages
+          .filter((p) => String(p.page_key || "").toLowerCase().startsWith("track_metric_"))
+          .sort((a, b) => String(a.eyebrow || "99").trim().padStart(3, "0").localeCompare(String(b.eyebrow || "99").trim().padStart(3, "0")))
+          .map((p) => ({
+            figure: String(p.page_title || "—").trim(),
+            label: String(p.headline || "").trim(),
+            detail: String(p.subheadline || "").trim()
+          }));
+        state.data.trackRecord = {
+          eyebrow: (cfgRow && String(cfgRow.eyebrow || "").trim()) || DEFAULT_TRACK_RECORD.eyebrow,
+          title: (cfgRow && String(cfgRow.headline || "").trim()) || DEFAULT_TRACK_RECORD.title,
+          subtitle: (cfgRow && String(cfgRow.subheadline || "").trim()) || DEFAULT_TRACK_RECORD.subtitle,
+          metrics: liveMetrics
+        };
+      } else {
+        state.data.trackRecord = Object.assign({}, DEFAULT_TRACK_RECORD, { metrics: IMPACT_METRICS.slice() });
       }
     }
 
@@ -986,26 +1018,34 @@
       });
     }
 
-    // Impact Metrics
-    const metricsGrid = el("div", { className: "metrics-grid" });
-    IMPACT_METRICS.forEach((m) => {
-      metricsGrid.appendChild(
-        el("div", { className: "metric-tile" }, [
-          el("div", { className: "metric-figure", text: m.figure }),
-          el("div", { className: "metric-label", text: m.label }),
-          el("div", { className: "metric-detail", text: m.detail })
+    // Impact Metrics & Track Record (Live editable & deletable from MILA Admin Portal)
+    const activeTrack = state.data.trackRecord || Object.assign({}, DEFAULT_TRACK_RECORD, { metrics: IMPACT_METRICS });
+    const activeMetrics = Array.isArray(activeTrack.metrics) ? activeTrack.metrics : IMPACT_METRICS;
+    if (activeMetrics.length > 0) {
+      const metricsGrid = el("div", { className: "metrics-grid" });
+      activeMetrics.forEach((m) => {
+        metricsGrid.appendChild(
+          el("div", { className: "metric-tile" }, [
+            el("div", { className: "metric-figure", text: m.figure }),
+            el("div", { className: "metric-label", text: m.label }),
+            el("div", { className: "metric-detail", text: m.detail })
+          ])
+        );
+      });
+      const headingKids = [
+        el("div", { className: "eyebrow", text: activeTrack.eyebrow || DEFAULT_TRACK_RECORD.eyebrow }),
+        el("h2", { className: "serif", text: activeTrack.title || DEFAULT_TRACK_RECORD.title })
+      ];
+      if (activeTrack.subtitle) {
+        headingKids.push(el("p", { className: "muted-copy", style: "margin-top:4px;", text: activeTrack.subtitle }));
+      }
+      root.appendChild(
+        el("div", { className: "stack-12" }, [
+          el("div", { className: "section-heading" }, headingKids),
+          metricsGrid
         ])
       );
-    });
-    root.appendChild(
-      el("div", { className: "stack-12" }, [
-        el("div", { className: "section-heading" }, [
-          el("div", { className: "eyebrow", text: "Experience & Track Record" }),
-          el("h2", { className: "serif", text: "15+ Years in Indian Hospitality" })
-        ]),
-        metricsGrid
-      ])
-    );
+    }
 
     // Core Business Divisions (Live editable & deletable from MILA Admin Portal)
     const activeDivisions = Array.isArray(state.data.divisions) ? state.data.divisions : DIVISIONS;
@@ -1037,31 +1077,6 @@
         );
       });
       root.appendChild(divWrap);
-    }
-
-    // Live Services Catalogue Snapshot
-    const svcs = state.data.services || [];
-    if (svcs.length) {
-      const svcSection = el("div", { className: "stack-12" }, [
-        el("div", { className: "section-heading" }, [
-          el("div", { className: "eyebrow", text: "Service Categories (" + svcs.length + ")" }),
-          el("h2", { className: "serif", text: "Complete Consultancy Catalogue" })
-        ])
-      ]);
-      svcs.forEach((s, idx) => {
-        const badge = String(s.sort_order || idx + 1).padStart(2, "0");
-        svcSection.appendChild(
-          el("div", { className: "card", style: "cursor:pointer;", onClick: () => openServiceDetail(s.slug || s.id) }, [
-            el("div", { className: "serif", style: "font-size:17px;", text: badge + ". " + (s.title || "") }),
-            s.subtitle ? el("div", { style: "color:#d4af7a;font-size:13px;", text: s.subtitle }) : null,
-            el("div", { style: "color:#989082;font-size:12px;", text: (s.division_name || "MILA Consultancy") + " • " + (s.typical_timeline || "Custom") })
-          ])
-        );
-      });
-      svcSection.appendChild(
-        el("button", { className: "btn btn-outline btn-full", type: "button", text: "Explore All " + svcs.length + " Services", onClick: () => switchTab("services") })
-      );
-      root.appendChild(svcSection);
     }
 
     // Live Partner Reviews & Voices of Trust

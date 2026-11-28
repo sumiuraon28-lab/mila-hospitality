@@ -103,6 +103,7 @@ import com.example.auth.firebaseAuthOrNull
 import com.example.auth.signOut
 import com.example.data.BusinessDivision
 import com.example.data.CaseStudy
+import com.example.data.TrackRecordSection
 import com.example.data.ClientProfile
 import com.example.data.ConsultancyService
 import com.example.data.ConsultationServiceType
@@ -309,6 +310,7 @@ fun MilaAppRoot() {
     val contactDetails by catalogViewModel.contactDetails.collectAsStateWithLifecycle()
     val homeHero by catalogViewModel.homeHero.collectAsStateWithLifecycle()
     val divisions by catalogViewModel.divisions.collectAsStateWithLifecycle()
+    val trackRecord by catalogViewModel.trackRecord.collectAsStateWithLifecycle()
 
     DisposableEffect(lifecycleOwner, catalogViewModel) {
         val observer = LifecycleEventObserver { _, event ->
@@ -319,6 +321,7 @@ fun MilaAppRoot() {
                 catalogViewModel.refreshBanners()
                 catalogViewModel.refreshHomeHero()
                 catalogViewModel.refreshDivisions()
+                catalogViewModel.refreshTrackRecord()
                 catalogViewModel.refreshContactDetails()
             }
         }
@@ -414,6 +417,8 @@ fun MilaAppRoot() {
                     onRefreshHomeHero = { catalogViewModel.refreshHomeHero() },
                     divisions = divisions,
                     onRefreshDivisions = { catalogViewModel.refreshDivisions() },
+                    trackRecord = trackRecord,
+                    onRefreshTrackRecord = { catalogViewModel.refreshTrackRecord() },
                     shouldShowAutoPopup = { id -> catalogViewModel.shouldShowAutoPopup(id) },
                     onAutoPopupShown = { id -> catalogViewModel.markAutoPopupShown(id) },
                     onSignOut = handleMemberSignOut,
@@ -447,6 +452,8 @@ fun MilaAppRoot() {
                 onRefreshHomeHero = { catalogViewModel.refreshHomeHero() },
                 divisions = divisions,
                 onRefreshDivisions = { catalogViewModel.refreshDivisions() },
+                trackRecord = trackRecord,
+                onRefreshTrackRecord = { catalogViewModel.refreshTrackRecord() },
                 shouldShowAutoPopup = { id -> catalogViewModel.shouldShowAutoPopup(id) },
                 onAutoPopupShown = { id -> catalogViewModel.markAutoPopupShown(id) },
                 onSignOut = handleMemberSignOut,
@@ -490,6 +497,8 @@ private fun MilaAppShell(
     onRefreshHomeHero: () -> Unit,
     divisions: List<BusinessDivision>,
     onRefreshDivisions: () -> Unit,
+    trackRecord: TrackRecordSection,
+    onRefreshTrackRecord: () -> Unit,
     shouldShowAutoPopup: (String) -> Boolean,
     onAutoPopupShown: (String) -> Unit,
     onSignOut: () -> Unit,
@@ -748,6 +757,7 @@ private fun MilaAppShell(
                                     onRefreshContactDetails()
                                     onRefreshHomeHero()
                                     onRefreshDivisions()
+                                    onRefreshTrackRecord()
                                 }
                                 val reviewerDefaultName = clientProfile?.fullName?.takeIf { it.isNotBlank() }
                                     ?: supabaseSession?.metadata?.fullName?.takeIf { it.isNotBlank() && !it.equals("MILA Guest", ignoreCase = true) }
@@ -760,6 +770,7 @@ private fun MilaAppShell(
                                     promoBanners = promoBanners,
                                     homeHero = homeHero,
                                     divisions = divisions,
+                                    trackRecord = trackRecord,
                                     shouldShowAutoPopup = shouldShowAutoPopup,
                                     onAutoPopupShown = onAutoPopupShown,
                                     canWriteReview = supabaseSession != null,
@@ -807,9 +818,13 @@ private fun MilaAppShell(
                                 )
                             }
                             composable(ROUTE_ABOUT) {
+                                LaunchedEffect(Unit) {
+                                    onRefreshTrackRecord()
+                                }
                                 AboutUsScreen(
                                     onContactUs = { navigateToRoute(ROUTE_CONTACT) },
-                                    onViewExpertise = { navigateToRoute(ROUTE_EXPERTISE) }
+                                    onViewExpertise = { navigateToRoute(ROUTE_EXPERTISE) },
+                                    impactMetrics = trackRecord.metrics
                                 )
                             }
                             composable(ROUTE_SERVICES) {

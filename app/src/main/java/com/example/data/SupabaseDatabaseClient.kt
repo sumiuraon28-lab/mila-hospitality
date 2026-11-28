@@ -692,6 +692,45 @@ class SupabaseDatabaseClient(
             }
     }
 
+    suspend fun fetchPublishedTrackRecord(): Result<TrackRecordSection?> = withContext(Dispatchers.IO) {
+        if (!isConfigured()) return@withContext Result.success(null)
+        executeGetArray("/rest/v1/website_content?or=(page_key.like.track_metric_*,page_key.eq.$TRACK_RECORD_CONFIG_PAGE_KEY)&published=eq.true&order=eyebrow.asc,created_at.asc", null)
+            .map { arr ->
+                if (arr.length() == 0) {
+                    null
+                } else {
+                    val items = List(arr.length()) { idx ->
+                        val o = arr.getJSONObject(idx)
+                        SitePageContent(
+                            id = o.optString("id"),
+                            pageKey = o.optString("page_key"),
+                            pageTitle = o.optString("page_title"),
+                            eyebrow = o.optString("eyebrow"),
+                            headline = o.optString("headline"),
+                            subheadline = o.optString("subheadline"),
+                            bodyCopy = o.optString("body_copy"),
+                            heroImageKey = o.optString("hero_image_key", "hero_hotel"),
+                            heroImageUrl = o.optString("hero_image_url").takeIf { it.isNotBlank() && it != "null" },
+                            ctaLabel = o.optString("cta_label", "Explore"),
+                            published = o.optBoolean("published", true)
+                        )
+                    }
+                    val defaults = TrackRecordSection()
+                    val config = items.firstOrNull { it.isTrackRecordConfig() }
+                    val metrics = items
+                        .filter { it.isTrackMetric() }
+                        .sortedBy { it.trackMetricSortKey() }
+                        .map { it.toImpactMetric() }
+                    TrackRecordSection(
+                        eyebrow = config?.eyebrow?.trim()?.takeIf { it.isNotBlank() } ?: defaults.eyebrow,
+                        title = config?.headline?.trim()?.takeIf { it.isNotBlank() } ?: defaults.title,
+                        subtitle = config?.subheadline?.trim()?.takeIf { it.isNotBlank() } ?: defaults.subtitle,
+                        metrics = metrics
+                    )
+                }
+            }
+    }
+
     // =========================================================================
     // 5. SERVER-SIDE ADMIN ROLE VERIFICATION (POST /rest/v1/rpc/verify_admin_session)
     // =========================================================================
