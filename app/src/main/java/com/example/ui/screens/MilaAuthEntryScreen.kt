@@ -224,7 +224,7 @@ fun MilaAuthEntryScreen(
                         Spacer(modifier = Modifier.height(10.dp))
 
                         Text(
-                            text = "Crafting Icons of\nLuxury Hospitality",
+                            text = "Your Partner in\nHospitality Growth",
                             style = MaterialTheme.typography.headlineLarge.copy(
                                 color = MilaIvory,
                                 textAlign = TextAlign.Center,
@@ -236,7 +236,7 @@ fun MilaAuthEntryScreen(
                         Spacer(modifier = Modifier.height(8.dp))
 
                         Text(
-                            text = "Bespoke Pre-Opening Advisory  •  Culinary & Bar Direction  •  Executive Talent",
+                            text = "Concept to Launch  •  SOP Systems  •  Hospitality Hiring",
                             style = MaterialTheme.typography.bodySmall.copy(
                                 color = MilaIvoryMuted,
                                 letterSpacing = 0.4.sp,
