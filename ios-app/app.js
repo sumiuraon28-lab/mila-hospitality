@@ -244,6 +244,12 @@
     ["Rajasthan, Goa & Leisure Corridors", "Heritage resort pre-openings, destination retreats, and seasonal brigades."]
   ];
 
+  const DEFAULT_HOME_HERO = {
+    badge: "PRE-OPENINGS • SOPS • HIRING",
+    headline: "Elevating Standards Across Hospitality",
+    description: "Complete pre-opening guidance, kitchen & café setups, operational SOPs, staff training, and hospitality recruitment across India."
+  };
+
   const cfg = loadPublicConfig();
   const state = {
     supabaseUrl: cfg.supabaseUrl,
@@ -270,7 +276,8 @@
       vacancies: [],
       testimonials: [],
       banners: [],
-      contact: Object.assign({}, DEFAULT_CONTACT)
+      contact: Object.assign({}, DEFAULT_CONTACT),
+      homeHero: Object.assign({}, DEFAULT_HOME_HERO)
     }
   };
 
@@ -481,6 +488,14 @@
           phone: String(contactRow.headline || "").trim(),
           responseWindow: String(contactRow.subheadline || "").trim() || DEFAULT_CONTACT.responseWindow,
           deskNote: String(contactRow.body_copy || "").trim()
+        };
+      }
+      const heroRow = pages.find((p) => String(p.page_key || "").toLowerCase() === "home_hero");
+      if (heroRow) {
+        state.data.homeHero = {
+          badge: String(heroRow.eyebrow || "").trim() || DEFAULT_HOME_HERO.badge,
+          headline: String(heroRow.headline || "").trim() || DEFAULT_HOME_HERO.headline,
+          description: String(heroRow.subheadline || "").trim() || DEFAULT_HOME_HERO.description
         };
       }
     }
@@ -911,14 +926,15 @@
 
   // Screen Renderers
   function renderHome(root) {
+    const hero = state.data.homeHero || DEFAULT_HOME_HERO;
     // Luxury Hero Photo Banner
     root.appendChild(
       el("div", { className: "hero-card-photo" }, [
         el("img", { className: "hero-bg-img", src: "./hero-hotel.jpg", alt: "MILA Luxury Hospitality" }),
         el("div", { className: "hero-scrim" }, [
-          el("span", { className: "pill pill-gold", text: "Indian Hospitality Consultancy & Recruitment" }),
-          el("h1", { className: "serif", text: "Creating Excellence in Hospitality" }),
-          el("p", { className: "muted-copy", text: "Turnkey hotel pre-openings, café and restaurant setups, champion mixology curation, and executive hospitality recruitment." })
+          el("span", { className: "pill pill-gold", text: hero.badge }),
+          el("h1", { className: "serif", text: hero.headline }),
+          el("p", { className: "muted-copy", text: hero.description })
         ])
       ])
     );

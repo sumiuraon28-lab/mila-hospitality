@@ -41,6 +41,7 @@ import com.example.data.CaseStudy
 import com.example.data.ConsultancyService
 import com.example.data.ConsultationServiceType
 import com.example.data.ContactDetails
+import com.example.data.HomeHeroContent
 import com.example.data.HospitalityRole
 import com.example.data.MilaCatalog
 import com.example.data.PromoBanner
@@ -73,6 +74,7 @@ fun AtelierScreen(
     isSubmittingReview: Boolean = false,
     onSubmitReview: (reviewerName: String, engagementContext: String, rating: Int, quote: String, onSuccess: () -> Unit) -> Unit = { _, _, _, _, _ -> },
     contactDetails: ContactDetails = ContactDetails(),
+    homeHero: HomeHeroContent = HomeHeroContent(),
     modifier: Modifier = Modifier
 ) {
     var selectedCaseStudy by remember { mutableStateOf<CaseStudy?>(null) }
@@ -110,6 +112,7 @@ fun AtelierScreen(
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     HeroAtelierBanner(
+                        homeHero = homeHero,
                         onExploreServicesClick = { onNavigateRoute("our_services") },
                         onExploreCareersClick = { onNavigateRoute("careers") }
                     )

@@ -57,6 +57,7 @@ import com.example.data.BusinessDivision
 import com.example.data.CaseStudy
 import com.example.data.ConsultationServiceType
 import com.example.data.ContactDetails
+import com.example.data.HomeHeroContent
 import com.example.data.HospitalityRole
 import com.example.data.MilaCatalog
 import com.example.data.Testimonial
@@ -79,6 +80,7 @@ import com.example.ui.theme.MilaWarmStone
 
 @Composable
 fun HeroAtelierBanner(
+    homeHero: HomeHeroContent = HomeHeroContent(),
     onExploreServicesClick: () -> Unit = {},
     onExploreCareersClick: () -> Unit = {}
 ) {
@@ -114,15 +116,15 @@ fun HeroAtelierBanner(
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             StatusPill(
-                label = "Indian Hospitality Consultancy & Recruitment",
+                label = homeHero.badge,
                 tone = StatusTone.GOLD
             )
             Text(
-                text = stringResource(R.string.brand_tagline),
+                text = homeHero.headline,
                 style = MaterialTheme.typography.displayLarge.copy(color = MilaIvory)
             )
             Text(
-                text = "Turnkey hotel pre-openings, café and restaurant setups, champion mixology curation, and executive hospitality recruitment.",
+                text = homeHero.description,
                 style = MaterialTheme.typography.bodyMedium.copy(color = MilaIvoryMuted),
                 modifier = Modifier.widthIn(max = 560.dp)
             )

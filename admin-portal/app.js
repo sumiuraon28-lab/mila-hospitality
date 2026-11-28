@@ -139,6 +139,7 @@
     tokenExpiresAt: 0,
     admin: null,
     pendingResetEmail: "",
+    verifiedResetSession: null,
     activeModule: "overview",
     searchQuery: "",
     statusFilter: "ALL",
@@ -216,6 +217,7 @@
     { id: "cvs", label: "CV Database & Downloads", group: "Recruitment & Talent", roles: ["SUPER_ADMIN", "RECRUITMENT_ADMIN", "REPORTING_ADMIN"], writeRoles: ["SUPER_ADMIN", "RECRUITMENT_ADMIN"] },
     { id: "applications", label: "Applications & Hiring Status", group: "Recruitment & Talent", roles: ["SUPER_ADMIN", "RECRUITMENT_ADMIN", "REPORTING_ADMIN"], writeRoles: ["SUPER_ADMIN", "RECRUITMENT_ADMIN"] },
     { id: "notifications", label: "Candidate Notifications", group: "Recruitment & Talent", roles: ["SUPER_ADMIN", "RECRUITMENT_ADMIN", "REPORTING_ADMIN"], writeRoles: ["SUPER_ADMIN", "RECRUITMENT_ADMIN"] },
+    { id: "home_hero", label: "Home Banner Headline", group: "Content & Branding", roles: ["SUPER_ADMIN", "CONTENT_ADMIN", "REPORTING_ADMIN"], writeRoles: ["SUPER_ADMIN", "CONTENT_ADMIN"] },
     { id: "banners", label: "Top Banner & Popup Alerts", group: "Content & Branding", roles: ["SUPER_ADMIN", "CONTENT_ADMIN", "REPORTING_ADMIN"], writeRoles: ["SUPER_ADMIN", "CONTENT_ADMIN"] },
     { id: "services", label: "Services", group: "Content & Branding", roles: ["SUPER_ADMIN", "CONTENT_ADMIN", "REPORTING_ADMIN"], writeRoles: ["SUPER_ADMIN", "CONTENT_ADMIN"] },
     { id: "portfolio", label: "Portfolio Projects", group: "Content & Branding", roles: ["SUPER_ADMIN", "CONTENT_ADMIN", "REPORTING_ADMIN"], writeRoles: ["SUPER_ADMIN", "CONTENT_ADMIN"] },
@@ -830,6 +832,7 @@
     const newPwInput = document.getElementById("resetNewPassword");
     const confirmPwInput = document.getElementById("resetConfirmPassword");
     if (mode !== "forgot_verify") {
+      state.verifiedResetSession = null;
       if (otpInput) otpInput.value = "";
       if (newPwInput) newPwInput.value = "";
       if (confirmPwInput) confirmPwInput.value = "";
@@ -845,7 +848,11 @@
       }
     } else if (mode === "forgot_verify") {
       if (heading) heading.textContent = "Create New Password";
-      if (subheading) subheading.textContent = "Enter the 6-digit OTP from your email and choose your new admin password.";
+      if (subheading) {
+        subheading.textContent = state.pendingResetEmail
+          ? ("Enter the newest 6-digit OTP sent to " + state.pendingResetEmail + " (scroll to the bottom of the Gmail thread) and set a new password.")
+          : "Enter the 6-digit OTP from your email and choose your new admin password.";
+      }
     } else {
       if (heading) heading.textContent = "Administrator Sign In";
       if (subheading) subheading.textContent = "Standalone web command center completely separate from the MILA client mobile app.";
@@ -933,48 +940,77 @@
     btn.textContent = "Verifying OTP & Updating Password...";
     try {
       let authJson = null;
-      let lastError = "Invalid or expired OTP code. Please request a fresh code.";
-      for (const otpType of ["email", "magiclink", "recovery"]) {
-        const verifyRes = await fetch(state.supabaseUrl + "/auth/v1/verify", {
-          method: "POST",
-          headers: {
-            apikey: state.supabaseAnonKey,
-            "Content-Type": "application/json"
-          },
-          body: JSON.stringify({
-            email,
-            token: otpCode,
-            type: otpType
-          })
-        });
-        const parsed = await verifyRes.json().catch(() => null);
-        if (verifyRes.ok && parsed && parsed.access_token) {
-          authJson = parsed;
-          break;
-        }
-        if (parsed && (parsed.error_description || parsed.msg || parsed.message)) {
-          lastError = parsed.error_description || parsed.msg || parsed.message;
-        }
-      }
+      let verifiedAdmin = null;
 
-      if (!authJson || !authJson.access_token) {
-        throw new Error(lastError);
+      // Reuse already-verified session if admin only needed to adjust their new password
+      if (
+        state.verifiedResetSession &&
+        state.verifiedResetSession.email === email &&
+        state.verifiedResetSession.token &&
+        state.verifiedResetSession.adminJson
+      ) {
+        authJson = {
+          access_token: state.verifiedResetSession.token,
+          refresh_token: state.verifiedResetSession.refreshToken,
+          expires_in: state.verifiedResetSession.expiresIn || 3600
+        };
+        verifiedAdmin = state.verifiedResetSession.adminJson;
+      } else {
+        let lastError = "Invalid or expired OTP code. Please request a fresh code.";
+        for (const otpType of ["email", "signup", "magiclink", "recovery"]) {
+          const verifyRes = await fetch(state.supabaseUrl + "/auth/v1/verify", {
+            method: "POST",
+            headers: {
+              apikey: state.supabaseAnonKey,
+              "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+              email,
+              token: otpCode,
+              type: otpType
+            })
+          });
+          const parsed = await verifyRes.json().catch(() => null);
+          if (verifyRes.ok && parsed && parsed.access_token) {
+            authJson = parsed;
+            break;
+          }
+          if (parsed && (parsed.error_description || parsed.msg || parsed.message)) {
+            lastError = parsed.error_description || parsed.msg || parsed.message;
+          }
+        }
+
+        if (!authJson || !authJson.access_token) {
+          if (/expired|invalid/i.test(lastError)) {
+            throw new Error("That OTP code is expired or already used. Tap 'Resend OTP / Change Email' once, open the NEWEST message at the bottom of your Gmail thread (do not tap any link inside the email), and enter that 6-digit code.");
+          }
+          throw new Error(lastError);
+        }
+
+        // Enforce server-side RBAC check BEFORE updating password or opening dashboard
+        const verified = await verifyAdminTokenOnServer(authJson.access_token);
+        if (verified.status === 404) {
+          throw new Error("MILA database tables/functions are not installed in this Supabase project yet.");
+        }
+        if (!verified.ok || !verified.json || verified.json.authorized !== true || verified.json.active === false) {
+          await fetch(state.supabaseUrl + "/auth/v1/logout", {
+            method: "POST",
+            headers: { apikey: state.supabaseAnonKey, Authorization: "Bearer " + authJson.access_token }
+          }).catch(() => {});
+          throw new Error("This account is not authorised in MILA admin_users. Ordinary client and candidate accounts cannot access the Admin Console.");
+        }
+
+        verifiedAdmin = verified.json;
+        state.verifiedResetSession = {
+          email,
+          token: authJson.access_token,
+          refreshToken: authJson.refresh_token || "",
+          expiresIn: authJson.expires_in || 3600,
+          adminJson: verifiedAdmin
+        };
       }
 
       const token = authJson.access_token;
-
-      // Enforce server-side RBAC check BEFORE updating password or opening dashboard
-      const verified = await verifyAdminTokenOnServer(token);
-      if (verified.status === 404) {
-        throw new Error("MILA database tables/functions are not installed in this Supabase project yet.");
-      }
-      if (!verified.ok || !verified.json || verified.json.authorized !== true || verified.json.active === false) {
-        await fetch(state.supabaseUrl + "/auth/v1/logout", {
-          method: "POST",
-          headers: { apikey: state.supabaseAnonKey, Authorization: "Bearer " + token }
-        }).catch(() => {});
-        throw new Error("This account is not authorised in MILA admin_users. Ordinary client and candidate accounts cannot access the Admin Console.");
-      }
 
       // Save the new password on Supabase Auth
       const pwRes = await fetch(state.supabaseUrl + "/auth/v1/user", {
@@ -988,13 +1024,13 @@
       });
       const pwJson = await pwRes.json().catch(() => null);
       if (!pwRes.ok) {
-        throw new Error((pwJson && (pwJson.error_description || pwJson.msg || pwJson.message)) || "OTP verified, but could not save new password. Please try a stronger password.");
+        throw new Error((pwJson && (pwJson.error_description || pwJson.msg || pwJson.message)) || "OTP verified, but could not save new password. Please try a different password.");
       }
 
       // Sign in directly to the Admin Dashboard
       state.token = token;
       state.tokenExpiresAt = Date.now() + Math.max(60, Number(authJson.expires_in || 3600)) * 1000;
-      applyAuthenticatedAdmin(verified.json, email);
+      applyAuthenticatedAdmin(verifiedAdmin, email);
 
       if (authJson.refresh_token) {
         await writeSavedSession({
@@ -1004,6 +1040,7 @@
       }
 
       state.pendingResetEmail = "";
+      state.verifiedResetSession = null;
       document.getElementById("resetOtpCode").value = "";
       document.getElementById("resetNewPassword").value = "";
       document.getElementById("resetConfirmPassword").value = "";
@@ -4033,6 +4070,158 @@
     return Boolean(row && String(row.page_key || "").toLowerCase() === "contact_details");
   }
 
+  function isHomeHeroRow(row) {
+    return Boolean(row && String(row.page_key || "").toLowerCase() === "home_hero");
+  }
+
+  function renderHomeHeroManager(container) {
+    const writable = canWrite("home_hero");
+    const existing = (state.data.pages || []).find(isHomeHeroRow) || null;
+    const defaults = {
+      badge: "PRE-OPENINGS • SOPS • HIRING",
+      headline: "Elevating Standards Across Hospitality",
+      description: "Complete pre-opening guidance, kitchen & café setups, operational SOPs, staff training, and hospitality recruitment across India."
+    };
+    const currentBadge = (existing && String(existing.eyebrow || "").trim()) || defaults.badge;
+    const currentHeadline = (existing && String(existing.headline || "").trim()) || defaults.headline;
+    const currentDescription = (existing && String(existing.subheadline || "").trim()) || defaults.description;
+
+    container.appendChild(
+      renderModuleHeader(
+        "Home Banner Headline",
+        "Edit the top badge, main headline, and description displayed on the MILA Home screen across both Android and iPhone apps — changes go live immediately with no app rebuild."
+      )
+    );
+
+    // Live visual preview card
+    const previewBadge = el("span", { className: "pill pill-gold", text: currentBadge });
+    const previewHeadline = el("h2", { className: "serif", style: "margin:10px 0 6px;font-size:24px;color:#f5f2eb;line-height:1.2;", text: currentHeadline });
+    const previewDesc = el("p", { style: "font-size:13px;color:#c8c1b4;line-height:1.5;", text: currentDescription });
+
+    container.appendChild(
+      el("div", { className: "record-card", style: "margin-bottom:16px;background:linear-gradient(160deg, #1b1915, #121513);border-color:rgba(214,189,150,0.32);" }, [
+        el("div", { className: "record-top", style: "margin-bottom:10px;" }, [
+          pill("Live Home Preview", "emerald"),
+          el("span", { className: "record-small", text: existing && existing.updated_at ? "Updated " + formatTimestamp(existing.updated_at) : "Default MILA Hero Active" })
+        ]),
+        previewBadge,
+        previewHeadline,
+        previewDesc
+      ])
+    );
+
+    const badgeInput = el("input", { type: "text", value: currentBadge, disabled: !writable, placeholder: defaults.badge });
+    const headlineInput = el("input", { type: "text", value: currentHeadline, disabled: !writable, placeholder: defaults.headline });
+    const descInput = el("textarea", { value: currentDescription, disabled: !writable, placeholder: defaults.description });
+
+    badgeInput.addEventListener("input", () => {
+      previewBadge.textContent = badgeInput.value.trim() || defaults.badge;
+    });
+    headlineInput.addEventListener("input", () => {
+      previewHeadline.textContent = headlineInput.value.trim() || defaults.headline;
+    });
+    descInput.addEventListener("input", () => {
+      previewDesc.textContent = descInput.value.trim() || defaults.description;
+    });
+
+    async function saveHero(nextBadge, nextHeadline, nextDesc, toastMsg) {
+      const payload = {
+        page_key: "home_hero",
+        page_title: "Home Screen Hero Banner",
+        eyebrow: nextBadge,
+        headline: nextHeadline,
+        subheadline: nextDesc,
+        body_copy: "",
+        hero_image_key: "hero_hotel",
+        cta_label: "Our Services",
+        published: true
+      };
+      if (existing && existing.id) {
+        await mutateTable(
+          "PATCH",
+          "/rest/v1/website_content?id=eq." + encodeURIComponent(existing.id),
+          payload,
+          { module: "WEBSITE_CONTENT_MANAGEMENT", action: "UPDATE", targetId: existing.id, summary: "Updated Home Banner Headline: " + nextHeadline }
+        );
+      } else {
+        await mutateTable(
+          "POST",
+          "/rest/v1/website_content",
+          payload,
+          { module: "WEBSITE_CONTENT_MANAGEMENT", action: "CREATE", targetId: "home_hero", summary: "Published Home Banner Headline: " + nextHeadline }
+        );
+      }
+      showToast(toastMsg);
+      await refreshAllData(false);
+    }
+
+    const saveBtn = el("button", {
+      type: "button",
+      className: "btn btn-gold",
+      disabled: !writable,
+      text: "Save Home Banner Live",
+      onClick: async () => {
+        const b = badgeInput.value.trim();
+        const h = headlineInput.value.trim();
+        const d = descInput.value.trim();
+        if (!h) {
+          showToast("Please enter a Main Headline.");
+          return;
+        }
+        saveBtn.disabled = true;
+        saveBtn.textContent = "Publishing Live...";
+        try {
+          await saveHero(b || defaults.badge, h, d || defaults.description, "Home banner updated live across Android & iPhone apps!");
+        } catch (err) {
+          showToast(err.message || "Could not update Home banner.");
+        } finally {
+          saveBtn.disabled = !writable;
+          saveBtn.textContent = "Save Home Banner Live";
+        }
+      }
+    });
+
+    const resetBtn = el("button", {
+      type: "button",
+      className: "btn btn-outline",
+      disabled: !writable,
+      text: "Reset to Default",
+      onClick: async () => {
+        badgeInput.value = defaults.badge;
+        headlineInput.value = defaults.headline;
+        descInput.value = defaults.description;
+        previewBadge.textContent = defaults.badge;
+        previewHeadline.textContent = defaults.headline;
+        previewDesc.textContent = defaults.description;
+        try {
+          await saveHero(defaults.badge, defaults.headline, defaults.description, "Home banner reset to default text.");
+        } catch (err) {
+          showToast(err.message || "Could not reset Home banner.");
+        }
+      }
+    });
+
+    container.appendChild(
+      el("div", { className: "record-card" }, [
+        el("div", { className: "field" }, [
+          el("label", { text: "Top Gold Badge *" }),
+          badgeInput
+        ]),
+        el("div", { className: "field" }, [
+          el("label", { text: "Main Hero Headline *" }),
+          headlineInput
+        ]),
+        el("div", { className: "field" }, [
+          el("label", { text: "Hero Description *" }),
+          descInput
+        ]),
+        writable
+          ? el("div", { style: "display:flex;gap:10px;flex-wrap:wrap;margin-top:8px;" }, [saveBtn, resetBtn])
+          : el("p", { className: "record-small", text: "Read-only role: Super Admin or Content Admin required to edit." })
+      ])
+    );
+  }
+
   function renderContactInfoManager(container) {
     const writable = canWrite("contact_info");
     const existing = (state.data.pages || []).find(isContactDetailsRow) || null;
@@ -4848,6 +5037,9 @@
           onBeforeCreate: (p) => { p.image_key = "hero_hotel"; }
         });
         break;
+      case "home_hero":
+        renderHomeHeroManager(container);
+        break;
       case "contact_info":
         renderContactInfoManager(container);
         break;
@@ -4860,7 +5052,7 @@
           subtitle: "Edit headlines, copy, and call-to-action labels",
           singular: "Page Content",
           addLabel: "Add Page",
-          items: (state.data.pages || []).filter((p) => !isPromoBannerRow(p) && !isContactDetailsRow(p)),
+          items: (state.data.pages || []).filter((p) => !isPromoBannerRow(p) && !isContactDetailsRow(p) && !isHomeHeroRow(p)),
           getTitle: (p) => (p.page_title || "") + " (" + (p.page_key || "") + ")",
           getBadge: (p) => p.eyebrow || "",
           getBody: (p) => p.headline || p.body_copy || "",

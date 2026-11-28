@@ -636,6 +636,31 @@ class SupabaseDatabaseClient(
             }
     }
 
+    suspend fun fetchPublishedHomeHero(): Result<HomeHeroContent?> = withContext(Dispatchers.IO) {
+        if (!isConfigured()) return@withContext Result.success(null)
+        executeGetArray("/rest/v1/website_content?page_key=eq.$HOME_HERO_PAGE_KEY&published=eq.true&limit=1", null)
+            .map { arr ->
+                if (arr.length() == 0) {
+                    null
+                } else {
+                    val o = arr.getJSONObject(0)
+                    SitePageContent(
+                        id = o.optString("id"),
+                        pageKey = o.optString("page_key"),
+                        pageTitle = o.optString("page_title"),
+                        eyebrow = o.optString("eyebrow"),
+                        headline = o.optString("headline"),
+                        subheadline = o.optString("subheadline"),
+                        bodyCopy = o.optString("body_copy"),
+                        heroImageKey = o.optString("hero_image_key", "hero_hotel"),
+                        heroImageUrl = o.optString("hero_image_url").takeIf { it.isNotBlank() && it != "null" },
+                        ctaLabel = o.optString("cta_label", "Our Services"),
+                        published = o.optBoolean("published", true)
+                    ).toHomeHeroContent()
+                }
+            }
+    }
+
     // =========================================================================
     // 5. SERVER-SIDE ADMIN ROLE VERIFICATION (POST /rest/v1/rpc/verify_admin_session)
     // =========================================================================

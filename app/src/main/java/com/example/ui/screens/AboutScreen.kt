@@ -69,7 +69,7 @@ fun AboutUsScreen(
             item {
                 SectionHeading(
                     eyebrow = "About Us • MILA Hospitality Consultant",
-                    title = "Creating Excellence in Hospitality",
+                    title = "Elevating Standards Across Hospitality",
                     subtitle = "A serious business platform serving the Indian hospitality industry across luxury pre-openings, café & restaurant setups, executive recruitment, and specialist mixology."
                 )
             }

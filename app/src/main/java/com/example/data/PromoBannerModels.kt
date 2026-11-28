@@ -85,3 +85,24 @@ fun SitePageContent.toContactDetails(): ContactDetails = ContactDetails(
     responseWindow = subheadline.trim().ifBlank { "Partner Response Window: Within 1 Business Day (IST)" },
     deskNote = bodyCopy.trim()
 )
+
+const val HOME_HERO_PAGE_KEY = "home_hero"
+
+data class HomeHeroContent(
+    val badge: String = "PRE-OPENINGS • SOPS • HIRING",
+    val headline: String = "Elevating Standards Across Hospitality",
+    val description: String = "Complete pre-opening guidance, kitchen & café setups, operational SOPs, staff training, and hospitality recruitment across India."
+)
+
+fun SitePageContent.isHomeHero(): Boolean =
+    pageKey.equals(HOME_HERO_PAGE_KEY, ignoreCase = true)
+
+fun SitePageContent.toHomeHeroContent(): HomeHeroContent {
+    val defaults = HomeHeroContent()
+    return HomeHeroContent(
+        badge = eyebrow.trim().ifBlank { defaults.badge },
+        headline = headline.trim().ifBlank { defaults.headline },
+        description = subheadline.trim().ifBlank { defaults.description }
+    )
+}
+
