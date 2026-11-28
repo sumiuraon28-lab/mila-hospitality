@@ -106,3 +106,32 @@ fun SitePageContent.toHomeHeroContent(): HomeHeroContent {
     )
 }
 
+const val DIVISION_PAGE_KEY_PREFIX = "division_"
+const val DIVISIONS_CONFIG_PAGE_KEY = "divisions_config"
+
+fun SitePageContent.isDivisionConfig(): Boolean =
+    pageKey.equals(DIVISIONS_CONFIG_PAGE_KEY, ignoreCase = true)
+
+fun SitePageContent.isBusinessDivision(): Boolean =
+    pageKey.startsWith(DIVISION_PAGE_KEY_PREFIX, ignoreCase = true)
+
+fun SitePageContent.toBusinessDivision(): BusinessDivision {
+    val parsedBullets = bodyCopy
+        .split("\n")
+        .map { it.trim().removePrefix("•").removePrefix("-").trim() }
+        .filter { it.isNotBlank() }
+    val validRoute = heroImageKey.trim().takeIf {
+        it in setOf("our_services", "careers", "our_expertise", "our_portfolio", "contact_us", "about_us")
+    } ?: "our_services"
+    return BusinessDivision(
+        id = id.ifBlank { pageKey },
+        code = eyebrow.trim().ifBlank { "01" },
+        name = pageTitle.trim().ifBlank { "MILA Division" },
+        tagline = headline.trim(),
+        description = subheadline.trim(),
+        highlights = parsedBullets,
+        targetRoute = validRoute
+    )
+}
+
+

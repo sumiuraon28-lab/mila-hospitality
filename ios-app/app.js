@@ -277,7 +277,8 @@
       testimonials: [],
       banners: [],
       contact: Object.assign({}, DEFAULT_CONTACT),
-      homeHero: Object.assign({}, DEFAULT_HOME_HERO)
+      homeHero: Object.assign({}, DEFAULT_HOME_HERO),
+      divisions: DIVISIONS.slice()
     }
   };
 
@@ -497,6 +498,34 @@
           headline: String(heroRow.headline || "").trim() || DEFAULT_HOME_HERO.headline,
           description: String(heroRow.subheadline || "").trim() || DEFAULT_HOME_HERO.description
         };
+      }
+      const hasManagedDivisions = pages.some((p) => {
+        const k = String(p.page_key || "").toLowerCase();
+        return k === "divisions_config" || k.startsWith("division_");
+      });
+      if (hasManagedDivisions) {
+        const routeToTab = {
+          our_services: "services",
+          careers: "careers",
+          our_portfolio: "portfolio",
+          contact_us: "contact",
+          our_expertise: "services",
+          about_us: "home"
+        };
+        state.data.divisions = pages
+          .filter((p) => String(p.page_key || "").toLowerCase().startsWith("division_"))
+          .map((p) => ({
+            code: String(p.eyebrow || "01").trim() || "01",
+            name: String(p.page_title || "MILA Division").trim(),
+            tagline: String(p.headline || "").trim(),
+            desc: String(p.subheadline || "").trim(),
+            highlights: String(p.body_copy || "")
+              .split("\n")
+              .map((line) => line.trim().replace(/^[•\-]\s*/, ""))
+              .filter(Boolean),
+            tab: routeToTab[String(p.hero_image_key || "").trim()] || "services"
+          }))
+          .sort((a, b) => a.code.padStart(3, "0").localeCompare(b.code.padStart(3, "0")));
       }
     }
 
@@ -978,24 +1007,37 @@
       ])
     );
 
-    // Three Core Divisions
-    const divWrap = el("div", { className: "stack-12" }, [
-      el("div", { className: "section-heading" }, [
-        el("div", { className: "eyebrow", text: "Three Core Business Divisions" }),
-        el("h2", { className: "serif", text: "Consultancy, Talent & Academy" })
-      ])
-    ]);
-    DIVISIONS.forEach((d) => {
-      divWrap.appendChild(
-        el("div", { className: "card card-elevated", style: "cursor:pointer;", onClick: () => switchTab(d.tab) }, [
-          el("div", { className: "eyebrow", text: "DIVISION " + d.code }),
-          el("div", { className: "serif", style: "font-size:19px;", text: d.name }),
-          el("div", { style: "color:#d4af7a;font-size:13px;font-weight:600;", text: d.tagline }),
-          el("p", { className: "muted-copy", text: d.desc })
+    // Core Business Divisions (Live editable & deletable from MILA Admin Portal)
+    const activeDivisions = Array.isArray(state.data.divisions) ? state.data.divisions : DIVISIONS;
+    if (activeDivisions.length > 0) {
+      const divWrap = el("div", { className: "stack-12" }, [
+        el("div", { className: "section-heading" }, [
+          el("div", { className: "eyebrow", text: "Core Business Divisions" }),
+          el("h2", { className: "serif", text: "Consultancy, Talent & Academy" })
         ])
-      );
-    });
-    root.appendChild(divWrap);
+      ]);
+      activeDivisions.forEach((d) => {
+        const cardChildren = [
+          el("div", { className: "eyebrow", text: "DIVISION " + d.code }),
+          el("div", { className: "serif", style: "font-size:19px;", text: d.name })
+        ];
+        if (d.tagline) {
+          cardChildren.push(el("div", { style: "color:#d4af7a;font-size:13px;font-weight:600;", text: d.tagline }));
+        }
+        if (d.desc) {
+          cardChildren.push(el("p", { className: "muted-copy", text: d.desc }));
+        }
+        if (Array.isArray(d.highlights) && d.highlights.length) {
+          const list = el("ul", { className: "bullet-list", style: "margin-top:8px;" });
+          d.highlights.forEach((h) => list.appendChild(el("li", { text: h })));
+          cardChildren.push(list);
+        }
+        divWrap.appendChild(
+          el("div", { className: "card card-elevated", style: "cursor:pointer;", onClick: () => switchTab(d.tab || "services") }, cardChildren)
+        );
+      });
+      root.appendChild(divWrap);
+    }
 
     // Live Services Catalogue Snapshot
     const svcs = state.data.services || [];
@@ -1022,16 +1064,16 @@
       root.appendChild(svcSection);
     }
 
-    // Live Client Reviews & Testimonials
+    // Live Partner Reviews & Voices of Trust
     const revWrap = el("div", { className: "stack-12" }, [
       el("div", { className: "section-heading" }, [
         el("div", { className: "eyebrow", text: "Partner Perspectives" }),
-        el("h2", { className: "serif", text: "Client Testimonials" })
+        el("h2", { className: "serif", text: "Voices of Trust" })
       ])
     ]);
     const reviews = state.data.testimonials || [];
     if (!reviews.length) {
-      revWrap.appendChild(el("div", { className: "card" }, [el("p", { className: "muted-copy", text: "Be the first client to share your experience with MILA Hospitality." })]));
+      revWrap.appendChild(el("div", { className: "card" }, [el("p", { className: "muted-copy", text: "Be the first to share your experience with MILA Hospitality." })]));
     } else {
       reviews.forEach((r) => {
         const stars = "★".repeat(Math.max(1, Math.min(5, Number(r.rating || 5))));

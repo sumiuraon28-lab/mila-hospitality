@@ -661,6 +661,37 @@ class SupabaseDatabaseClient(
             }
     }
 
+    suspend fun fetchPublishedDivisions(): Result<List<BusinessDivision>?> = withContext(Dispatchers.IO) {
+        if (!isConfigured()) return@withContext Result.success(null)
+        executeGetArray("/rest/v1/website_content?or=(page_key.like.division_*,page_key.eq.$DIVISIONS_CONFIG_PAGE_KEY)&published=eq.true&order=eyebrow.asc,created_at.asc", null)
+            .map { arr ->
+                if (arr.length() == 0) {
+                    null
+                } else {
+                    val items = List(arr.length()) { idx ->
+                        val o = arr.getJSONObject(idx)
+                        SitePageContent(
+                            id = o.optString("id"),
+                            pageKey = o.optString("page_key"),
+                            pageTitle = o.optString("page_title"),
+                            eyebrow = o.optString("eyebrow"),
+                            headline = o.optString("headline"),
+                            subheadline = o.optString("subheadline"),
+                            bodyCopy = o.optString("body_copy"),
+                            heroImageKey = o.optString("hero_image_key", "our_services"),
+                            heroImageUrl = o.optString("hero_image_url").takeIf { it.isNotBlank() && it != "null" },
+                            ctaLabel = o.optString("cta_label", "Explore"),
+                            published = o.optBoolean("published", true)
+                        )
+                    }
+                    items
+                        .filter { it.isBusinessDivision() }
+                        .map { it.toBusinessDivision() }
+                        .sortedBy { it.code.padStart(3, '0') }
+                }
+            }
+    }
+
     // =========================================================================
     // 5. SERVER-SIDE ADMIN ROLE VERIFICATION (POST /rest/v1/rpc/verify_admin_session)
     // =========================================================================

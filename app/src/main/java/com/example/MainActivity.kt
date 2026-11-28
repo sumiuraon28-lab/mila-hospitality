@@ -101,6 +101,7 @@ import com.example.auth.attemptAutoSignIn
 import com.example.auth.authStateFlow
 import com.example.auth.firebaseAuthOrNull
 import com.example.auth.signOut
+import com.example.data.BusinessDivision
 import com.example.data.CaseStudy
 import com.example.data.ClientProfile
 import com.example.data.ConsultancyService
@@ -307,6 +308,7 @@ fun MilaAppRoot() {
     val promoBanners by catalogViewModel.promoBanners.collectAsStateWithLifecycle()
     val contactDetails by catalogViewModel.contactDetails.collectAsStateWithLifecycle()
     val homeHero by catalogViewModel.homeHero.collectAsStateWithLifecycle()
+    val divisions by catalogViewModel.divisions.collectAsStateWithLifecycle()
 
     DisposableEffect(lifecycleOwner, catalogViewModel) {
         val observer = LifecycleEventObserver { _, event ->
@@ -316,6 +318,7 @@ fun MilaAppRoot() {
                 catalogViewModel.refreshTestimonials()
                 catalogViewModel.refreshBanners()
                 catalogViewModel.refreshHomeHero()
+                catalogViewModel.refreshDivisions()
                 catalogViewModel.refreshContactDetails()
             }
         }
@@ -409,6 +412,8 @@ fun MilaAppRoot() {
                     onRefreshContactDetails = { catalogViewModel.refreshContactDetails() },
                     homeHero = homeHero,
                     onRefreshHomeHero = { catalogViewModel.refreshHomeHero() },
+                    divisions = divisions,
+                    onRefreshDivisions = { catalogViewModel.refreshDivisions() },
                     shouldShowAutoPopup = { id -> catalogViewModel.shouldShowAutoPopup(id) },
                     onAutoPopupShown = { id -> catalogViewModel.markAutoPopupShown(id) },
                     onSignOut = handleMemberSignOut,
@@ -440,6 +445,8 @@ fun MilaAppRoot() {
                 onRefreshContactDetails = { catalogViewModel.refreshContactDetails() },
                 homeHero = homeHero,
                 onRefreshHomeHero = { catalogViewModel.refreshHomeHero() },
+                divisions = divisions,
+                onRefreshDivisions = { catalogViewModel.refreshDivisions() },
                 shouldShowAutoPopup = { id -> catalogViewModel.shouldShowAutoPopup(id) },
                 onAutoPopupShown = { id -> catalogViewModel.markAutoPopupShown(id) },
                 onSignOut = handleMemberSignOut,
@@ -481,6 +488,8 @@ private fun MilaAppShell(
     onRefreshContactDetails: () -> Unit,
     homeHero: HomeHeroContent,
     onRefreshHomeHero: () -> Unit,
+    divisions: List<BusinessDivision>,
+    onRefreshDivisions: () -> Unit,
     shouldShowAutoPopup: (String) -> Boolean,
     onAutoPopupShown: (String) -> Unit,
     onSignOut: () -> Unit,
@@ -738,6 +747,7 @@ private fun MilaAppShell(
                                     onRefreshTestimonials()
                                     onRefreshContactDetails()
                                     onRefreshHomeHero()
+                                    onRefreshDivisions()
                                 }
                                 val reviewerDefaultName = clientProfile?.fullName?.takeIf { it.isNotBlank() }
                                     ?: supabaseSession?.metadata?.fullName?.takeIf { it.isNotBlank() && !it.equals("MILA Guest", ignoreCase = true) }
@@ -749,6 +759,7 @@ private fun MilaAppShell(
                                     testimonials = testimonials,
                                     promoBanners = promoBanners,
                                     homeHero = homeHero,
+                                    divisions = divisions,
                                     shouldShowAutoPopup = shouldShowAutoPopup,
                                     onAutoPopupShown = onAutoPopupShown,
                                     canWriteReview = supabaseSession != null,

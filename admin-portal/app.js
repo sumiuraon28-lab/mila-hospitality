@@ -218,6 +218,7 @@
     { id: "applications", label: "Applications & Hiring Status", group: "Recruitment & Talent", roles: ["SUPER_ADMIN", "RECRUITMENT_ADMIN", "REPORTING_ADMIN"], writeRoles: ["SUPER_ADMIN", "RECRUITMENT_ADMIN"] },
     { id: "notifications", label: "Candidate Notifications", group: "Recruitment & Talent", roles: ["SUPER_ADMIN", "RECRUITMENT_ADMIN", "REPORTING_ADMIN"], writeRoles: ["SUPER_ADMIN", "RECRUITMENT_ADMIN"] },
     { id: "home_hero", label: "Home Banner Headline", group: "Content & Branding", roles: ["SUPER_ADMIN", "CONTENT_ADMIN", "REPORTING_ADMIN"], writeRoles: ["SUPER_ADMIN", "CONTENT_ADMIN"] },
+    { id: "divisions", label: "Business Divisions", group: "Content & Branding", roles: ["SUPER_ADMIN", "CONTENT_ADMIN", "REPORTING_ADMIN"], writeRoles: ["SUPER_ADMIN", "CONTENT_ADMIN"] },
     { id: "banners", label: "Top Banner & Popup Alerts", group: "Content & Branding", roles: ["SUPER_ADMIN", "CONTENT_ADMIN", "REPORTING_ADMIN"], writeRoles: ["SUPER_ADMIN", "CONTENT_ADMIN"] },
     { id: "services", label: "Services", group: "Content & Branding", roles: ["SUPER_ADMIN", "CONTENT_ADMIN", "REPORTING_ADMIN"], writeRoles: ["SUPER_ADMIN", "CONTENT_ADMIN"] },
     { id: "portfolio", label: "Portfolio Projects", group: "Content & Branding", roles: ["SUPER_ADMIN", "CONTENT_ADMIN", "REPORTING_ADMIN"], writeRoles: ["SUPER_ADMIN", "CONTENT_ADMIN"] },
@@ -4074,6 +4075,383 @@
     return Boolean(row && String(row.page_key || "").toLowerCase() === "home_hero");
   }
 
+  function isDivisionConfigRow(row) {
+    return Boolean(row && String(row.page_key || "").toLowerCase() === "divisions_config");
+  }
+
+  function isDivisionRow(row) {
+    return Boolean(row && String(row.page_key || "").toLowerCase().startsWith("division_"));
+  }
+
+  const DEFAULT_DIVISIONS_SEED = [
+    {
+      key: "division_01_consultancy",
+      code: "01",
+      name: "MILA Consultancy",
+      tagline: "Pre-Openings, Café Setups & Turnkey Advisory",
+      description: "End-to-end advisory for hotel and resort pre-openings (30+ projects), café and restaurant launches (20+ setups), SOP architecture, and operational profitability.",
+      highlights: [
+        "Turnkey hotel & resort pre-opening execution",
+        "Café, bakery & restaurant concept setup",
+        "P&L audits & operational SOP frameworks"
+      ].join("\n"),
+      route: "our_services"
+    },
+    {
+      key: "division_02_talent",
+      code: "02",
+      name: "MILA Talent",
+      tagline: "Executive Search & Hospitality Recruitment",
+      description: "Dedicated hospitality recruitment connecting Indian hotels, luxury resorts, and dining groups with vetted General Managers, Chefs, Mixologists, and opening brigades.",
+      highlights: [
+        "Executive leadership & HOD placements",
+        "Pre-opening taskforce & brigade mobilization",
+        "Dedicated candidate registration & career portal"
+      ].join("\n"),
+      route: "careers"
+    },
+    {
+      key: "division_03_academy",
+      code: "03",
+      name: "MILA Academy & Expertise",
+      tagline: "Specialist Mixology, Training & Service Mastery",
+      description: "Led by an award-winning three-time champion mixologist—delivering signature beverage curation, bar engineering, service training academies, and culinary calibration.",
+      highlights: [
+        "Three-time champion mixologist beverage labs",
+        "Front-of-house, barista & bartender upskilling",
+        "Pre-opening service choreography & standards"
+      ].join("\n"),
+      route: "our_expertise"
+    }
+  ];
+
+  const DIVISION_ROUTE_OPTIONS = [
+    { value: "our_services", label: "Our Services" },
+    { value: "careers", label: "Careers & Recruitment" },
+    { value: "our_expertise", label: "Our Expertise & Academy" },
+    { value: "our_portfolio", label: "Our Portfolio" },
+    { value: "contact_us", label: "Contact Us" },
+    { value: "about_us", label: "About Us" }
+  ];
+
+  function renderDivisionsManager(container) {
+    const writable = canWrite("divisions");
+    const allPages = state.data.pages || [];
+    const configRow = allPages.find(isDivisionConfigRow) || null;
+    const savedRows = allPages
+      .filter(isDivisionRow)
+      .sort((a, b) => String(a.eyebrow || "01").padStart(3, "0").localeCompare(String(b.eyebrow || "01").padStart(3, "0")));
+    const isManaged = Boolean(configRow || savedRows.length > 0);
+
+    const displayList = isManaged
+      ? savedRows.map((r) => ({
+          id: r.id,
+          page_key: r.page_key,
+          code: String(r.eyebrow || "01").trim(),
+          name: String(r.page_title || "").trim(),
+          tagline: String(r.headline || "").trim(),
+          description: String(r.subheadline || "").trim(),
+          highlights: String(r.body_copy || ""),
+          route: String(r.hero_image_key || "our_services").trim(),
+          published: r.published !== false,
+          isDefaultVirtual: false
+        }))
+      : DEFAULT_DIVISIONS_SEED.map((d) => ({
+          id: null,
+          page_key: d.key,
+          code: d.code,
+          name: d.name,
+          tagline: d.tagline,
+          description: d.description,
+          highlights: d.highlights,
+          route: d.route,
+          published: true,
+          isDefaultVirtual: true
+        }));
+
+    async function ensureDivisionsConfigMarker() {
+      if (configRow) return;
+      await mutateTable(
+        "POST",
+        "/rest/v1/website_content",
+        {
+          page_key: "divisions_config",
+          page_title: "Business Divisions Managed Marker",
+          eyebrow: "MANAGED",
+          headline: "Live Managed Divisions",
+          subheadline: "",
+          body_copy: "",
+          hero_image_key: "our_services",
+          cta_label: "Explore",
+          published: true
+        },
+        { module: "WEBSITE_CONTENT_MANAGEMENT", action: "CREATE", targetId: "divisions_config", summary: "Enabled live admin management for Business Divisions" }
+      );
+    }
+
+    async function materializeDefaultsExcept(skipKey) {
+      await ensureDivisionsConfigMarker();
+      for (const d of DEFAULT_DIVISIONS_SEED) {
+        if (d.key === skipKey) continue;
+        await mutateTable(
+          "POST",
+          "/rest/v1/website_content",
+          {
+            page_key: d.key,
+            page_title: d.name,
+            eyebrow: d.code,
+            headline: d.tagline,
+            subheadline: d.description,
+            body_copy: d.highlights,
+            hero_image_key: d.route,
+            cta_label: "Explore",
+            published: true
+          },
+          { module: "WEBSITE_CONTENT_MANAGEMENT", action: "CREATE", targetId: d.key, summary: "Initialized division: " + d.name }
+        );
+      }
+    }
+
+    function openDivisionEditor(item) {
+      const isEdit = Boolean(item);
+      const nextDefaultCode = String(displayList.length + 1).padStart(2, "0");
+      const codeInput = el("input", { type: "text", value: item ? item.code : nextDefaultCode, placeholder: "01" });
+      const nameInput = el("input", { type: "text", value: item ? item.name : "", placeholder: "e.g. MILA Consultancy" });
+      const taglineInput = el("input", { type: "text", value: item ? item.tagline : "", placeholder: "e.g. Pre-Openings, Café Setups & Turnkey Advisory" });
+      const descInput = el("textarea", { value: item ? item.description : "", placeholder: "Describe what this division offers..." });
+      const bulletsInput = el("textarea", {
+        value: item ? item.highlights : "",
+        placeholder: "One bullet point per line, e.g.\nTurnkey hotel & resort pre-opening execution\nCafé, bakery & restaurant concept setup"
+      });
+      const routeSelect = el("select");
+      DIVISION_ROUTE_OPTIONS.forEach((opt) => {
+        const o = el("option", { value: opt.value, text: opt.label });
+        if ((item ? item.route : "our_services") === opt.value) o.selected = true;
+        routeSelect.appendChild(o);
+      });
+      const pubCheck = el("input", { type: "checkbox", checked: item ? item.published : true });
+
+      const saveBtn = el("button", {
+        type: "button",
+        className: "btn btn-gold",
+        text: isEdit ? "Save Division Live" : "Add Division Live",
+        onClick: async () => {
+          const name = nameInput.value.trim();
+          const code = codeInput.value.trim() || nextDefaultCode;
+          if (!name) {
+            showToast("Please enter a Division Name.");
+            return;
+          }
+          saveBtn.disabled = true;
+          saveBtn.textContent = "Saving...";
+          try {
+            const payload = {
+              page_title: name,
+              eyebrow: code,
+              headline: taglineInput.value.trim(),
+              subheadline: descInput.value.trim(),
+              body_copy: bulletsInput.value.trim(),
+              hero_image_key: routeSelect.value || "our_services",
+              cta_label: "Explore",
+              published: Boolean(pubCheck.checked)
+            };
+
+            if (!isManaged) {
+              if (item && item.isDefaultVirtual) {
+                await materializeDefaultsExcept(item.page_key);
+                payload.page_key = item.page_key;
+              } else {
+                await materializeDefaultsExcept(null);
+                const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "").slice(0, 24) || "item";
+                payload.page_key = "division_" + slug + "_" + Date.now();
+              }
+              await mutateTable(
+                "POST",
+                "/rest/v1/website_content",
+                payload,
+                { module: "WEBSITE_CONTENT_MANAGEMENT", action: "CREATE", targetId: payload.page_key, summary: (isEdit ? "Updated" : "Added") + " division: " + name }
+              );
+            } else if (item && item.id) {
+              await mutateTable(
+                "PATCH",
+                "/rest/v1/website_content?id=eq." + encodeURIComponent(item.id),
+                payload,
+                { module: "WEBSITE_CONTENT_MANAGEMENT", action: "UPDATE", targetId: item.id, summary: "Updated division: " + name }
+              );
+            } else {
+              await ensureDivisionsConfigMarker();
+              const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "").slice(0, 24) || "item";
+              payload.page_key = "division_" + slug + "_" + Date.now();
+              await mutateTable(
+                "POST",
+                "/rest/v1/website_content",
+                payload,
+                { module: "WEBSITE_CONTENT_MANAGEMENT", action: "CREATE", targetId: payload.page_key, summary: "Added division: " + name }
+              );
+            }
+            closeModal();
+            showToast(isEdit ? "Division updated live in MILA app!" : "New division added live to MILA app!");
+            await refreshAllData(false);
+          } catch (err) {
+            showToast(err.message || "Could not save division.");
+          } finally {
+            saveBtn.disabled = false;
+            saveBtn.textContent = isEdit ? "Save Division Live" : "Add Division Live";
+          }
+        }
+      });
+
+      openModal(
+        isEdit ? "Edit Business Division" : "Add Business Division",
+        [
+          el("div", { className: "field" }, [el("label", { text: "Division Number / Code (e.g. 01, 02, 03) *" }), codeInput]),
+          el("div", { className: "field" }, [el("label", { text: "Division Name *" }), nameInput]),
+          el("div", { className: "field" }, [el("label", { text: "Gold Tagline" }), taglineInput]),
+          el("div", { className: "field" }, [el("label", { text: "Description" }), descInput]),
+          el("div", { className: "field" }, [el("label", { text: "Bullet Highlights (one point per line)" }), bulletsInput]),
+          el("div", { className: "field" }, [el("label", { text: "Opens Page When Tapped" }), routeSelect]),
+          el("label", { className: "checkbox-row" }, [pubCheck, el("span", { text: "Visible in MILA Android & iPhone apps" })])
+        ],
+        [
+          el("button", { type: "button", className: "btn btn-ghost", text: "Cancel", onClick: closeModal }),
+          saveBtn
+        ]
+      );
+    }
+
+    const actions = [];
+    if (writable) {
+      actions.push(
+        el("button", {
+          type: "button",
+          className: "btn btn-gold btn-sm",
+          text: "+ Add Division",
+          onClick: () => openDivisionEditor(null)
+        })
+      );
+      actions.push(
+        el("button", {
+          type: "button",
+          className: "btn btn-outline btn-sm",
+          text: "Restore Default 3",
+          onClick: () =>
+            confirmDelete(
+              "Restore Default 3 Divisions?",
+              "This will replace your current divisions list with the original 3 MILA divisions (Consultancy, Talent, Academy).",
+              async () => {
+                for (const r of savedRows) {
+                  await mutateTable(
+                    "DELETE",
+                    "/rest/v1/website_content?id=eq." + encodeURIComponent(r.id),
+                    null,
+                    { module: "WEBSITE_CONTENT_MANAGEMENT", action: "DELETE", targetId: r.id, summary: "Cleared division during restore: " + r.page_title }
+                  );
+                }
+                if (configRow && configRow.id) {
+                  await mutateTable(
+                    "DELETE",
+                    "/rest/v1/website_content?id=eq." + encodeURIComponent(configRow.id),
+                    null,
+                    { module: "WEBSITE_CONTENT_MANAGEMENT", action: "DELETE", targetId: configRow.id, summary: "Restored default 3 MILA divisions" }
+                  );
+                }
+                showToast("Default 3 divisions restored.");
+                await refreshAllData(false);
+              }
+            )
+        })
+      );
+    }
+
+    container.appendChild(
+      renderModuleHeader(
+        "Business Divisions",
+        "Add, edit, or delete the Division cards shown on the MILA Home screen (Division 01, Division 02, Division 03, etc.). Changes sync live to both Android and iPhone apps.",
+        actions
+      )
+    );
+
+    if (displayList.length === 0) {
+      container.appendChild(
+        el("div", { className: "empty-state" }, [
+          el("div", { style: "font-weight:600;color:#f5f2eb;margin-bottom:6px;", text: "All Business Divisions Deleted" }),
+          el("p", { text: "The Divisions section is currently hidden on the Home screen. Tap '+ Add Division' above to create your own, or 'Restore Default 3'." })
+        ])
+      );
+      return;
+    }
+
+    const listEl = el("div", { className: "records-list" });
+    displayList.forEach((item) => {
+      const bullets = String(item.highlights || "")
+        .split("\n")
+        .map((l) => l.trim().replace(/^[•\-]\s*/, ""))
+        .filter(Boolean);
+      const routeObj = DIVISION_ROUTE_OPTIONS.find((r) => r.value === item.route);
+
+      const cardBody = [
+        el("div", { className: "record-top" }, [
+          el("div", { style: "display:flex;gap:8px;align-items:center;flex-wrap:wrap;" }, [
+            pill("DIVISION " + item.code, "gold"),
+            pill(item.published ? "Live" : "Hidden", item.published ? "emerald" : "muted"),
+            item.isDefaultVirtual ? pill("Default", "muted") : null
+          ]),
+          el("span", { className: "record-small", text: "Opens: " + (routeObj ? routeObj.label : item.route) })
+        ]),
+        el("div", { className: "record-title", text: item.name }),
+        item.tagline ? el("div", { style: "color:#d6bd96;font-size:13px;font-weight:600;margin-top:2px;", text: item.tagline }) : null,
+        item.description ? el("p", { className: "record-desc", text: item.description }) : null
+      ];
+
+      if (bullets.length) {
+        const ul = el("ul", { style: "margin:8px 0 0 18px;color:#c8c1b4;font-size:13px;display:grid;gap:4px;" });
+        bullets.forEach((b) => ul.appendChild(el("li", { text: b })));
+        cardBody.push(ul);
+      }
+
+      if (writable) {
+        cardBody.push(
+          el("div", { className: "record-actions" }, [
+            el("button", {
+              type: "button",
+              className: "btn btn-outline btn-sm",
+              text: "Edit Division",
+              onClick: () => openDivisionEditor(item)
+            }),
+            el("button", {
+              type: "button",
+              className: "btn btn-danger btn-sm",
+              text: "Delete Division",
+              onClick: () =>
+                confirmDelete(
+                  "Delete '" + item.name + "'?",
+                  "This will immediately remove Division " + item.code + " (" + item.name + ") from the Home screen of both your Android and iPhone apps.",
+                  async () => {
+                    if (!isManaged && item.isDefaultVirtual) {
+                      await materializeDefaultsExcept(item.page_key);
+                    } else if (item.id) {
+                      await ensureDivisionsConfigMarker();
+                      await mutateTable(
+                        "DELETE",
+                        "/rest/v1/website_content?id=eq." + encodeURIComponent(item.id),
+                        null,
+                        { module: "WEBSITE_CONTENT_MANAGEMENT", action: "DELETE", targetId: item.id, summary: "Deleted division: " + item.name }
+                      );
+                    }
+                    showToast("Deleted '" + item.name + "' from MILA app.");
+                    await refreshAllData(false);
+                  }
+                )
+            })
+          ])
+        );
+      }
+
+      listEl.appendChild(el("div", { className: "record-card" }, cardBody));
+    });
+    container.appendChild(listEl);
+  }
+
   function renderHomeHeroManager(container) {
     const writable = canWrite("home_hero");
     const existing = (state.data.pages || []).find(isHomeHeroRow) || null;
@@ -5040,6 +5418,9 @@
       case "home_hero":
         renderHomeHeroManager(container);
         break;
+      case "divisions":
+        renderDivisionsManager(container);
+        break;
       case "contact_info":
         renderContactInfoManager(container);
         break;
@@ -5052,7 +5433,7 @@
           subtitle: "Edit headlines, copy, and call-to-action labels",
           singular: "Page Content",
           addLabel: "Add Page",
-          items: (state.data.pages || []).filter((p) => !isPromoBannerRow(p) && !isContactDetailsRow(p) && !isHomeHeroRow(p)),
+          items: (state.data.pages || []).filter((p) => !isPromoBannerRow(p) && !isContactDetailsRow(p) && !isHomeHeroRow(p) && !isDivisionRow(p) && !isDivisionConfigRow(p)),
           getTitle: (p) => (p.page_title || "") + " (" + (p.page_key || "") + ")",
           getBadge: (p) => p.eyebrow || "",
           getBody: (p) => p.headline || p.body_copy || "",

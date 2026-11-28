@@ -2,6 +2,7 @@ package com.example.ui
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.data.BusinessDivision
 import com.example.data.CaseStudy
 import com.example.data.ConsultancyService
 import com.example.data.ContactDetails
@@ -14,9 +15,12 @@ import com.example.data.ServiceCatalogRepository
 import com.example.data.SitePageContent
 import com.example.data.SupabaseDatabaseClient
 import com.example.data.Testimonial
+import com.example.data.isBusinessDivision
 import com.example.data.isContactDetails
+import com.example.data.isDivisionConfig
 import com.example.data.isHomeHero
 import com.example.data.isPromoBanner
+import com.example.data.toBusinessDivision
 import com.example.data.toContactDetails
 import com.example.data.toHomeHeroContent
 import com.example.data.toPromoBanner
@@ -53,6 +57,8 @@ class ServiceCatalogViewModel(
     val contactDetails: StateFlow<ContactDetails> = _contactDetails.asStateFlow()
     private val _homeHero = MutableStateFlow(HomeHeroContent())
     val homeHero: StateFlow<HomeHeroContent> = _homeHero.asStateFlow()
+    private val _divisions = MutableStateFlow(MilaCatalog.divisions)
+    val divisions: StateFlow<List<BusinessDivision>> = _divisions.asStateFlow()
     private val shownAutoPopupIds = mutableSetOf<String>()
 
     init {
@@ -90,10 +96,19 @@ class ServiceCatalogViewModel(
                 _hasLoadedSupabaseTestimonials.value = true
             }
             supabaseDb.fetchPublishedWebsiteContent().onSuccess { list ->
-                _websiteContent.value = list.filterNot { it.isPromoBanner() || it.isContactDetails() || it.isHomeHero() }
+                _websiteContent.value = list.filterNot {
+                    it.isPromoBanner() || it.isContactDetails() || it.isHomeHero() || it.isBusinessDivision() || it.isDivisionConfig()
+                }
                 _promoBanners.value = list.filter { it.isPromoBanner() }.map { it.toPromoBanner() }
                 list.firstOrNull { it.isContactDetails() }?.let { _contactDetails.value = it.toContactDetails() }
                 list.firstOrNull { it.isHomeHero() }?.let { _homeHero.value = it.toHomeHeroContent() }
+                val hasManagedDivisions = list.any { it.isDivisionConfig() || it.isBusinessDivision() }
+                if (hasManagedDivisions) {
+                    _divisions.value = list
+                        .filter { it.isBusinessDivision() }
+                        .map { it.toBusinessDivision() }
+                        .sortedBy { it.code.padStart(3, '0') }
+                }
             }
         }
     }
@@ -144,6 +159,17 @@ class ServiceCatalogViewModel(
             supabaseDb.fetchPublishedHomeHero().onSuccess { hero ->
                 if (hero != null) {
                     _homeHero.value = hero
+                }
+            }
+        }
+    }
+
+    fun refreshDivisions() {
+        if (!supabaseDb.isConfigured()) return
+        viewModelScope.launch {
+            supabaseDb.fetchPublishedDivisions().onSuccess { managed ->
+                if (managed != null) {
+                    _divisions.value = managed
                 }
             }
         }

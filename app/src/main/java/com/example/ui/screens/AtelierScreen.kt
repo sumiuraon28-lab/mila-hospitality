@@ -37,6 +37,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.data.BusinessDivision
 import com.example.data.CaseStudy
 import com.example.data.ConsultancyService
 import com.example.data.ConsultationServiceType
@@ -75,6 +76,7 @@ fun AtelierScreen(
     onSubmitReview: (reviewerName: String, engagementContext: String, rating: Int, quote: String, onSuccess: () -> Unit) -> Unit = { _, _, _, _, _ -> },
     contactDetails: ContactDetails = ContactDetails(),
     homeHero: HomeHeroContent = HomeHeroContent(),
+    divisions: List<BusinessDivision> = MilaCatalog.divisions,
     modifier: Modifier = Modifier
 ) {
     var selectedCaseStudy by remember { mutableStateOf<CaseStudy?>(null) }
@@ -209,23 +211,25 @@ fun AtelierScreen(
                 }
             }
 
-            item {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 20.dp),
-                    verticalArrangement = Arrangement.spacedBy(14.dp)
-                ) {
-                    SectionHeading(
-                        eyebrow = "Three Core Business Divisions",
-                        title = "Consultancy, Talent & Academy",
-                        subtitle = "Select a division to explore specialized advisory services, hospitality careers, or training programs."
-                    )
-                    MilaCatalog.divisions.forEach { division ->
-                        BusinessDivisionCard(
-                            division = division,
-                            onClick = { onNavigateRoute(division.targetRoute) }
+            if (divisions.isNotEmpty()) {
+                item {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 20.dp),
+                        verticalArrangement = Arrangement.spacedBy(14.dp)
+                    ) {
+                        SectionHeading(
+                            eyebrow = "Core Business Divisions",
+                            title = "Consultancy, Talent & Academy",
+                            subtitle = "Select a division to explore specialized advisory services, hospitality careers, or training programs."
                         )
+                        divisions.forEach { division ->
+                            BusinessDivisionCard(
+                                division = division,
+                                onClick = { onNavigateRoute(division.targetRoute) }
+                            )
+                        }
                     }
                 }
             }
@@ -297,7 +301,7 @@ fun AtelierScreen(
                 ) {
                     SectionHeading(
                         eyebrow = "Partner Perspectives",
-                        title = "Client Testimonials",
+                        title = "Voices of Trust",
                         subtitle = "Feedback from hospitality owners and operations leaders across our India engagements.",
                         modifier = Modifier.padding(horizontal = 20.dp)
                     )
@@ -312,7 +316,7 @@ fun AtelierScreen(
                                 .padding(horizontal = 20.dp)
                         ) {
                             Text(
-                                text = "Be the first client to share your experience with MILA Hospitality.",
+                                text = "Be the first to share your experience with MILA Hospitality.",
                                 style = MaterialTheme.typography.bodyMedium.copy(color = MilaWarmStone),
                                 modifier = Modifier.padding(18.dp)
                             )
