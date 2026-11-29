@@ -361,15 +361,17 @@
       });
     }
     if (children) {
-      const list = Array.isArray(children) ? children : [children];
-      list.forEach((child) => {
+      const appendSafe = (child) => {
         if (child === null || child === undefined || child === false) return;
-        if (typeof child === "string" || typeof child === "number") {
+        if (Array.isArray(child)) {
+          child.forEach(appendSafe);
+        } else if (typeof child === "string" || typeof child === "number") {
           node.appendChild(document.createTextNode(String(child)));
         } else {
           node.appendChild(child);
         }
-      });
+      };
+      appendSafe(children);
     }
     return node;
   }
@@ -1857,13 +1859,22 @@
   }
 
   function renderModuleHeader(title, subtitle, primaryActionBtn) {
+    let actionNode = null;
+    if (Array.isArray(primaryActionBtn)) {
+      const valid = primaryActionBtn.filter(Boolean);
+      if (valid.length) {
+        actionNode = el("div", { className: "record-actions" }, valid);
+      }
+    } else if (primaryActionBtn) {
+      actionNode = primaryActionBtn;
+    }
     return el("div", { className: "module-header" }, [
       el("div", null, [
         el("div", { className: "eyebrow", text: ROLE_LABELS[state.admin.role] || state.admin.role }),
         el("h2", { className: "serif", text: title }),
         el("p", { text: subtitle })
       ]),
-      primaryActionBtn || null
+      actionNode
     ]);
   }
 
@@ -5952,6 +5963,7 @@
     { value: "careers", label: "Careers & Recruitment" },
     { value: "our_expertise", label: "Our Expertise & Academy" },
     { value: "our_portfolio", label: "Our Portfolio" },
+    { value: "industries_we_serve", label: "Industries We Serve" },
     { value: "contact_us", label: "Contact Us" },
     { value: "about_us", label: "About Us" }
   ];
@@ -6033,9 +6045,9 @@
       }
       await mutateTable(
         "POST",
-        "/rest/v1/website_content",
+        "/rest/v1/website_content?on_conflict=page_key",
         payload,
-        { module: "WEBSITE_CONTENT_MANAGEMENT", action: "CREATE", targetId: "divisions_config", summary: "Enabled live admin management for Business Divisions" }
+        { module: "WEBSITE_CONTENT_MANAGEMENT", action: "CREATE", targetId: "divisions_config", summary: "Enabled live admin management for Business Divisions", prefer: "resolution=merge-duplicates,return=minimal" }
       );
     }
 
@@ -6045,7 +6057,7 @@
         if (d.key === skipKey) continue;
         await mutateTable(
           "POST",
-          "/rest/v1/website_content",
+          "/rest/v1/website_content?on_conflict=page_key",
           {
             page_key: d.key,
             page_title: d.name,
@@ -6057,7 +6069,7 @@
             cta_label: "Explore",
             published: true
           },
-          { module: "WEBSITE_CONTENT_MANAGEMENT", action: "CREATE", targetId: d.key, summary: "Initialized division: " + d.name }
+          { module: "WEBSITE_CONTENT_MANAGEMENT", action: "CREATE", targetId: d.key, summary: "Initialized division: " + d.name, prefer: "resolution=merge-duplicates,return=minimal" }
         );
       }
     }
@@ -6117,9 +6129,9 @@
               }
               await mutateTable(
                 "POST",
-                "/rest/v1/website_content",
+                "/rest/v1/website_content?on_conflict=page_key",
                 payload,
-                { module: "WEBSITE_CONTENT_MANAGEMENT", action: "CREATE", targetId: payload.page_key, summary: (isEdit ? "Updated" : "Added") + " division: " + name }
+                { module: "WEBSITE_CONTENT_MANAGEMENT", action: "CREATE", targetId: payload.page_key, summary: (isEdit ? "Updated" : "Added") + " division: " + name, prefer: "resolution=merge-duplicates,return=minimal" }
               );
             } else if (item && item.id) {
               await mutateTable(
@@ -6134,9 +6146,9 @@
               payload.page_key = "division_" + slug + "_" + Date.now();
               await mutateTable(
                 "POST",
-                "/rest/v1/website_content",
+                "/rest/v1/website_content?on_conflict=page_key",
                 payload,
-                { module: "WEBSITE_CONTENT_MANAGEMENT", action: "CREATE", targetId: payload.page_key, summary: "Added division: " + name }
+                { module: "WEBSITE_CONTENT_MANAGEMENT", action: "CREATE", targetId: payload.page_key, summary: "Added division: " + name, prefer: "resolution=merge-duplicates,return=minimal" }
               );
             }
             closeModal();
@@ -6412,6 +6424,20 @@
         showToast(err.message || "Could not reorder divisions.");
       }
     }
+
+    container.appendChild(
+      el("div", { className: "section-kicker-row", style: "margin:8px 0 12px;" }, [
+        el("h3", { className: "serif", text: "Active Business Divisions (" + displayList.length + ")" }),
+        writable
+          ? el("button", {
+              type: "button",
+              className: "btn btn-gold btn-sm",
+              text: "+ Add New Division",
+              onClick: () => openDivisionEditor(null)
+            })
+          : null
+      ])
+    );
 
     const listEl = el("div", { className: "records-list" });
     displayList.forEach((item, idx) => {

@@ -729,8 +729,9 @@
           careers: "careers",
           our_portfolio: "portfolio",
           contact_us: "contact",
-          our_expertise: "services",
-          about_us: "home"
+          our_expertise: "expertise",
+          about_us: "about",
+          industries_we_serve: "industries"
         };
         state.data.divisions = pages
           .filter((p) => String(p.page_key || "").toLowerCase().startsWith("division_"))
