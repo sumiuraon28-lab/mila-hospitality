@@ -60,11 +60,42 @@
   const buildUrl = ((window.MILA_ADMIN_CONFIG && window.MILA_ADMIN_CONFIG.supabaseUrl) || "").trim().replace(/\/+$/, "");
   const buildKey = ((window.MILA_ADMIN_CONFIG && window.MILA_ADMIN_CONFIG.supabaseAnonKey) || "").trim();
 
-  // In-memory runtime state (short-lived access token stays strictly in memory;
-  // rotating Supabase refresh_token is stored in IndexedDB until explicit Sign Out)
+  // Persistent admin session storage:
+  // Synchronous localStorage primary + IndexedDB mirror so switching apps on mobile
+  // Chrome/Safari never loses the active session or rotated refresh token.
+  const SESSION_LOCAL_STORAGE_KEY = "mila_admin_session_v2";
   const SESSION_DB_NAME = "mila_admin_session_db_v1";
   const SESSION_STORE_NAME = "sessions";
   const SESSION_RECORD_KEY = "active";
+
+  function readLocalSavedSession() {
+    try {
+      const raw = window.localStorage.getItem(SESSION_LOCAL_STORAGE_KEY);
+      if (!raw) return null;
+      const parsed = JSON.parse(raw);
+      return parsed && typeof parsed === "object" ? parsed : null;
+    } catch {
+      return null;
+    }
+  }
+
+  function writeLocalSavedSession(record) {
+    try {
+      if (record && (record.refreshToken || record.accessToken)) {
+        window.localStorage.setItem(SESSION_LOCAL_STORAGE_KEY, JSON.stringify(record));
+      }
+    } catch {
+      // Ignore storage quota / private mode errors
+    }
+  }
+
+  function clearLocalSavedSession() {
+    try {
+      window.localStorage.removeItem(SESSION_LOCAL_STORAGE_KEY);
+    } catch {
+      // Ignore storage errors
+    }
+  }
 
   function openSessionDb() {
     return new Promise((resolve, reject) => {
@@ -85,27 +116,36 @@
   }
 
   async function readSavedSession() {
+    const localRec = readLocalSavedSession();
+    let idbRec = null;
     try {
       const db = await openSessionDb();
-      return await new Promise((resolve) => {
+      idbRec = await new Promise((resolve) => {
         const tx = db.transaction(SESSION_STORE_NAME, "readonly");
         const req = tx.objectStore(SESSION_STORE_NAME).get(SESSION_RECORD_KEY);
         req.onsuccess = () => resolve(req.result || null);
         req.onerror = () => resolve(null);
       });
     } catch {
-      return null;
+      idbRec = null;
     }
+    if (localRec && idbRec) {
+      return (Number(localRec.updatedAt || 0) >= Number(idbRec.updatedAt || 0)) ? localRec : idbRec;
+    }
+    return localRec || idbRec || null;
   }
 
   async function writeSavedSession(patch) {
+    const existingLocal = readLocalSavedSession();
+    const existing = existingLocal || (await readSavedSession()) || { id: SESSION_RECORD_KEY };
+    const next = Object.assign({}, existing, patch, {
+      id: SESSION_RECORD_KEY,
+      updatedAt: Date.now()
+    });
+    if (!next.refreshToken && !next.accessToken) return;
+    // Commit synchronously first so mobile app-switching immediately sees the newest tokens
+    writeLocalSavedSession(next);
     try {
-      const existing = (await readSavedSession()) || { id: SESSION_RECORD_KEY };
-      const next = Object.assign({}, existing, patch, {
-        id: SESSION_RECORD_KEY,
-        updatedAt: Date.now()
-      });
-      if (!next.refreshToken) return;
       const db = await openSessionDb();
       await new Promise((resolve) => {
         const tx = db.transaction(SESSION_STORE_NAME, "readwrite");
@@ -114,11 +154,12 @@
         tx.onerror = () => resolve();
       });
     } catch {
-      // Best-effort persistence (e.g. restricted private browsing)
+      // Best-effort IndexedDB mirror
     }
   }
 
   async function clearSavedSession() {
+    clearLocalSavedSession();
     try {
       const db = await openSessionDb();
       await new Promise((resolve) => {
@@ -146,12 +187,14 @@
     overviewTab: "enquiries",
     searchQuery: "",
     statusFilter: "ALL",
-    liveSyncEnabled: true,
+    liveSyncEnabled: false,
     knownEnquiryIds: new Set(),
     knownUserIds: new Set(),
     knownReviewIds: new Set(),
     hasInitialSync: false,
     pollTimer: null,
+    isRefreshingData: false,
+    isRestoringSession: false,
     data: {
       users: [],
       clients: [],
@@ -378,17 +421,9 @@
     }
   }
 
+  // Manual refresh only — automatic background polling is disabled so the screen never blinks
   function startLiveSyncPolling() {
     stopLiveSyncPolling();
-    if (!state.liveSyncEnabled || !state.token) return;
-    state.pollTimer = setInterval(() => {
-      if (!state.token || !state.admin || !state.liveSyncEnabled) return;
-      const modalOpen = !document.getElementById("modalBackdrop").classList.contains("hidden");
-      const activeEl = document.activeElement;
-      const typingInSearch = activeEl && (activeEl.tagName === "INPUT" || activeEl.tagName === "TEXTAREA" || activeEl.tagName === "SELECT");
-      if (modalOpen || typingInSearch) return;
-      refreshAllData(false, true);
-    }, 10000);
   }
 
   function stopLiveSyncPolling() {
@@ -466,19 +501,70 @@
     if (reason) showToast(reason);
   }
 
+  async function runWithAuthLock(taskFn) {
+    if (typeof navigator !== "undefined" && navigator.locks && typeof navigator.locks.request === "function") {
+      try {
+        return await navigator.locks.request("mila_admin_auth_refresh_lock", taskFn);
+      } catch {
+        return await taskFn();
+      }
+    }
+    return await taskFn();
+  }
+
   async function refreshAdminSession(options) {
     const requireVerify = Boolean(options && options.requireVerify);
+    const forceRotate = Boolean(options && options.forceRotate);
     if (refreshSessionPromise) return refreshSessionPromise;
 
-    refreshSessionPromise = (async () => {
+    refreshSessionPromise = runWithAuthLock(async () => {
       if (!isValidSupabaseUrl(state.supabaseUrl) || !state.supabaseAnonKey) {
         return { ok: false, fatal: false, message: "Supabase endpoint not configured." };
       }
       const saved = await readSavedSession();
-      if (!saved || !saved.refreshToken) {
+      if (!saved || (!saved.refreshToken && !saved.accessToken)) {
         return { ok: false, fatal: true, message: "No saved administrator session." };
       }
 
+      // If another tab or earlier call already saved a fresh, valid access token,
+      // adopt it directly without burning the single-use refresh_token!
+      const now = Date.now();
+      if (!forceRotate && saved.accessToken && Number(saved.tokenExpiresAt || 0) > now + 120_000) {
+        state.token = saved.accessToken;
+        state.tokenExpiresAt = Number(saved.tokenExpiresAt);
+        if (!state.admin && saved.admin && saved.admin.role) {
+          applyAuthenticatedAdmin(
+            {
+              id: saved.admin.id,
+              uid: saved.admin.uid,
+              email: saved.admin.email,
+              display_name: saved.admin.displayName,
+              role: saved.admin.role
+            },
+            saved.admin.email
+          );
+        }
+        if (requireVerify && !state.admin) {
+          try {
+            const verified = await verifyAdminTokenOnServer(state.token);
+            if (verified.ok && verified.json && verified.json.authorized === true && verified.json.active !== false) {
+              applyAuthenticatedAdmin(verified.json, (saved.admin && saved.admin.email) || "");
+              await writeSavedSession({ admin: state.admin });
+            }
+          } catch {
+            // Keep session on transient network hiccup
+          }
+        }
+        if (state.admin && state.token) {
+          return { ok: true, fatal: false, savedModule: saved.activeModule || "overview" };
+        }
+      }
+
+      if (!saved.refreshToken) {
+        return { ok: false, fatal: true, message: "No saved refresh token." };
+      }
+
+      const usedRefreshToken = saved.refreshToken;
       try {
         const res = await fetch(state.supabaseUrl + "/auth/v1/token?grant_type=refresh_token", {
           method: "POST",
@@ -486,11 +572,39 @@
             apikey: state.supabaseAnonKey,
             "Content-Type": "application/json"
           },
-          body: JSON.stringify({ refresh_token: saved.refreshToken })
+          body: JSON.stringify({ refresh_token: usedRefreshToken })
         });
         const json = await res.json().catch(() => null);
 
         if (!res.ok || !json || !json.access_token) {
+          // Before treating 400/401 as revoked, check if another tab or resume race
+          // already rotated and saved a newer refresh_token in localStorage!
+          await new Promise((r) => setTimeout(r, 250));
+          const latest = readLocalSavedSession();
+          if (
+            latest &&
+            latest.accessToken &&
+            Number(latest.tokenExpiresAt || 0) > Date.now() + 60_000 &&
+            latest.refreshToken &&
+            latest.refreshToken !== usedRefreshToken
+          ) {
+            state.token = latest.accessToken;
+            state.tokenExpiresAt = Number(latest.tokenExpiresAt);
+            if (!state.admin && latest.admin && latest.admin.role) {
+              applyAuthenticatedAdmin(
+                {
+                  id: latest.admin.id,
+                  uid: latest.admin.uid,
+                  email: latest.admin.email,
+                  display_name: latest.admin.displayName,
+                  role: latest.admin.role
+                },
+                latest.admin.email
+              );
+            }
+            return { ok: true, fatal: false, savedModule: latest.activeModule || "overview" };
+          }
+
           const isAuthRevoked = res.status === 400 || res.status === 401 || res.status === 403;
           if (isAuthRevoked) {
             await clearSavedSession();
@@ -504,13 +618,17 @@
 
         const nextToken = json.access_token;
         const expiresInSec = Number(json.expires_in || 3600);
+        const nextExpiresAt = Date.now() + Math.max(60, expiresInSec) * 1000;
         state.token = nextToken;
-        state.tokenExpiresAt = Date.now() + Math.max(60, expiresInSec) * 1000;
+        state.tokenExpiresAt = nextExpiresAt;
 
-        // Immediately persist rotated refresh token so mobile Chrome never drops the session
-        if (json.refresh_token) {
-          await writeSavedSession({ refreshToken: json.refresh_token });
-        }
+        // Immediately persist access token + rotated refresh token synchronously
+        await writeSavedSession({
+          accessToken: nextToken,
+          tokenExpiresAt: nextExpiresAt,
+          refreshToken: json.refresh_token || usedRefreshToken,
+          admin: state.admin || saved.admin || null
+        });
 
         if (requireVerify || !state.admin) {
           const verified = await verifyAdminTokenOnServer(nextToken);
@@ -534,14 +652,15 @@
             };
           }
           applyAuthenticatedAdmin(verified.json, (json.user && json.user.email) || "");
+          await writeSavedSession({ admin: state.admin });
         }
 
         return { ok: true, fatal: false, savedModule: saved.activeModule || "overview" };
       } catch {
-        // Offline or transient network hiccup: keep saved refresh token intact!
+        // Offline or transient network hiccup: keep saved session intact!
         return { ok: false, fatal: false, message: "Network temporarily unavailable." };
       }
-    })();
+    });
 
     try {
       return await refreshSessionPromise;
@@ -552,9 +671,15 @@
 
   async function ensureFreshTokenIfNeeded() {
     if (!state.token || !state.admin) return;
-    // Proactively refresh if within 5 minutes of JWT expiry
-    if (state.tokenExpiresAt > 0 && Date.now() >= state.tokenExpiresAt - 300_000) {
-      await refreshAdminSession({ requireVerify: false });
+    // Sync any newer token written by another tab first
+    const latest = readLocalSavedSession();
+    if (latest && latest.accessToken && Number(latest.tokenExpiresAt || 0) > state.tokenExpiresAt) {
+      state.token = latest.accessToken;
+      state.tokenExpiresAt = Number(latest.tokenExpiresAt);
+    }
+    // Proactively refresh if within 3 minutes of JWT expiry
+    if (state.tokenExpiresAt > 0 && Date.now() >= state.tokenExpiresAt - 180_000) {
+      await refreshAdminSession({ requireVerify: false, forceRotate: true });
     }
   }
 
@@ -573,12 +698,15 @@
       },
       options && options.headers ? options.headers : {}
     );
+    if (options && typeof options.body === "string" && !headers["Content-Type"] && !headers["content-type"]) {
+      headers["Content-Type"] = "application/json";
+    }
     if (state.token && !headers.Authorization) {
       headers.Authorization = "Bearer " + state.token;
     }
     const res = await fetch(state.supabaseUrl + path, Object.assign({}, options || {}, { headers }));
     if (res.status === 401 && !_retried && state.token) {
-      const refreshed = await refreshAdminSession({ requireVerify: false });
+      const refreshed = await refreshAdminSession({ requireVerify: false, forceRotate: true });
       if (refreshed.ok) {
         const retryOpts = Object.assign({}, options || {});
         if (retryOpts.headers) {
@@ -669,7 +797,7 @@
         }
       });
       if (res.status === 401) {
-        const ref = await refreshAdminSession({ requireVerify: false });
+        const ref = await refreshAdminSession({ requireVerify: false, forceRotate: true });
         if (ref.ok) {
           res = await fetch(cvUrl, {
             method: "GET",
@@ -764,13 +892,14 @@
       state.tokenExpiresAt = Date.now() + Math.max(60, Number(authJson.expires_in || 3600)) * 1000;
       applyAuthenticatedAdmin(verified.json, email);
 
-      // Persist rotating refresh token in IndexedDB so admin stays signed in until Sign Out
-      if (authJson.refresh_token) {
-        await writeSavedSession({
-          refreshToken: authJson.refresh_token,
-          activeModule: "overview"
-        });
-      }
+      // Persist full active session synchronously so switching apps never logs out
+      await writeSavedSession({
+        accessToken: token,
+        tokenExpiresAt: state.tokenExpiresAt,
+        refreshToken: authJson.refresh_token || "",
+        admin: state.admin,
+        activeModule: "overview"
+      });
 
       document.getElementById("adminPassword").value = "";
       document.getElementById("loginView").classList.add("hidden");
@@ -782,7 +911,6 @@
       state.knownReviewIds = new Set();
       state.hasInitialSync = false;
       await refreshAllData(false, false);
-      startLiveSyncPolling();
     } catch (err) {
       const msg = err.message || "Administrator verification failed.";
       if (/invalid api key/i.test(msg)) {
@@ -801,21 +929,47 @@
   }
 
   async function restoreSavedAdminSession() {
+    if (state.isRestoringSession || (state.admin && state.token)) return Boolean(state.admin && state.token);
     if (!isValidSupabaseUrl(state.supabaseUrl) || !state.supabaseAnonKey) return false;
-    const saved = await readSavedSession();
-    if (!saved || !saved.refreshToken) return false;
 
+    // Fast synchronous check first so mobile tab reloads never flash the login screen
+    const quickLocal = readLocalSavedSession();
+    const saved = quickLocal || (await readSavedSession());
+    if (!saved || (!saved.refreshToken && !saved.accessToken)) return false;
+
+    state.isRestoringSession = true;
     const submitBtn = document.getElementById("loginSubmitBtn");
     const errBox = document.getElementById("loginError");
-    if (submitBtn) {
+    if (saved.admin && saved.admin.role) {
+      applyAuthenticatedAdmin(
+        {
+          id: saved.admin.id,
+          uid: saved.admin.uid,
+          email: saved.admin.email,
+          display_name: saved.admin.displayName,
+          role: saved.admin.role
+        },
+        saved.admin.email
+      );
+      document.getElementById("loginView").classList.add("hidden");
+      document.getElementById("dashboardView").classList.remove("hidden");
+    } else if (submitBtn) {
       submitBtn.disabled = true;
       submitBtn.textContent = "Restoring Admin Session...";
     }
     try {
-      const res = await refreshAdminSession({ requireVerify: true });
+      let res = await refreshAdminSession({ requireVerify: true, forceRotate: false });
+      // Retry once after 1.2s if phone radio/Wi-Fi was still waking up from background
+      if (!res.ok && !res.fatal) {
+        await new Promise((r) => setTimeout(r, 1200));
+        res = await refreshAdminSession({ requireVerify: true, forceRotate: false });
+      }
       if (!res.ok || !state.admin || !state.token) {
-        if (!res.fatal && res.message && errBox) {
-          errBox.textContent = res.message + " Reconnect and reload or sign in again.";
+        if (res.fatal) {
+          document.getElementById("dashboardView").classList.add("hidden");
+          document.getElementById("loginView").classList.remove("hidden");
+        } else if (res.message && errBox) {
+          errBox.textContent = res.message + " Tap Refresh or sign in again.";
           errBox.classList.remove("hidden");
         }
         return false;
@@ -832,9 +986,9 @@
       document.getElementById("loginView").classList.add("hidden");
       document.getElementById("dashboardView").classList.remove("hidden");
       await refreshAllData(false, false);
-      startLiveSyncPolling();
       return true;
     } finally {
+      state.isRestoringSession = false;
       if (submitBtn) {
         submitBtn.disabled = false;
         submitBtn.textContent = "Sign In to Admin Dashboard";
@@ -1108,12 +1262,13 @@
       state.tokenExpiresAt = Date.now() + Math.max(60, Number(authJson.expires_in || 3600)) * 1000;
       applyAuthenticatedAdmin(verifiedAdmin, email);
 
-      if (authJson.refresh_token) {
-        await writeSavedSession({
-          refreshToken: authJson.refresh_token,
-          activeModule: "overview"
-        });
-      }
+      await writeSavedSession({
+        accessToken: token,
+        tokenExpiresAt: state.tokenExpiresAt,
+        refreshToken: authJson.refresh_token || "",
+        admin: state.admin,
+        activeModule: "overview"
+      });
 
       state.pendingResetEmail = "";
       state.verifiedResetSession = null;
@@ -1133,7 +1288,6 @@
       state.knownReviewIds = new Set();
       state.hasInitialSync = false;
       await refreshAllData(false, false);
-      startLiveSyncPolling();
       logAudit("ADMIN_AUTH", "RESET_PASSWORD_VIA_OTP", state.admin && state.admin.id, "Administrator reset password via 6-digit email OTP").catch(() => {});
       showToast("New password saved! Signed in to MILA Admin.");
     } catch (err) {
@@ -1257,9 +1411,12 @@
 
   async function refreshAllData(notifyUser, isBackgroundPoll) {
     if (!state.admin || !state.token) return;
+    if (state.isRefreshingData) return;
+    state.isRefreshingData = true;
     const role = state.admin.role;
     const refreshBtn = document.getElementById("refreshBtn");
-    if (!isBackgroundPoll) {
+    const savedScrollY = window.scrollY || 0;
+    if (refreshBtn && !isBackgroundPoll) {
       refreshBtn.disabled = true;
       refreshBtn.textContent = "Refreshing...";
     }
@@ -1294,30 +1451,10 @@
       }
       await Promise.all(tasks);
 
-      // Detect newly arrived client enquiries, reviews, or new app logins during live sync
+      // Keep known IDs synced for manual refreshes
       const incomingEnquiries = state.data.enquiries || [];
       const incomingUsers = buildAppUsersDirectory();
       const incomingReviews = state.data.testimonials || [];
-      if (state.hasInitialSync) {
-        const brandNew = incomingEnquiries.filter((e) => e.id && !state.knownEnquiryIds.has(e.id));
-        if (brandNew.length > 0) {
-          const newest = brandNew[0];
-          const refLabel = newest.reference_code ? " (" + newest.reference_code + ")" : "";
-          showToast("New client enquiry received: " + (newest.property_name || "New Enquiry") + refLabel);
-        } else {
-          const brandNewReviews = incomingReviews.filter((r) => r.id && !state.knownReviewIds.has(r.id));
-          if (brandNewReviews.length > 0) {
-            const newestRev = brandNewReviews[0];
-            showToast("New client review awaiting approval from " + (newestRev.attribution_role || "Client"));
-          } else {
-            const brandNewUsers = incomingUsers.filter((u) => u.userId && !state.knownUserIds.has(u.userId));
-            if (brandNewUsers.length > 0) {
-              const u = brandNewUsers[0];
-              showToast("New app user logged in: " + u.fullName + (u.mobileNumber ? " (" + u.mobileNumber + ")" : ""));
-            }
-          }
-        }
-      }
       state.knownEnquiryIds = new Set(incomingEnquiries.map((e) => e.id).filter(Boolean));
       state.knownUserIds = new Set(incomingUsers.map((u) => u.userId).filter(Boolean));
       state.knownReviewIds = new Set(incomingReviews.map((r) => r.id).filter(Boolean));
@@ -1325,9 +1462,13 @@
 
       renderSidebar();
       renderActiveModule();
-      if (notifyUser) showToast("Live records synchronized.");
+      if (savedScrollY > 0) {
+        window.scrollTo(0, savedScrollY);
+      }
+      if (notifyUser) showToast("Refreshed latest records.");
     } finally {
-      if (!isBackgroundPoll) {
+      state.isRefreshingData = false;
+      if (refreshBtn && !isBackgroundPoll) {
         refreshBtn.disabled = false;
         refreshBtn.textContent = "Refresh";
       }
@@ -7492,25 +7633,6 @@
       });
     }
 
-    const liveSyncBtn = document.getElementById("liveSyncBtn");
-    const liveSyncText = document.getElementById("liveSyncText");
-    if (liveSyncBtn) {
-      liveSyncBtn.addEventListener("click", () => {
-        state.liveSyncEnabled = !state.liveSyncEnabled;
-        liveSyncBtn.classList.toggle("paused", !state.liveSyncEnabled);
-        if (liveSyncText) {
-          liveSyncText.textContent = state.liveSyncEnabled ? "Live" : "Paused";
-        }
-        if (state.liveSyncEnabled) {
-          startLiveSyncPolling();
-          showToast("Live Sync enabled (checking every 10s for new enquiries).");
-        } else {
-          stopLiveSyncPolling();
-          showToast("Live Sync paused.");
-        }
-      });
-    }
-
     document.getElementById("refreshBtn").addEventListener("click", () => refreshAllData(true, false));
     const changePasswordBtn = document.getElementById("changePasswordBtn");
     if (changePasswordBtn) {
@@ -7559,30 +7681,44 @@
       sidebarBackdrop.addEventListener("click", closeMobileDrawer);
     }
 
-    // Keep session alive & fresh whenever admin returns from another app or browser tab
+    // Keep token silently synced across tabs without ever auto-refreshing or blinking the UI
+    window.addEventListener("storage", (e) => {
+      if (e.key !== SESSION_LOCAL_STORAGE_KEY) return;
+      if (!e.newValue) return;
+      try {
+        const latest = JSON.parse(e.newValue);
+        if (latest && latest.accessToken && Number(latest.tokenExpiresAt || 0) > state.tokenExpiresAt) {
+          state.token = latest.accessToken;
+          state.tokenExpiresAt = Number(latest.tokenExpiresAt);
+        }
+      } catch {
+        // ignore parse error
+      }
+    });
+
+    // Silently keep auth token alive when returning from another app — NEVER re-render or blink the screen
     let lastResumeCheckAt = 0;
     async function handleAppResume() {
       const now = Date.now();
-      if (now - lastResumeCheckAt < 3000) return;
+      if (now - lastResumeCheckAt < 5000) return;
       lastResumeCheckAt = now;
       if (state.admin && state.token) {
-        if (state.tokenExpiresAt > 0 && now >= state.tokenExpiresAt - 900_000) {
-          await refreshAdminSession({ requireVerify: false });
+        const latest = readLocalSavedSession();
+        if (latest && latest.accessToken && Number(latest.tokenExpiresAt || 0) > state.tokenExpiresAt) {
+          state.token = latest.accessToken;
+          state.tokenExpiresAt = Number(latest.tokenExpiresAt);
         }
-        const modalOpen = !document.getElementById("modalBackdrop").classList.contains("hidden");
-        if (!modalOpen) {
-          refreshAllData(false, true);
+        // Quietly renew JWT only if close to expiry — never triggers a page refresh or UI blink
+        if (state.tokenExpiresAt > 0 && now >= state.tokenExpiresAt - 600_000) {
+          await refreshAdminSession({ requireVerify: false, forceRotate: true });
         }
-      } else {
+      } else if (!state.isRestoringSession) {
         await restoreSavedAdminSession();
       }
     }
 
     document.addEventListener("visibilitychange", () => {
       if (!document.hidden) handleAppResume();
-    });
-    window.addEventListener("focus", () => {
-      handleAppResume();
     });
 
     // Automatically restore saved admin session on launch so admin stays logged in until Sign Out

@@ -402,20 +402,33 @@
       updated_at: new Date().toISOString()
     }, payloadFields);
 
-    if (existing && existing.id) {
-      await ctx.apiFetch("/rest/v1/website_content?id=eq." + encodeURIComponent(existing.id), {
-        method: "PATCH",
-        body: JSON.stringify(body)
-      });
-    } else {
-      await ctx.apiFetch("/rest/v1/website_content", {
-        method: "POST",
-        body: JSON.stringify(body)
-      });
+    try {
+      if (existing && existing.id) {
+        await ctx.apiFetch("/rest/v1/website_content?id=eq." + encodeURIComponent(existing.id), {
+          method: "PATCH",
+          headers: {
+            "Content-Type": "application/json",
+            Prefer: "return=minimal"
+          },
+          body: JSON.stringify(body)
+        });
+      } else {
+        await ctx.apiFetch("/rest/v1/website_content?on_conflict=page_key", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Prefer: "resolution=merge-duplicates,return=minimal"
+          },
+          body: JSON.stringify(body)
+        });
+      }
+      await ctx.logAudit("APP_PAGES_CMS", "SAVE_" + sectionKey.toUpperCase(), pageKey, auditNote);
+      await ctx.refreshAllData(false);
+      ctx.showToast(pageTitle + " saved live! Both Android & iPhone apps updated.");
+    } catch (err) {
+      ctx.showToast((err && err.message) || ("Could not save " + pageTitle + "."));
+      throw err;
     }
-    await ctx.logAudit("APP_PAGES_CMS", "SAVE_" + sectionKey.toUpperCase(), pageKey, auditNote);
-    await ctx.refreshAllData(false);
-    ctx.showToast(pageTitle + " saved live! Both Android & iPhone apps updated.");
   }
 
   async function resetPageRow(ctx, sectionKey, label) {
@@ -426,12 +439,19 @@
       return;
     }
     if (!window.confirm("Restore '" + label + "' back to MILA default text & items?")) return;
-    await ctx.apiFetch("/rest/v1/website_content?id=eq." + encodeURIComponent(existing.id), {
-      method: "DELETE"
-    });
-    await ctx.logAudit("APP_PAGES_CMS", "RESET_" + sectionKey.toUpperCase(), pageKey, "Restored default " + label);
-    await ctx.refreshAllData(false);
-    ctx.showToast(label + " restored to MILA defaults.");
+    try {
+      await ctx.apiFetch("/rest/v1/website_content?id=eq." + encodeURIComponent(existing.id), {
+        method: "DELETE",
+        headers: {
+          Prefer: "return=minimal"
+        }
+      });
+      await ctx.logAudit("APP_PAGES_CMS", "RESET_" + sectionKey.toUpperCase(), pageKey, "Restored default " + label);
+      await ctx.refreshAllData(false);
+      ctx.showToast(label + " restored to MILA defaults.");
+    } catch (err) {
+      ctx.showToast((err && err.message) || ("Could not restore " + label + "."));
+    }
   }
 
   function buildPhotoPickerWidget(ctx, opts) {
