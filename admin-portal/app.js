@@ -262,7 +262,7 @@
     { id: "track_record", label: "Track Record & Stats", shortLabel: "Stats", icon: "chart", desc: "15+ Years headline & stat cards", group: "Front-End & Home", roles: ["SUPER_ADMIN", "CONTENT_ADMIN", "REPORTING_ADMIN"], writeRoles: ["SUPER_ADMIN", "CONTENT_ADMIN"] },
     { id: "divisions", label: "Business Divisions", shortLabel: "Divisions", icon: "building", desc: "Consultancy, Talent, Academy & custom", group: "Front-End & Home", roles: ["SUPER_ADMIN", "CONTENT_ADMIN", "REPORTING_ADMIN"], writeRoles: ["SUPER_ADMIN", "CONTENT_ADMIN"] },
     { id: "mixology_spotlight", label: "Mixology & Cocktail Card", shortLabel: "Mixology", icon: "sparkle", desc: "Change cocktail photo, edit writing or delete card", group: "Front-End & Home", roles: ["SUPER_ADMIN", "CONTENT_ADMIN", "REPORTING_ADMIN"], writeRoles: ["SUPER_ADMIN", "CONTENT_ADMIN"] },
-    { id: "contact_info", label: "Contact Email & Phone", shortLabel: "Contact", icon: "phone", desc: "Official phone, WhatsApp & email", group: "Front-End & Home", roles: ["SUPER_ADMIN", "CONTENT_ADMIN", "REPORTING_ADMIN"], writeRoles: ["SUPER_ADMIN", "CONTENT_ADMIN"] },
+    { id: "contact_info", label: "Contact & Regional Coverage", shortLabel: "Contact", icon: "phone", desc: "Phone, email, enquiry desk & regions", group: "Front-End & Home", roles: ["SUPER_ADMIN", "CONTENT_ADMIN", "REPORTING_ADMIN"], writeRoles: ["SUPER_ADMIN", "CONTENT_ADMIN"] },
 
     { id: "cms_about", label: "About Us", shortLabel: "About", icon: "building", desc: "Hero photo, banner, charter & regions", group: "App Pages (6 Sections)", roles: ["SUPER_ADMIN", "CONTENT_ADMIN", "REPORTING_ADMIN"], writeRoles: ["SUPER_ADMIN", "CONTENT_ADMIN"] },
     { id: "cms_services_page", label: "Our Services Page", shortLabel: "Svc Page", icon: "briefcase", desc: "Header, Mixology Atelier & honors", group: "App Pages (6 Sections)", roles: ["SUPER_ADMIN", "CONTENT_ADMIN", "REPORTING_ADMIN"], writeRoles: ["SUPER_ADMIN", "CONTENT_ADMIN"] },
@@ -6675,8 +6675,8 @@
 
     container.appendChild(
       renderModuleHeader(
-        "Contact Email & Phone",
-        "Manage the official email ID and phone number shown whenever users tap 'Contact Us' in the MILA app. Edit or delete either field anytime — changes go live immediately."
+        "Contact & Regional Coverage",
+        "Manage the official email ID, phone number, Partner Response Window, desk note, and all Regional Coverage locations shown on the Contact Us screen."
       )
     );
 
@@ -6702,9 +6702,9 @@
       } else {
         await mutateTable(
           "POST",
-          "/rest/v1/website_content",
+          "/rest/v1/website_content?on_conflict=page_key",
           payload,
-          { module: "WEBSITE_CONTENT_MANAGEMENT", action: "CREATE", targetId: "contact_details", summary: summaryMsg }
+          { module: "WEBSITE_CONTENT_MANAGEMENT", action: "CREATE", targetId: "contact_details", summary: summaryMsg, prefer: "resolution=merge-duplicates,return=minimal" }
         );
       }
       showToast(toastMsg);
@@ -6875,6 +6875,261 @@
     ]);
 
     container.appendChild(card);
+
+    // =========================================================================
+    // REGIONAL COVERAGE & ENQUIRY DESK REGIONS (page_cfg_contact)
+    // =========================================================================
+    const DEFAULT_CONTACT_REGIONS = [
+      { region: "Mumbai & Western India", detail: "Luxury urban hotels, fine dining, craft cocktail lounges, and café launches." },
+      { region: "New Delhi & NCR", detail: "Upper-upscale hospitality advisory, diplomatic banqueting, and executive search." },
+      { region: "Bengaluru & South India", detail: "Specialty coffee concepts, roasteries, business hotels, and multi-unit F&B." },
+      { region: "Rajasthan, Goa & Leisure Corridors", detail: "Heritage resort pre-openings, destination retreats, and seasonal brigades." }
+    ];
+    const DEFAULT_COVERAGE_HEADING = "REGIONAL COVERAGE & ENQUIRY DESK";
+    const contactCfgRow = (state.data.pages || []).find((p) => String(p.page_key || "").toLowerCase() === "page_cfg_contact") || null;
+    let parsedCfgJson = {};
+    if (contactCfgRow && typeof contactCfgRow.body_copy === "string" && contactCfgRow.body_copy.trim().startsWith("{")) {
+      try {
+        parsedCfgJson = JSON.parse(contactCfgRow.body_copy) || {};
+      } catch {
+        parsedCfgJson = {};
+      }
+    }
+    const currentCoverageHeading = (contactCfgRow && String(contactCfgRow.eyebrow || "").trim()) || DEFAULT_COVERAGE_HEADING;
+    const workingRegions = Array.isArray(parsedCfgJson.regions)
+      ? parsedCfgJson.regions.map((r) => ({ region: String(r.region || "").trim(), detail: String(r.detail || "").trim() }))
+      : DEFAULT_CONTACT_REGIONS.map((r) => ({ region: r.region, detail: r.detail }));
+
+    const fCoverageHeading = el("input", {
+      type: "text",
+      value: currentCoverageHeading,
+      placeholder: DEFAULT_COVERAGE_HEADING,
+      disabled: !writable
+    });
+
+    async function persistContactRegions(nextHeading, nextRegions, auditSummary, toastMsg) {
+      const payload = {
+        page_key: "page_cfg_contact",
+        page_title: "Contact Us Regional Coverage",
+        eyebrow: (nextHeading || "").trim() || DEFAULT_COVERAGE_HEADING,
+        headline: "Regional Coverage & Enquiry Desk",
+        subheadline: "",
+        body_copy: JSON.stringify({ regions: nextRegions }),
+        hero_image_key: "contact_desk",
+        cta_label: "Contact Us",
+        published: true,
+        updated_at: new Date().toISOString()
+      };
+      if (contactCfgRow && contactCfgRow.id) {
+        await mutateTable(
+          "PATCH",
+          "/rest/v1/website_content?id=eq." + encodeURIComponent(contactCfgRow.id),
+          payload,
+          { module: "WEBSITE_CONTENT_MANAGEMENT", action: "UPDATE", targetId: contactCfgRow.id, summary: auditSummary }
+        );
+      } else {
+        await mutateTable(
+          "POST",
+          "/rest/v1/website_content?on_conflict=page_key",
+          payload,
+          { module: "WEBSITE_CONTENT_MANAGEMENT", action: "CREATE", targetId: "page_cfg_contact", summary: auditSummary, prefer: "resolution=merge-duplicates,return=minimal" }
+        );
+      }
+      showToast(toastMsg || "Regional Coverage updated live in MILA app!");
+      await refreshAllData(false);
+    }
+
+    function openContactRegionModal(idx) {
+      const existingReg = idx != null ? workingRegions[idx] : { region: "", detail: "" };
+      const iRegion = el("input", { value: existingReg.region || "", placeholder: "e.g. Mumbai & Western India" });
+      const iDetail = el("textarea", { value: existingReg.detail || "", placeholder: "Describe hospitality services covered in this region..." });
+      const saveBtn = el("button", {
+        className: "btn btn-gold",
+        type: "button",
+        text: idx != null ? "Save Region" : "Add Region",
+        onClick: async () => {
+          const rName = iRegion.value.trim();
+          const rDet = iDetail.value.trim();
+          if (!rName) {
+            showToast("Please enter a region name.");
+            return;
+          }
+          saveBtn.disabled = true;
+          saveBtn.textContent = "Saving...";
+          try {
+            const nextList = workingRegions.slice();
+            if (idx != null) nextList[idx] = { region: rName, detail: rDet };
+            else nextList.push({ region: rName, detail: rDet });
+            closeModal();
+            await persistContactRegions(
+              fCoverageHeading.value,
+              nextList,
+              (idx != null ? "Edited" : "Added") + " Contact Us region: " + rName,
+              idx != null ? "Region updated live!" : "New region added live!"
+            );
+          } catch (err) {
+            showToast(err.message || "Could not save region.");
+            saveBtn.disabled = false;
+            saveBtn.textContent = idx != null ? "Save Region" : "Add Region";
+          }
+        }
+      });
+      openModal(
+        idx != null ? "Edit Contact Coverage Region" : "Add Contact Coverage Region",
+        [
+          buildFormField("Region Name *", iRegion),
+          buildFormField("Region Description", iDetail)
+        ],
+        [
+          el("button", { className: "btn btn-outline", type: "button", text: "Cancel", onClick: closeModal }),
+          saveBtn
+        ]
+      );
+    }
+
+    const regionsListEl = el("div", { className: "records-list", style: "margin-top:12px;" });
+    if (!workingRegions.length) {
+      regionsListEl.appendChild(
+        el("div", { className: "empty-state", text: "No regions listed. Tap '+ Add Region' to add locations to the Contact Us screen." })
+      );
+    } else {
+      workingRegions.forEach((reg, idx) => {
+        regionsListEl.appendChild(
+          el("div", { className: "record-card" }, [
+            el("div", { className: "record-top" }, [
+              el("div", { className: "record-title", text: reg.region || "(Unnamed Region)" }),
+              writable
+                ? el("div", { className: "record-actions" }, [
+                    el("button", {
+                      className: "btn btn-ghost btn-sm",
+                      type: "button",
+                      text: "↑",
+                      disabled: idx === 0,
+                      onClick: async () => {
+                        const nextList = workingRegions.slice();
+                        const tmp = nextList[idx - 1];
+                        nextList[idx - 1] = nextList[idx];
+                        nextList[idx] = tmp;
+                        try {
+                          await persistContactRegions(fCoverageHeading.value, nextList, "Reordered Contact Us regions", "Region order updated live!");
+                        } catch (err) {
+                          showToast(err.message || "Could not reorder regions.");
+                        }
+                      }
+                    }),
+                    el("button", {
+                      className: "btn btn-ghost btn-sm",
+                      type: "button",
+                      text: "↓",
+                      disabled: idx === workingRegions.length - 1,
+                      onClick: async () => {
+                        const nextList = workingRegions.slice();
+                        const tmp = nextList[idx + 1];
+                        nextList[idx + 1] = nextList[idx];
+                        nextList[idx] = tmp;
+                        try {
+                          await persistContactRegions(fCoverageHeading.value, nextList, "Reordered Contact Us regions", "Region order updated live!");
+                        } catch (err) {
+                          showToast(err.message || "Could not reorder regions.");
+                        }
+                      }
+                    }),
+                    el("button", {
+                      className: "btn btn-outline btn-sm",
+                      type: "button",
+                      text: "Edit",
+                      onClick: () => openContactRegionModal(idx)
+                    }),
+                    el("button", {
+                      className: "btn btn-danger btn-sm",
+                      type: "button",
+                      text: "Delete",
+                      onClick: () =>
+                        confirmDelete(
+                          "Delete '" + reg.region + "'?",
+                          "Remove this region from the Contact Us Regional Coverage & Enquiry Desk card?",
+                          async () => {
+                            const nextList = workingRegions.slice();
+                            nextList.splice(idx, 1);
+                            await persistContactRegions(fCoverageHeading.value, nextList, "Deleted Contact Us region: " + reg.region, "Region deleted from Contact Us screen.");
+                          }
+                        )
+                    })
+                  ])
+                : null
+            ]),
+            reg.detail ? el("div", { className: "record-body", text: reg.detail }) : null
+          ])
+        );
+      });
+    }
+
+    const coverageFooterBtns = [];
+    if (writable) {
+      const saveHeadingBtn = el("button", {
+        className: "btn btn-gold btn-sm",
+        type: "button",
+        text: "Save Card Heading Live",
+        onClick: async () => {
+          saveHeadingBtn.disabled = true;
+          saveHeadingBtn.textContent = "Saving...";
+          try {
+            await persistContactRegions(fCoverageHeading.value, workingRegions, "Updated Contact Us coverage heading", "Coverage card heading updated live!");
+          } catch (err) {
+            showToast(err.message || "Could not save heading.");
+            saveHeadingBtn.disabled = false;
+            saveHeadingBtn.textContent = "Save Card Heading Live";
+          }
+        }
+      });
+      coverageFooterBtns.push(saveHeadingBtn);
+      if (contactCfgRow && contactCfgRow.id) {
+        coverageFooterBtns.push(
+          el("button", {
+            className: "btn btn-ghost btn-sm",
+            type: "button",
+            text: "Restore Default Regions",
+            onClick: () =>
+              confirmDelete(
+                "Restore Default Regions?",
+                "Reset the Contact Us Regional Coverage card back to the 4 default MILA regions?",
+                async () => {
+                  await mutateTable(
+                    "DELETE",
+                    "/rest/v1/website_content?id=eq." + encodeURIComponent(contactCfgRow.id),
+                    null,
+                    { module: "WEBSITE_CONTENT_MANAGEMENT", action: "DELETE", targetId: contactCfgRow.id, summary: "Restored default Contact Us regions" }
+                  );
+                  showToast("Default Contact Us regions restored.");
+                  await refreshAllData(false);
+                }
+              )
+          })
+        );
+      }
+    }
+
+    container.appendChild(
+      el("div", { className: "panel", style: "margin-top:18px;" }, [
+        el("div", { className: "record-top" }, [
+          el("div", null, [
+            el("div", { className: "eyebrow", text: "CONTACT US SCREEN" }),
+            el("h3", { className: "serif", style: "margin-top:2px;", text: "Regional Coverage & Enquiry Desk (" + workingRegions.length + " Regions)" })
+          ]),
+          writable
+            ? el("button", {
+                className: "btn btn-gold btn-sm",
+                type: "button",
+                text: "+ Add Region",
+                onClick: () => openContactRegionModal(null)
+              })
+            : null
+        ]),
+        buildFormField("Coverage Card Top Heading", fCoverageHeading),
+        coverageFooterBtns.length ? el("div", { className: "record-actions", style: "margin-bottom:12px;" }, coverageFooterBtns) : null,
+        regionsListEl
+      ])
+    );
   }
 
   function getPromoBanners() {

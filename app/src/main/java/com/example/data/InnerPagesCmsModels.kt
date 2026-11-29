@@ -11,6 +11,7 @@ const val PAGE_CFG_INDUSTRIES_KEY = "page_cfg_industries"
 const val PAGE_CFG_EXPERTISE_KEY = "page_cfg_expertise"
 const val PAGE_CFG_PORTFOLIO_KEY = "page_cfg_portfolio"
 const val PAGE_CFG_CAREERS_KEY = "page_cfg_careers"
+const val PAGE_CFG_CONTACT_KEY = "page_cfg_contact"
 
 fun SitePageContent.isInnerPageConfig(): Boolean =
     pageKey.startsWith(PAGE_CFG_KEY_PREFIX, ignoreCase = true)
@@ -110,13 +111,19 @@ data class CareersPageConfig(
     val searchPlaceholder: String = "Search roles, cities, or skills (e.g., Chef, Mixology, Udaipur)..."
 )
 
+data class ContactPageConfig(
+    val coverageHeading: String = "REGIONAL COVERAGE & ENQUIRY DESK",
+    val regions: List<Pair<String, String>> = MilaCatalog.serviceRegions
+)
+
 data class InnerPagesCmsConfig(
     val about: AboutPageConfig = AboutPageConfig(),
     val services: ServicesPageConfig = ServicesPageConfig(),
     val industries: IndustriesPageConfig = IndustriesPageConfig(),
     val expertise: ExpertisePageConfig = ExpertisePageConfig(),
     val portfolio: PortfolioPageConfig = PortfolioPageConfig(),
-    val careers: CareersPageConfig = CareersPageConfig()
+    val careers: CareersPageConfig = CareersPageConfig(),
+    val contact: ContactPageConfig = ContactPageConfig()
 )
 
 fun defaultManagedIndustrySectors(): List<ManagedIndustrySector> =
@@ -207,6 +214,7 @@ fun parseInnerPagesCmsConfig(items: List<SitePageContent>): InnerPagesCmsConfig 
     val expertise = parseExpertisePageConfig(byKey[PAGE_CFG_EXPERTISE_KEY])
     val portfolio = parsePortfolioPageConfig(byKey[PAGE_CFG_PORTFOLIO_KEY])
     val careers = parseCareersPageConfig(byKey[PAGE_CFG_CAREERS_KEY])
+    val contact = parseContactPageConfig(byKey[PAGE_CFG_CONTACT_KEY])
 
     return InnerPagesCmsConfig(
         about = about,
@@ -214,7 +222,8 @@ fun parseInnerPagesCmsConfig(items: List<SitePageContent>): InnerPagesCmsConfig 
         industries = industries,
         expertise = expertise,
         portfolio = portfolio,
-        careers = careers
+        careers = careers,
+        contact = contact
     )
 }
 
@@ -436,5 +445,25 @@ private fun parseCareersPageConfig(row: SitePageContent?): CareersPageConfig {
         primaryCta = row.ctaLabel.trim().ifBlank { d.primaryCta },
         secondaryCta = json?.optString("secondaryCta")?.trim()?.ifBlank { d.secondaryCta } ?: d.secondaryCta,
         searchPlaceholder = json?.optString("searchPlaceholder")?.trim()?.ifBlank { d.searchPlaceholder } ?: d.searchPlaceholder
+    )
+}
+
+private fun parseContactPageConfig(row: SitePageContent?): ContactPageConfig {
+    val d = ContactPageConfig()
+    if (row == null) return d
+    val json = safeParseJson(row.bodyCopy)
+    val parsedRegions = json?.optJSONArray("regions")?.let { arr ->
+        buildList {
+            for (i in 0 until arr.length()) {
+                val obj = arr.optJSONObject(i) ?: continue
+                val r = obj.optString("region").trim()
+                val det = obj.optString("detail").trim()
+                if (r.isNotEmpty() || det.isNotEmpty()) add(r to det)
+            }
+        }
+    }
+    return ContactPageConfig(
+        coverageHeading = row.eyebrow.trim().ifBlank { d.coverageHeading },
+        regions = parsedRegions ?: d.regions
     )
 }

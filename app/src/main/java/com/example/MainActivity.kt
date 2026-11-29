@@ -254,6 +254,16 @@ fun MilaAppRoot() {
         firebaseAuth?.authStateFlow() ?: flowOf(null)
     }.collectAsStateWithLifecycle(initialValue = firebaseAuth?.currentUser)
 
+    val syncGoogleTokenToSupabase: (String, String?, String?) -> Unit = { idToken, displayName, email ->
+        scope.launch {
+            supabaseAuthClient.signInWithGoogleIdToken(
+                idToken = idToken,
+                displayName = displayName,
+                email = email
+            )
+        }
+    }
+
     LaunchedEffect(Unit) {
         supabaseAuthClient.restoreSavedSession()
         if (supabaseAuthClient.session.value == null) {
@@ -262,7 +272,8 @@ fun MilaAppRoot() {
                 credentialManager = credentialManager,
                 onAuthSuccess = {},
                 onUnauthenticated = {},
-                scope = scope
+                scope = scope,
+                onIdTokenReceived = syncGoogleTokenToSupabase
             )
         }
     }
@@ -350,7 +361,8 @@ fun MilaAppRoot() {
     if (!isAuthenticated) {
         MilaAuthEntryScreen(
             supabaseAuthClient = supabaseAuthClient,
-            supabaseTalentClient = supabaseTalentClient
+            supabaseTalentClient = supabaseTalentClient,
+            onGoogleIdToken = syncGoogleTokenToSupabase
         )
     } else {
         val user = currentUser
@@ -576,19 +588,18 @@ private fun MilaAppShell(
     var isSavingGoogleMobile by remember { mutableStateOf(false) }
     var googleMobileError by remember { mutableStateOf<String?>(null) }
 
-    val existingGooglePhone = remember(clientProfile?.mobileNumber) {
+    val existingGooglePhone = remember(clientProfile?.mobileNumber, supabaseSession?.metadata?.mobileNumber) {
         clientProfile?.mobileNumber?.let { SupabaseAuthValidator.normalizePhoneE164(it) }
+            ?: supabaseSession?.metadata?.mobileNumber?.let { SupabaseAuthValidator.normalizePhoneE164(it) }
     }
 
     val shouldPromptGoogleMobile = remember(
         currentUser?.uid,
-        supabaseSession?.userId,
         clientProfileState,
         existingGooglePhone,
         googleMobilePromptDismissed
     ) {
         currentUser != null &&
-            supabaseSession == null &&
             existingGooglePhone == null &&
             clientProfileState !is UiState.Loading &&
             !googleMobilePromptDismissed
@@ -976,8 +987,12 @@ private fun MilaAppShell(
                             composable(ROUTE_CONTACT) {
                                 LaunchedEffect(Unit) {
                                     onRefreshContactDetails()
+                                    onRefreshInnerPages()
                                 }
-                                ContactUsScreen(contactDetails = contactDetails)
+                                ContactUsScreen(
+                                    contactDetails = contactDetails,
+                                    pageConfig = innerPages.contact
+                                )
                             }
                             composable(ROUTE_CLIENT_LOGIN) {
                                 ClientLoginScreen(
@@ -1206,6 +1221,13 @@ private fun MilaAppShell(
                         designation = "Client",
                         city = "India"
                     )
+                    if (supabaseSession != null) {
+                        supabaseAuthClient.updateQuickMemberDetails(
+                            fullName = cleanName,
+                            mobileNumber = normalizedMobile,
+                            optionalEmail = currentUser.email.orEmpty()
+                        )
+                    }
                     mandatesViewModel?.saveClientProfile(
                         baseProfile.copy(
                             fullName = cleanName,
@@ -1222,6 +1244,9 @@ private fun MilaAppShell(
                     if (mandatesViewModel == null) {
                         isSavingGoogleMobile = false
                         googleMobilePromptDismissed = true
+                        scope.launch {
+                            snackbarHostState.showSnackbar("Welcome, $cleanName! Mobile number saved.")
+                        }
                     }
                 }
             },

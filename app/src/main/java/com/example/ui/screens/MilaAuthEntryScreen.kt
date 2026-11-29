@@ -87,7 +87,8 @@ import kotlinx.coroutines.launch
 @Composable
 fun MilaAuthEntryScreen(
     supabaseAuthClient: SupabaseAuthClient,
-    @Suppress("UNUSED_PARAMETER") supabaseTalentClient: SupabaseTalentClient
+    @Suppress("UNUSED_PARAMETER") supabaseTalentClient: SupabaseTalentClient,
+    onGoogleIdToken: (idToken: String, displayName: String?, email: String?) -> Unit = { _, _, _ -> }
 ) {
     val savedDraft = remember(supabaseAuthClient) { supabaseAuthClient.loadPendingEmailOtpDraft() }
     var nameInput by rememberSaveable { mutableStateOf(savedDraft?.fullName.orEmpty()) }
@@ -576,7 +577,8 @@ fun MilaAuthEntryScreen(
                                 label = "Continue with Google",
                                 outlined = true,
                                 onAuthSuccess = {},
-                                onAuthError = { msg -> inlineError = msg }
+                                onAuthError = { msg -> inlineError = msg },
+                                onIdTokenReceived = onGoogleIdToken
                             )
                         }
                     }

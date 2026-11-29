@@ -74,11 +74,10 @@ private tailrec fun Context.findActivity(): Activity? = when (this) {
     else -> null
 }
 
-@Suppress("DiscouragedApi")
 private fun Context.resolveDefaultWebClientId(): String? {
-    val resId = resources.getIdentifier("default_web_client_id", "string", packageName)
-    if (resId == 0) return null
-    return runCatching { getString(resId) }.getOrNull()?.takeIf { it.isNotBlank() }
+    return runCatching { getString(R.string.default_web_client_id) }
+        .getOrNull()
+        ?.takeIf { it.isNotBlank() }
 }
 
 fun attemptAutoSignIn(
@@ -86,7 +85,8 @@ fun attemptAutoSignIn(
     credentialManager: CredentialManager,
     onAuthSuccess: () -> Unit,
     onUnauthenticated: () -> Unit,
-    scope: CoroutineScope
+    scope: CoroutineScope,
+    onIdTokenReceived: ((idToken: String, displayName: String?, email: String?) -> Unit)? = null
 ) {
     val auth = firebaseAuthOrNull()
     if (auth == null) {
@@ -115,8 +115,15 @@ fun attemptAutoSignIn(
             val hostContext = context.findActivity() ?: context
             val cred = credentialManager.getCredential(hostContext, request).credential
             if (cred is CustomCredential && cred.type == TYPE_GOOGLE_ID_TOKEN_CREDENTIAL) {
-                val token = GoogleIdTokenCredential.createFrom(cred.data).idToken
-                auth.signInWithCredential(GoogleAuthProvider.getCredential(token, null)).await()
+                val googleCred = GoogleIdTokenCredential.createFrom(cred.data)
+                val authResult = auth.signInWithCredential(
+                    GoogleAuthProvider.getCredential(googleCred.idToken, null)
+                ).await()
+                onIdTokenReceived?.invoke(
+                    googleCred.idToken,
+                    authResult.user?.displayName ?: googleCred.displayName,
+                    authResult.user?.email ?: googleCred.id
+                )
                 onAuthSuccess()
             } else {
                 onUnauthenticated()
@@ -135,26 +142,48 @@ fun onGoogleSignInClicked(
     onAuthSuccess: () -> Unit,
     onAuthError: (String) -> Unit,
     scope: CoroutineScope,
-    onAuthCancelled: () -> Unit = {}
+    onAuthCancelled: () -> Unit = {},
+    onIdTokenReceived: ((idToken: String, displayName: String?, email: String?) -> Unit)? = null
 ) {
     val auth = firebaseAuthOrNull()
     val clientId = context.resolveDefaultWebClientId()
     if (auth == null || clientId == null) {
-        onAuthError("Google Sign-In is unavailable in this build. Please sign in using your email and password.")
+        onAuthError("Google Sign-In is unavailable in this build. Please sign in using your Email OTP above.")
         return
     }
     val signInOption = GetSignInWithGoogleOption.Builder(serverClientId = clientId).build()
-    val request = GetCredentialRequest.Builder()
+    val primaryRequest = GetCredentialRequest.Builder()
         .addCredentialOption(signInOption)
         .build()
     scope.launch {
         try {
             val activityContext = context.findActivity()
                 ?: throw IllegalStateException("Google Sign-In requires an Activity context.")
-            val cred = credentialManager.getCredential(activityContext, request).credential
+            val cred = try {
+                credentialManager.getCredential(activityContext, primaryRequest).credential
+            } catch (noCred: NoCredentialException) {
+                // Retry once with a separate single-option GetGoogleIdOption request for devices
+                // where GetSignInWithGoogleOption does not surface existing Google accounts.
+                Log.w("Auth", "Primary Google Sign-In returned NoCredentialException; retrying with GetGoogleIdOption", noCred)
+                val fallbackOption = GetGoogleIdOption.Builder()
+                    .setFilterByAuthorizedAccounts(false)
+                    .setServerClientId(clientId)
+                    .build()
+                val fallbackRequest = GetCredentialRequest.Builder()
+                    .addCredentialOption(fallbackOption)
+                    .build()
+                credentialManager.getCredential(activityContext, fallbackRequest).credential
+            }
             if (cred is CustomCredential && cred.type == TYPE_GOOGLE_ID_TOKEN_CREDENTIAL) {
-                val token = GoogleIdTokenCredential.createFrom(cred.data).idToken
-                auth.signInWithCredential(GoogleAuthProvider.getCredential(token, null)).await()
+                val googleCred = GoogleIdTokenCredential.createFrom(cred.data)
+                val authResult = auth.signInWithCredential(
+                    GoogleAuthProvider.getCredential(googleCred.idToken, null)
+                ).await()
+                onIdTokenReceived?.invoke(
+                    googleCred.idToken,
+                    authResult.user?.displayName ?: googleCred.displayName,
+                    authResult.user?.email ?: googleCred.id
+                )
                 onAuthSuccess()
             } else {
                 onAuthError("Unexpected credential type received.")
@@ -164,10 +193,10 @@ fun onGoogleSignInClicked(
             onAuthCancelled()
         } catch (e: NoCredentialException) {
             Log.w("Auth", "No Google account available on device: ${e.message}", e)
-            onAuthError("No Google account found on this device. Please add a Google account in device settings and try again.")
+            onAuthError("No Google account found on this device. Please add a Google account in device settings or sign in with Email OTP above.")
         } catch (e: Exception) {
             Log.e("Auth", "Google Sign-In failed", e)
-            onAuthError(e.localizedMessage ?: "Sign in failed")
+            onAuthError(e.localizedMessage ?: "Google Sign-In failed. Please try again or use Email OTP above.")
         }
     }
 }
@@ -197,7 +226,8 @@ fun GoogleSignInButton(
     onAuthError: (String) -> Unit,
     modifier: Modifier = Modifier,
     label: String = stringResource(R.string.sign_in_google),
-    outlined: Boolean = false
+    outlined: Boolean = false,
+    onIdTokenReceived: ((idToken: String, displayName: String?, email: String?) -> Unit)? = null
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -230,7 +260,8 @@ fun GoogleSignInButton(
                     onAuthError(msg)
                 },
                 scope = scope,
-                onAuthCancelled = { isLoading = false }
+                onAuthCancelled = { isLoading = false },
+                onIdTokenReceived = onIdTokenReceived
             )
         },
         enabled = !isLoading,

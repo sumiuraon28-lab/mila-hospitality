@@ -37,7 +37,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.ContactDetails
-import com.example.data.MilaCatalog
+import com.example.data.ContactPageConfig
 import com.example.ui.components.GoldFilledButton
 import com.example.ui.components.GoldOutlineButton
 import com.example.ui.components.SectionHeading
@@ -51,6 +51,7 @@ import com.example.ui.theme.MilaWarmStone
 @Composable
 fun ContactUsScreen(
     contactDetails: ContactDetails = ContactDetails(),
+    pageConfig: ContactPageConfig = ContactPageConfig(),
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -235,13 +236,15 @@ fun ContactUsScreen(
                     modifier = Modifier.padding(20.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    Text(
-                        text = "REGIONAL COVERAGE & ENQUIRY DESK",
-                        style = MaterialTheme.typography.labelMedium.copy(
-                            color = MilaChampagneGold,
-                            letterSpacing = 1.5.sp
+                    if (pageConfig.coverageHeading.isNotBlank()) {
+                        Text(
+                            text = pageConfig.coverageHeading,
+                            style = MaterialTheme.typography.labelMedium.copy(
+                                color = MilaChampagneGold,
+                                letterSpacing = 1.5.sp
+                            )
                         )
-                    )
+                    }
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
@@ -274,32 +277,38 @@ fun ContactUsScreen(
                             )
                         }
                     }
-                    HorizontalDivider(color = MilaGoldSubtle)
-                    MilaCatalog.serviceRegions.forEach { (region, detail) ->
-                        Row(
-                            verticalAlignment = Alignment.Top,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.Public,
-                                contentDescription = null,
-                                tint = MilaChampagneGold,
-                                modifier = Modifier
-                                    .padding(top = 2.dp)
-                                    .size(16.dp)
-                            )
-                            Column {
-                                Text(
-                                    text = region,
-                                    style = MaterialTheme.typography.titleSmall.copy(
-                                        color = MilaIvory,
-                                        fontWeight = FontWeight.SemiBold
-                                    )
+                    if (pageConfig.regions.isNotEmpty()) {
+                        HorizontalDivider(color = MilaGoldSubtle)
+                        pageConfig.regions.forEach { (region, detail) ->
+                            Row(
+                                verticalAlignment = Alignment.Top,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Public,
+                                    contentDescription = null,
+                                    tint = MilaChampagneGold,
+                                    modifier = Modifier
+                                        .padding(top = 2.dp)
+                                        .size(16.dp)
                                 )
-                                Text(
-                                    text = detail,
-                                    style = MaterialTheme.typography.bodySmall.copy(color = MilaWarmStone)
-                                )
+                                Column {
+                                    if (region.isNotBlank()) {
+                                        Text(
+                                            text = region,
+                                            style = MaterialTheme.typography.titleSmall.copy(
+                                                color = MilaIvory,
+                                                fontWeight = FontWeight.SemiBold
+                                            )
+                                        )
+                                    }
+                                    if (detail.isNotBlank()) {
+                                        Text(
+                                            text = detail,
+                                            style = MaterialTheme.typography.bodySmall.copy(color = MilaWarmStone)
+                                        )
+                                    }
+                                }
                             }
                         }
                     }

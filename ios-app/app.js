@@ -450,6 +450,15 @@
       secondaryCta: "Update My CV / Department",
       iosHubTitle: "Update Your CV Profile in Seconds",
       iosHubBody: "Quickly tap Hostess, GRE, Bartender, Housekeeping, Driver, Store Keeper, Store Manager, Maintenance, or any hospitality department."
+    },
+    contact: {
+      coverageHeading: "REGIONAL COVERAGE & ENQUIRY DESK",
+      regions: [
+        { region: "Mumbai & Western India", detail: "Luxury urban hotels, fine dining, craft cocktail lounges, and café launches." },
+        { region: "New Delhi & NCR", detail: "Upper-upscale hospitality advisory, diplomatic banqueting, and executive search." },
+        { region: "Bengaluru & South India", detail: "Specialty coffee concepts, roasteries, business hotels, and multi-unit F&B." },
+        { region: "Rajasthan, Goa & Leisure Corridors", detail: "Heritage resort pre-openings, destination retreats, and seasonal brigades." }
+      ]
     }
   };
 
@@ -940,6 +949,14 @@
           secondaryCta: (j.secondaryCta && String(j.secondaryCta).trim()) || nextInner.careers.secondaryCta,
           iosHubTitle: (j.iosHubTitle && String(j.iosHubTitle).trim()) || nextInner.careers.iosHubTitle,
           iosHubBody: (j.iosHubBody && String(j.iosHubBody).trim()) || nextInner.careers.iosHubBody
+        });
+      }
+      const rCon = pageCfgByKey.page_cfg_contact;
+      if (rCon) {
+        const j = safeParseBodyJson(rCon.body_copy) || {};
+        nextInner.contact = Object.assign({}, nextInner.contact, {
+          coverageHeading: String(rCon.eyebrow || "").trim() || nextInner.contact.coverageHeading,
+          regions: Array.isArray(j.regions) ? j.regions : nextInner.contact.regions
         });
       }
       state.data.innerPages = nextInner;
@@ -1995,16 +2012,21 @@
     }
     root.appendChild(el("div", { className: "card" }, directChildren));
 
+    const contactCfg = (state.data.innerPages && state.data.innerPages.contact) || DEFAULT_INNER_PAGES.contact;
     const regCard = el("div", { className: "card card-deep" }, [
-      el("div", { className: "eyebrow", text: "REGIONAL COVERAGE & ENQUIRY DESK" }),
+      contactCfg.coverageHeading ? el("div", { className: "eyebrow", text: contactCfg.coverageHeading }) : null,
       el("div", { style: "font-size:13px;font-weight:600;", text: c.responseWindow || DEFAULT_CONTACT.responseWindow }),
       c.deskNote ? el("p", { className: "muted-copy", text: c.deskNote }) : null
     ]);
-    SERVICE_REGIONS.forEach(([region, detail]) => {
+    const liveRegions = Array.isArray(contactCfg.regions) ? contactCfg.regions : DEFAULT_INNER_PAGES.contact.regions;
+    liveRegions.forEach((item) => {
+      const region = Array.isArray(item) ? item[0] : (item && item.region) || "";
+      const detail = Array.isArray(item) ? item[1] : (item && item.detail) || "";
+      if (!region && !detail) return;
       regCard.appendChild(
         el("div", { style: "border-top:1px solid rgba(212,175,122,0.16);padding-top:10px;" }, [
-          el("div", { style: "font-weight:700;font-size:14px;color:#f5f2eb;", text: region }),
-          el("div", { style: "font-size:12px;color:#989082;margin-top:2px;", text: detail })
+          region ? el("div", { style: "font-weight:700;font-size:14px;color:#f5f2eb;", text: region }) : null,
+          detail ? el("div", { style: "font-size:12px;color:#989082;margin-top:2px;", text: detail }) : null
         ])
       );
     });

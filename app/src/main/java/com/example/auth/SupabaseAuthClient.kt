@@ -440,6 +440,97 @@ class SupabaseAuthClient(
     }
 
     /**
+     * Exchanges a native Android Google ID token (from Jetpack Credential Manager) with Supabase Auth
+     * (`POST /auth/v1/token?grant_type=id_token`) so Google-signed-in users also receive a persistent
+     * Supabase session and sync seamlessly with the Admin Portal, enquiries, job applications, and reviews.
+     */
+    suspend fun signInWithGoogleIdToken(
+        idToken: String,
+        displayName: String? = null,
+        email: String? = null
+    ): Result<SupabaseSession> {
+        val cleanToken = idToken.trim()
+        if (cleanToken.isBlank() || !isConfigured()) {
+            return Result.failure(IllegalStateException("Google Supabase sync unavailable."))
+        }
+        return withContext(Dispatchers.IO) {
+            try {
+                val payload = JSONObject().apply {
+                    put("provider", "google")
+                    put("id_token", cleanToken)
+                }
+                val req = Request.Builder()
+                    .url("${normalizedBaseUrl()}/auth/v1/token?grant_type=id_token")
+                    .addHeader("apikey", supabaseAnonKey.trim())
+                    .addHeader("Content-Type", "application/json")
+                    .post(payload.toString().toRequestBody(JSON_MEDIA_TYPE))
+                    .build()
+
+                httpClient.newCall(req).execute().use { response ->
+                    val bodyText = response.body?.string().orEmpty()
+                    val json = parseJsonOrNull(bodyText)
+                    if (!response.isSuccessful || json == null) {
+                        val msg = extractErrorMessage(json, "Supabase Google token exchange failed (${response.code}).")
+                        return@withContext Result.failure(IllegalStateException(msg))
+                    }
+                    val accessToken = json.optString("access_token").orEmpty()
+                    val refreshToken = json.optString("refresh_token").orEmpty()
+                    val userObj = json.optJSONObject("user")
+                    val userId = userObj?.optString("id").orEmpty()
+                    val metaObj = userObj?.optJSONObject("user_metadata")
+                    val resolvedEmail = userObj?.optString("email")?.takeIf { it.isNotBlank() }
+                        ?: email?.trim()?.lowercase()?.takeIf { it.isNotBlank() }
+                        ?: ""
+                    if (accessToken.isBlank() || userId.isBlank()) {
+                        return@withContext Result.failure(IllegalStateException("Invalid Supabase Google session."))
+                    }
+
+                    val remoteProfile = dbClient.fetchClientProfile(accessToken, userId).getOrNull()
+                    val resolvedName = displayName?.trim()?.takeIf { it.length >= 2 }
+                        ?: remoteProfile?.fullName?.trim()?.takeIf { it.length >= 2 }
+                        ?: metaObj?.optString("full_name")?.trim()?.takeIf { it.length >= 2 }
+                        ?: metaObj?.optString("name")?.trim()?.takeIf { it.length >= 2 }
+                        ?: resolvedEmail.substringBefore("@").takeIf { it.length >= 2 }
+                        ?: "MILA Member"
+                    val resolvedMobile = remoteProfile?.mobileNumber?.trim()
+                        ?.takeIf { it.length >= 7 && it != "Not Provided" }
+                        ?: metaObj?.optString("mobile_number")?.trim()?.takeIf { it.length >= 7 }
+                        ?: "Not Provided"
+
+                    val metadata = SupabaseClientMetadata(
+                        fullName = resolvedName,
+                        email = resolvedEmail,
+                        mobileNumber = resolvedMobile,
+                        companyName = remoteProfile?.companyName?.ifBlank { "MILA Hospitality Member" }
+                            ?: "MILA Hospitality Member",
+                        designation = remoteProfile?.designation?.ifBlank { "Client" } ?: "Client",
+                        city = remoteProfile?.city?.ifBlank { "India" } ?: "India",
+                        businessCategory = remoteProfile?.resolvedBusinessCategory
+                            ?: BusinessCategory.LUXURY_HOTEL_RESORT
+                    )
+                    val session = SupabaseSession(
+                        accessToken = accessToken,
+                        refreshToken = refreshToken,
+                        userId = userId,
+                        email = resolvedEmail,
+                        metadata = metadata
+                    )
+
+                    syncClientTables(session, metadata, userProfileEmailOverride = resolvedEmail)
+                    persistSession(session)
+                    lastRefreshSuccessAtMs = System.currentTimeMillis()
+                    _session.value = session
+                    _pendingDraftProfile.value = metadata
+                    refreshClientEnquiries()
+                    Result.success(session)
+                }
+            } catch (e: Exception) {
+                Result.failure(e)
+            }
+        }
+    }
+
+    /**
      * Silently refreshes the saved Supabase session in the background (e.g., on launch or when
      * returning from another app) so JWT tokens stay fresh and Admin Panel sees updated activity.
      *

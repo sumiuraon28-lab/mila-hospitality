@@ -1,9 +1,9 @@
-const CACHE_NAME = "mila-ios-pwa-v18";
+const CACHE_NAME = "mila-ios-pwa-v19";
 const SHELL_ASSETS = [
   "./",
   "./index.html",
-  "./styles.css?v=20261129c",
-  "./app.js?v=20261129c",
+  "./styles.css?v=20261129d",
+  "./app.js?v=20261129d",
   "./manifest.json",
   "./apple-touch-icon.png",
   "./icon-192.png",
