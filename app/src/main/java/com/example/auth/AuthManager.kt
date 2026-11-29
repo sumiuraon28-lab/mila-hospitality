@@ -74,11 +74,15 @@ private tailrec fun Context.findActivity(): Activity? = when (this) {
     else -> null
 }
 
+@Suppress("DiscouragedApi")
 private fun Context.resolveDefaultWebClientId(): String? {
-    return runCatching { getString(R.string.default_web_client_id) }
-        .getOrNull()
-        ?.takeIf { it.isNotBlank() }
+    val resId = resources.getIdentifier("default_web_client_id", "string", packageName)
+    if (resId == 0) return null
+    return runCatching { getString(resId) }.getOrNull()?.takeIf { it.isNotBlank() }
 }
+
+fun isNativeFirebaseGoogleReady(context: Context): Boolean =
+    firebaseAuthOrNull() != null && context.resolveDefaultWebClientId() != null
 
 fun attemptAutoSignIn(
     context: Context,
@@ -143,12 +147,18 @@ fun onGoogleSignInClicked(
     onAuthError: (String) -> Unit,
     scope: CoroutineScope,
     onAuthCancelled: () -> Unit = {},
-    onIdTokenReceived: ((idToken: String, displayName: String?, email: String?) -> Unit)? = null
+    onIdTokenReceived: ((idToken: String, displayName: String?, email: String?) -> Unit)? = null,
+    onFallbackOAuth: (() -> Unit)? = null
 ) {
     val auth = firebaseAuthOrNull()
     val clientId = context.resolveDefaultWebClientId()
     if (auth == null || clientId == null) {
-        onAuthError("Google Sign-In is unavailable in this build. Please sign in using your Email OTP above.")
+        if (onFallbackOAuth != null) {
+            onAuthCancelled()
+            onFallbackOAuth()
+        } else {
+            onAuthError("Google Sign-In is unavailable in this build. Please sign in using your Email OTP above.")
+        }
         return
     }
     val signInOption = GetSignInWithGoogleOption.Builder(serverClientId = clientId).build()
@@ -193,10 +203,26 @@ fun onGoogleSignInClicked(
             onAuthCancelled()
         } catch (e: NoCredentialException) {
             Log.w("Auth", "No Google account available on device: ${e.message}", e)
-            onAuthError("No Google account found on this device. Please add a Google account in device settings or sign in with Email OTP above.")
+            if (onFallbackOAuth != null) {
+                onAuthCancelled()
+                onFallbackOAuth()
+            } else {
+                onAuthError("No Google account found on this device. Please add a Google account in device settings or sign in with Email OTP above.")
+            }
         } catch (e: Exception) {
             Log.e("Auth", "Google Sign-In failed", e)
-            onAuthError(e.localizedMessage ?: "Google Sign-In failed. Please try again or use Email OTP above.")
+            val errMsg = e.localizedMessage.orEmpty()
+            val isConfigOrShaError = errMsg.contains("DEVELOPER_ERROR", ignoreCase = true) ||
+                errMsg.contains("16:", ignoreCase = true) ||
+                errMsg.contains("10:", ignoreCase = true) ||
+                errMsg.contains("reauth failed", ignoreCase = true) ||
+                errMsg.contains("matching credential", ignoreCase = true)
+            if (isConfigOrShaError && onFallbackOAuth != null) {
+                onAuthCancelled()
+                onFallbackOAuth()
+            } else {
+                onAuthError(errMsg.ifBlank { "Google Sign-In failed. Please try again or use Email OTP above." })
+            }
         }
     }
 }
@@ -227,12 +253,15 @@ fun GoogleSignInButton(
     modifier: Modifier = Modifier,
     label: String = stringResource(R.string.sign_in_google),
     outlined: Boolean = false,
-    onIdTokenReceived: ((idToken: String, displayName: String?, email: String?) -> Unit)? = null
+    externalLoading: Boolean = false,
+    onIdTokenReceived: ((idToken: String, displayName: String?, email: String?) -> Unit)? = null,
+    onFallbackOAuth: (() -> Unit)? = null
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val credentialManager = remember(context) { CredentialManager.create(context) }
     var isLoading by remember { mutableStateOf(false) }
+    val effectiveLoading = isLoading || externalLoading
 
     val containerColor = if (outlined) {
         MaterialTheme.colorScheme.surface.copy(alpha = 0.65f)
@@ -261,10 +290,11 @@ fun GoogleSignInButton(
                 },
                 scope = scope,
                 onAuthCancelled = { isLoading = false },
-                onIdTokenReceived = onIdTokenReceived
+                onIdTokenReceived = onIdTokenReceived,
+                onFallbackOAuth = onFallbackOAuth
             )
         },
-        enabled = !isLoading,
+        enabled = !effectiveLoading,
         colors = ButtonDefaults.buttonColors(
             containerColor = containerColor,
             contentColor = contentColor
@@ -276,7 +306,7 @@ fun GoogleSignInButton(
             .heightIn(min = 52.dp)
             .testTag("google_sign_in_button")
     ) {
-        if (isLoading) {
+        if (effectiveLoading) {
             CircularProgressIndicator(
                 modifier = Modifier.size(20.dp),
                 color = contentColor,

@@ -1,7 +1,9 @@
 package com.example
 
 import android.content.Context
+import android.content.Intent
 import android.graphics.Color as AndroidColor
+import android.net.Uri
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
@@ -153,6 +155,9 @@ import com.example.ui.theme.MilaIvory
 import com.example.ui.theme.MilaWarmStone
 import com.google.firebase.auth.FirebaseUser
 import com.google.firebase.firestore.FirebaseFirestore
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 
@@ -217,17 +222,39 @@ private fun buildDrawerDirectory(services: List<ConsultancyService>): List<Drawe
 }
 
 class MainActivity : ComponentActivity() {
+    private val _pendingOAuthUri = MutableStateFlow<Uri?>(null)
+    private val pendingOAuthUri: StateFlow<Uri?> = _pendingOAuthUri.asStateFlow()
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         MilaNotificationChannels.ensureChannelsCreated(this)
+        captureOAuthRedirect(intent)
         enableEdgeToEdge(
             statusBarStyle = SystemBarStyle.dark(AndroidColor.TRANSPARENT),
             navigationBarStyle = SystemBarStyle.dark(AndroidColor.TRANSPARENT)
         )
         setContent {
             MilaHospitalityTheme {
-                MilaAppRoot()
+                MilaAppRoot(
+                    pendingOAuthUriFlow = pendingOAuthUri,
+                    onConsumeOAuthUri = { _pendingOAuthUri.value = null }
+                )
             }
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        captureOAuthRedirect(intent)
+    }
+
+    private fun captureOAuthRedirect(intent: Intent?) {
+        val data = intent?.data ?: return
+        if (data.scheme.equals("milahospitality", ignoreCase = true) &&
+            data.host.equals("auth-callback", ignoreCase = true)
+        ) {
+            _pendingOAuthUri.value = data
         }
     }
 }
@@ -238,7 +265,10 @@ private fun firestoreOrNull(context: Context): FirebaseFirestore? = runCatching 
 }.getOrNull()
 
 @Composable
-fun MilaAppRoot() {
+fun MilaAppRoot(
+    pendingOAuthUriFlow: StateFlow<Uri?> = MutableStateFlow(null),
+    onConsumeOAuthUri: () -> Unit = {}
+) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
     val scope = rememberCoroutineScope()
@@ -253,6 +283,9 @@ fun MilaAppRoot() {
     val currentUser by remember(firebaseAuth) {
         firebaseAuth?.authStateFlow() ?: flowOf(null)
     }.collectAsStateWithLifecycle(initialValue = firebaseAuth?.currentUser)
+    val pendingOAuthUri by pendingOAuthUriFlow.collectAsStateWithLifecycle()
+    var isOAuthCompleting by remember { mutableStateOf(false) }
+    var oauthCallbackError by remember { mutableStateOf<String?>(null) }
 
     val syncGoogleTokenToSupabase: (String, String?, String?) -> Unit = { idToken, displayName, email ->
         scope.launch {
@@ -261,6 +294,19 @@ fun MilaAppRoot() {
                 displayName = displayName,
                 email = email
             )
+        }
+    }
+
+    LaunchedEffect(pendingOAuthUri) {
+        val uri = pendingOAuthUri ?: return@LaunchedEffect
+        onConsumeOAuthUri()
+        isOAuthCompleting = true
+        oauthCallbackError = null
+        val result = supabaseAuthClient.handleGoogleOAuthCallback(uri)
+        isOAuthCompleting = false
+        result.onFailure { err ->
+            oauthCallbackError = err.localizedMessage
+                ?: "Could not finish Google Sign-In. Please try again or use Email OTP."
         }
     }
 
@@ -362,7 +408,10 @@ fun MilaAppRoot() {
         MilaAuthEntryScreen(
             supabaseAuthClient = supabaseAuthClient,
             supabaseTalentClient = supabaseTalentClient,
-            onGoogleIdToken = syncGoogleTokenToSupabase
+            onGoogleIdToken = syncGoogleTokenToSupabase,
+            externalAuthError = oauthCallbackError,
+            isOAuthCompleting = isOAuthCompleting,
+            onClearExternalAuthError = { oauthCallbackError = null }
         )
     } else {
         val user = currentUser
@@ -584,7 +633,7 @@ private fun MilaAppShell(
 
     val clientProfile = (clientProfileState as? UiState.Success)?.data
     val candidateProfile = (candidateProfileState as? UiState.Success)?.data
-    var googleMobilePromptDismissed by remember(currentUser?.uid) { mutableStateOf(false) }
+    var googleMobilePromptDismissed by remember(currentUser?.uid, supabaseSession?.userId) { mutableStateOf(false) }
     var isSavingGoogleMobile by remember { mutableStateOf(false) }
     var googleMobileError by remember { mutableStateOf<String?>(null) }
 
@@ -595,11 +644,12 @@ private fun MilaAppShell(
 
     val shouldPromptGoogleMobile = remember(
         currentUser?.uid,
+        supabaseSession?.userId,
         clientProfileState,
         existingGooglePhone,
         googleMobilePromptDismissed
     ) {
-        currentUser != null &&
+        (currentUser != null || supabaseSession != null) &&
             existingGooglePhone == null &&
             clientProfileState !is UiState.Loading &&
             !googleMobilePromptDismissed
@@ -1199,14 +1249,23 @@ private fun MilaAppShell(
         }
     }
 
-    if (shouldPromptGoogleMobile && currentUser != null) {
-        val initialGoogleName = remember(currentUser.uid, clientProfile?.fullName, currentUser.displayName) {
+    if (shouldPromptGoogleMobile && (currentUser != null || supabaseSession != null)) {
+        val promptEmail = currentUser?.email?.takeIf { it.isNotBlank() }
+            ?: supabaseSession?.email.orEmpty()
+        val initialGoogleName = remember(
+            currentUser?.uid,
+            supabaseSession?.userId,
+            clientProfile?.fullName,
+            supabaseSession?.metadata?.fullName,
+            currentUser?.displayName
+        ) {
             clientProfile?.fullName?.trim()?.takeIf { it.length >= 2 }
-                ?: currentUser.displayName?.trim().orEmpty()
+                ?: supabaseSession?.metadata?.fullName?.trim()?.takeIf { it.length >= 2 && !it.equals("MILA Member", ignoreCase = true) }
+                ?: currentUser?.displayName?.trim().orEmpty()
         }
         GoogleMobilePromptDialog(
             initialName = initialGoogleName,
-            userEmail = currentUser.email.orEmpty(),
+            userEmail = promptEmail,
             isSaving = isSavingGoogleMobile,
             errorMessage = googleMobileError,
             onSave = { cleanName, normalizedMobile ->
@@ -1215,7 +1274,7 @@ private fun MilaAppShell(
                     googleMobileError = null
                     val baseProfile = clientProfile ?: ClientProfile(
                         fullName = cleanName,
-                        email = currentUser.email.orEmpty(),
+                        email = promptEmail,
                         mobileNumber = normalizedMobile,
                         companyName = "MILA Hospitality Member",
                         designation = "Client",
@@ -1225,23 +1284,24 @@ private fun MilaAppShell(
                         supabaseAuthClient.updateQuickMemberDetails(
                             fullName = cleanName,
                             mobileNumber = normalizedMobile,
-                            optionalEmail = currentUser.email.orEmpty()
+                            optionalEmail = promptEmail
                         )
                     }
-                    mandatesViewModel?.saveClientProfile(
-                        baseProfile.copy(
-                            fullName = cleanName,
-                            email = currentUser.email.orEmpty().ifBlank { baseProfile.email },
-                            mobileNumber = normalizedMobile
-                        )
-                    ) {
-                        isSavingGoogleMobile = false
-                        googleMobilePromptDismissed = true
-                        scope.launch {
-                            snackbarHostState.showSnackbar("Welcome, $cleanName! Mobile number saved.")
+                    if (mandatesViewModel != null) {
+                        mandatesViewModel.saveClientProfile(
+                            baseProfile.copy(
+                                fullName = cleanName,
+                                email = promptEmail.ifBlank { baseProfile.email },
+                                mobileNumber = normalizedMobile
+                            )
+                        ) {
+                            isSavingGoogleMobile = false
+                            googleMobilePromptDismissed = true
+                            scope.launch {
+                                snackbarHostState.showSnackbar("Welcome, $cleanName! Mobile number saved.")
+                            }
                         }
-                    }
-                    if (mandatesViewModel == null) {
+                    } else {
                         isSavingGoogleMobile = false
                         googleMobilePromptDismissed = true
                         scope.launch {

@@ -76,6 +76,15 @@ jobs:
             echo "Warning: SUPABASE_URL / SUPABASE_ANON_KEY secrets not set in GitHub yet; using .env.example placeholders."
           fi
 
+      - name: Restore Firebase google-services.json (optional secret)
+        env:
+          GOOGLE_SERVICES_JSON_BASE64: ${{ secrets.GOOGLE_SERVICES_JSON_BASE64 }}
+        run: |
+          if [ ! -f app/google-services.json ] && [ -n "$GOOGLE_SERVICES_JSON_BASE64" ]; then
+            printf '%s' "$GOOGLE_SERVICES_JSON_BASE64" | tr -d '\n\r\t ' | base64 --decode > app/google-services.json
+            echo "Restored app/google-services.json from GitHub secret."
+          fi
+
       - name: Build Android APK
         run: gradle :app:assembleDebug --no-daemon
 

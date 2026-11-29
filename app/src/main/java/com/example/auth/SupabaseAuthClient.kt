@@ -2,6 +2,8 @@ package com.example.auth
 
 import android.content.Context
 import android.content.SharedPreferences
+import android.net.Uri
+import android.util.Base64
 import com.example.BuildConfig
 import com.example.data.AdminUser
 import com.example.data.BusinessCategory
@@ -24,6 +26,10 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.JSONObject
+import java.net.URLDecoder
+import java.net.URLEncoder
+import java.security.MessageDigest
+import java.security.SecureRandom
 import java.util.concurrent.TimeUnit
 
 data class ClientRegistrationRequest(
@@ -528,6 +534,226 @@ class SupabaseAuthClient(
                 Result.failure(e)
             }
         }
+    }
+
+    /**
+     * Prepares a PKCE-protected Supabase Google OAuth authorize URL (`milahospitality://auth-callback`)
+     * so Android builds work with Google Sign-In on GitHub APKs and Play Store AABs without SHA-1 issues.
+     */
+    suspend fun startGoogleOAuthUrl(): Result<String> {
+        if (!isConfigured()) {
+            return Result.failure(
+                IllegalStateException("Google Sign-In requires Supabase configuration. Please sign in with Email OTP above.")
+            )
+        }
+        return withContext(Dispatchers.IO) {
+            try {
+                // Verify Google provider is enabled on Supabase before opening the browser
+                val settingsReq = Request.Builder()
+                    .url("${normalizedBaseUrl()}/auth/v1/settings")
+                    .addHeader("apikey", supabaseAnonKey.trim())
+                    .get()
+                    .build()
+                httpClient.newCall(settingsReq).execute().use { res ->
+                    if (res.isSuccessful) {
+                        val json = parseJsonOrNull(res.body?.string().orEmpty())
+                        val external = json?.optJSONObject("external")
+                        if (external != null && !external.optBoolean("google", false)) {
+                            return@withContext Result.failure(
+                                IllegalStateException(
+                                    "Google Sign-In is not turned on in Supabase yet. Enable Google under Supabase → Authentication → Providers, or sign in with Email OTP above."
+                                )
+                            )
+                        }
+                    }
+                }
+
+                val randomBytes = ByteArray(32)
+                SecureRandom().nextBytes(randomBytes)
+                val codeVerifier = Base64.encodeToString(
+                    randomBytes,
+                    Base64.URL_SAFE or Base64.NO_WRAP or Base64.NO_PADDING
+                )
+                val challengeBytes = MessageDigest.getInstance("SHA-256")
+                    .digest(codeVerifier.toByteArray(Charsets.US_ASCII))
+                val codeChallenge = Base64.encodeToString(
+                    challengeBytes,
+                    Base64.URL_SAFE or Base64.NO_WRAP or Base64.NO_PADDING
+                )
+
+                sessionPrefs?.edit()
+                    ?.putString(KEY_PKCE_VERIFIER, codeVerifier)
+                    ?.putLong(KEY_PKCE_CREATED_AT, System.currentTimeMillis())
+                    ?.commit()
+
+                val encodedRedirect = URLEncoder.encode(OAUTH_REDIRECT_URI, "UTF-8")
+                val authUrl = "${normalizedBaseUrl()}/auth/v1/authorize" +
+                    "?provider=google" +
+                    "&redirect_to=$encodedRedirect" +
+                    "&code_challenge=$codeChallenge" +
+                    "&code_challenge_method=S256"
+                Result.success(authUrl)
+            } catch (e: Exception) {
+                Result.failure(
+                    IllegalStateException(e.localizedMessage ?: "Could not start Google Sign-In. Please try Email OTP above.")
+                )
+            }
+        }
+    }
+
+    /**
+     * Completes a Supabase Google OAuth redirect (`milahospitality://auth-callback?code=...`
+     * or `#access_token=...`) by exchanging the PKCE code for a persistent MILA session.
+     */
+    suspend fun handleGoogleOAuthCallback(uri: Uri): Result<SupabaseSession> {
+        if (!isConfigured()) {
+            return Result.failure(IllegalStateException("Supabase is not configured in this build."))
+        }
+        val fragmentParams = parseQueryParams(uri.encodedFragment.orEmpty())
+        val errorDesc = uri.getQueryParameter("error_description")
+            ?: fragmentParams["error_description"]
+            ?: uri.getQueryParameter("error")
+            ?: fragmentParams["error"]
+        if (!errorDesc.isNullOrBlank()) {
+            return Result.failure(IllegalStateException(errorDesc.replace("+", " ")))
+        }
+
+        val authCode = uri.getQueryParameter("code")?.trim().orEmpty()
+        val implicitAccessToken = fragmentParams["access_token"].orEmpty().trim()
+        val implicitRefreshToken = fragmentParams["refresh_token"].orEmpty().trim()
+
+        return withContext(Dispatchers.IO) {
+            try {
+                if (authCode.isNotBlank()) {
+                    val codeVerifier = sessionPrefs?.getString(KEY_PKCE_VERIFIER, null).orEmpty().trim()
+                    if (codeVerifier.isBlank()) {
+                        return@withContext Result.failure(
+                            IllegalStateException("Google Sign-In session expired. Please tap Continue with Google again.")
+                        )
+                    }
+                    val payload = JSONObject().apply {
+                        put("auth_code", authCode)
+                        put("code_verifier", codeVerifier)
+                    }
+                    val req = Request.Builder()
+                        .url("${normalizedBaseUrl()}/auth/v1/token?grant_type=pkce")
+                        .addHeader("apikey", supabaseAnonKey.trim())
+                        .addHeader("Content-Type", "application/json")
+                        .post(payload.toString().toRequestBody(JSON_MEDIA_TYPE))
+                        .build()
+
+                    httpClient.newCall(req).execute().use { response ->
+                        val bodyText = response.body?.string().orEmpty()
+                        val json = parseJsonOrNull(bodyText)
+                        if (!response.isSuccessful || json == null) {
+                            val msg = extractErrorMessage(json, "Could not complete Google Sign-In (${response.code}).")
+                            return@withContext Result.failure(IllegalStateException(msg))
+                        }
+                        sessionPrefs?.edit()
+                            ?.remove(KEY_PKCE_VERIFIER)
+                            ?.remove(KEY_PKCE_CREATED_AT)
+                            ?.commit()
+                        finalizeGoogleOAuthSession(
+                            accessToken = json.optString("access_token").orEmpty(),
+                            refreshToken = json.optString("refresh_token").orEmpty(),
+                            userObj = json.optJSONObject("user")
+                        )
+                    }
+                } else if (implicitAccessToken.isNotBlank()) {
+                    val userReq = Request.Builder()
+                        .url("${normalizedBaseUrl()}/auth/v1/user")
+                        .addHeader("apikey", supabaseAnonKey.trim())
+                        .addHeader("Authorization", "Bearer $implicitAccessToken")
+                        .get()
+                        .build()
+                    httpClient.newCall(userReq).execute().use { res ->
+                        val bodyText = res.body?.string().orEmpty()
+                        val userObj = parseJsonOrNull(bodyText)
+                        if (!res.isSuccessful || userObj == null) {
+                            return@withContext Result.failure(
+                                IllegalStateException("Could not load Google account profile (${res.code}).")
+                            )
+                        }
+                        finalizeGoogleOAuthSession(
+                            accessToken = implicitAccessToken,
+                            refreshToken = implicitRefreshToken,
+                            userObj = userObj
+                        )
+                    }
+                } else {
+                    Result.failure(IllegalStateException("Google Sign-In did not return a login code. Please try again."))
+                }
+            } catch (e: Exception) {
+                Result.failure(
+                    IllegalStateException(e.localizedMessage ?: "Network error while completing Google Sign-In.")
+                )
+            }
+        }
+    }
+
+    private suspend fun finalizeGoogleOAuthSession(
+        accessToken: String,
+        refreshToken: String,
+        userObj: JSONObject?
+    ): Result<SupabaseSession> {
+        val userId = userObj?.optString("id").orEmpty()
+        val metaObj = userObj?.optJSONObject("user_metadata")
+        val resolvedEmail = userObj?.optString("email")?.trim()?.lowercase().orEmpty()
+        if (accessToken.isBlank() || userId.isBlank()) {
+            return Result.failure(IllegalStateException("Google Sign-In did not return a valid session."))
+        }
+        val remoteProfile = dbClient.fetchClientProfile(accessToken, userId).getOrNull()
+        val resolvedName = remoteProfile?.fullName?.trim()?.takeIf { it.length >= 2 }
+            ?: metaObj?.optString("full_name")?.trim()?.takeIf { it.length >= 2 }
+            ?: metaObj?.optString("name")?.trim()?.takeIf { it.length >= 2 }
+            ?: resolvedEmail.substringBefore("@").takeIf { it.length >= 2 }
+            ?: "MILA Member"
+        val resolvedMobile = remoteProfile?.mobileNumber?.trim()
+            ?.takeIf { it.length >= 7 && it != "Not Provided" }
+            ?: metaObj?.optString("mobile_number")?.trim()?.takeIf { it.length >= 7 }
+            ?: "Not Provided"
+
+        val metadata = SupabaseClientMetadata(
+            fullName = resolvedName,
+            email = resolvedEmail,
+            mobileNumber = resolvedMobile,
+            companyName = remoteProfile?.companyName?.ifBlank { "MILA Hospitality Member" }
+                ?: "MILA Hospitality Member",
+            designation = remoteProfile?.designation?.ifBlank { "Client" } ?: "Client",
+            city = remoteProfile?.city?.ifBlank { "India" } ?: "India",
+            businessCategory = remoteProfile?.resolvedBusinessCategory
+                ?: BusinessCategory.LUXURY_HOTEL_RESORT
+        )
+        val session = SupabaseSession(
+            accessToken = accessToken,
+            refreshToken = refreshToken,
+            userId = userId,
+            email = resolvedEmail,
+            metadata = metadata
+        )
+        syncClientTables(session, metadata, userProfileEmailOverride = resolvedEmail)
+        persistSession(session)
+        lastRefreshSuccessAtMs = System.currentTimeMillis()
+        _session.value = session
+        _pendingDraftProfile.value = metadata
+        refreshClientEnquiries()
+        return Result.success(session)
+    }
+
+    private fun parseQueryParams(raw: String): Map<String, String> {
+        if (raw.isBlank()) return emptyMap()
+        val result = mutableMapOf<String, String>()
+        raw.split("&").forEach { part ->
+            val idx = part.indexOf('=')
+            if (idx > 0) {
+                val key = runCatching { URLDecoder.decode(part.substring(0, idx), "UTF-8") }
+                    .getOrDefault(part.substring(0, idx))
+                val value = runCatching { URLDecoder.decode(part.substring(idx + 1), "UTF-8") }
+                    .getOrDefault(part.substring(idx + 1))
+                result[key] = value
+            }
+        }
+        return result
     }
 
     /**
@@ -1588,8 +1814,11 @@ class SupabaseAuthClient(
         private const val KEY_PENDING_OTP_NAME = "pending_otp_name"
         private const val KEY_PENDING_OTP_MOBILE = "pending_otp_mobile"
         private const val KEY_PENDING_OTP_SENT_AT = "pending_otp_sent_at"
+        private const val KEY_PKCE_VERIFIER = "google_oauth_pkce_verifier"
+        private const val KEY_PKCE_CREATED_AT = "google_oauth_pkce_created_at"
         private const val PENDING_OTP_TTL_MS = 30L * 60L * 1000L
         private const val REFRESH_MIN_INTERVAL_MS = 5L * 60L * 1000L
+        const val OAUTH_REDIRECT_URI = "milahospitality://auth-callback"
 
         @Volatile
         private var sharedInstance: SupabaseAuthClient? = null

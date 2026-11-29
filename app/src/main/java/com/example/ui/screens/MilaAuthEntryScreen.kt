@@ -1,5 +1,7 @@
 package com.example.ui.screens
 
+import android.content.Intent
+import android.net.Uri
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -57,6 +59,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
@@ -88,8 +91,12 @@ import kotlinx.coroutines.launch
 fun MilaAuthEntryScreen(
     supabaseAuthClient: SupabaseAuthClient,
     @Suppress("UNUSED_PARAMETER") supabaseTalentClient: SupabaseTalentClient,
-    onGoogleIdToken: (idToken: String, displayName: String?, email: String?) -> Unit = { _, _, _ -> }
+    onGoogleIdToken: (idToken: String, displayName: String?, email: String?) -> Unit = { _, _, _ -> },
+    externalAuthError: String? = null,
+    isOAuthCompleting: Boolean = false,
+    onClearExternalAuthError: () -> Unit = {}
 ) {
+    val context = LocalContext.current
     val savedDraft = remember(supabaseAuthClient) { supabaseAuthClient.loadPendingEmailOtpDraft() }
     var nameInput by rememberSaveable { mutableStateOf(savedDraft?.fullName.orEmpty()) }
     var mobileInput by rememberSaveable {
@@ -102,8 +109,10 @@ fun MilaAuthEntryScreen(
         mutableStateOf(savedDraft?.mobileNumber.orEmpty())
     }
     var isBusy by remember { mutableStateOf(false) }
+    var isStartingGoogleOAuth by remember { mutableStateOf(false) }
     var inlineError by remember { mutableStateOf<String?>(null) }
 
+    val displayedError = inlineError ?: externalAuthError
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
 
@@ -460,7 +469,7 @@ fun MilaAuthEntryScreen(
                                 }
                             }
 
-                            inlineError?.let { errMsg ->
+                            displayedError?.let { errMsg ->
                                 Card(
                                     colors = CardDefaults.cardColors(containerColor = Color(0xFF2B1715)),
                                     border = BorderStroke(1.dp, MilaTerracotta),
@@ -574,11 +583,41 @@ fun MilaAuthEntryScreen(
                             }
 
                             GoogleSignInButton(
-                                label = "Continue with Google",
+                                label = if (isOAuthCompleting) "Completing Google Sign-In..." else "Continue with Google",
                                 outlined = true,
-                                onAuthSuccess = {},
+                                externalLoading = isStartingGoogleOAuth || isOAuthCompleting,
+                                onAuthSuccess = {
+                                    inlineError = null
+                                    onClearExternalAuthError()
+                                },
                                 onAuthError = { msg -> inlineError = msg },
-                                onIdTokenReceived = onGoogleIdToken
+                                onIdTokenReceived = onGoogleIdToken,
+                                onFallbackOAuth = {
+                                    scope.launch {
+                                        inlineError = null
+                                        onClearExternalAuthError()
+                                        isStartingGoogleOAuth = true
+                                        val res = supabaseAuthClient.startGoogleOAuthUrl()
+                                        isStartingGoogleOAuth = false
+                                        res.fold(
+                                            onSuccess = { authUrl ->
+                                                runCatching {
+                                                    val intent = Intent(Intent.ACTION_VIEW, Uri.parse(authUrl)).apply {
+                                                        addCategory(Intent.CATEGORY_BROWSABLE)
+                                                    }
+                                                    context.startActivity(intent)
+                                                }.onFailure { launchErr ->
+                                                    inlineError = launchErr.localizedMessage
+                                                        ?: "Could not open browser for Google Sign-In."
+                                                }
+                                            },
+                                            onFailure = { err ->
+                                                inlineError = err.localizedMessage
+                                                    ?: "Google Sign-In is not enabled yet. Please sign in with Email OTP above."
+                                            }
+                                        )
+                                    }
+                                }
                             )
                         }
                     }
