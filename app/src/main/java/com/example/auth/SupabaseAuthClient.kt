@@ -15,6 +15,7 @@ import com.example.data.SupabaseAdminSession
 import com.example.data.SupabaseConfig
 import com.example.data.SupabaseDatabaseClient
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -194,8 +195,13 @@ class SupabaseAuthClient(
     private val sessionPrefs: SharedPreferences? =
         context?.applicationContext?.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
     private val refreshMutex = Mutex()
+    private val oauthExchangeMutex = Mutex()
     @Volatile
     private var lastRefreshSuccessAtMs: Long = 0L
+    @Volatile
+    private var lastPkceVerifier: String? = null
+    @Volatile
+    private var lastHandledAuthCode: String? = null
 
     private val _session = MutableStateFlow<SupabaseSession?>(null)
     val session: StateFlow<SupabaseSession?> = _session.asStateFlow()
@@ -581,6 +587,8 @@ class SupabaseAuthClient(
                     Base64.URL_SAFE or Base64.NO_WRAP or Base64.NO_PADDING
                 )
 
+                lastPkceVerifier = codeVerifier
+                lastHandledAuthCode = null
                 sessionPrefs?.edit()
                     ?.putString(KEY_PKCE_VERIFIER, codeVerifier)
                     ?.putLong(KEY_PKCE_CREATED_AT, System.currentTimeMillis())
@@ -591,7 +599,7 @@ class SupabaseAuthClient(
                     "?provider=google" +
                     "&redirect_to=$encodedRedirect" +
                     "&code_challenge=$codeChallenge" +
-                    "&code_challenge_method=S256"
+                    "&code_challenge_method=s256"
                 Result.success(authUrl)
             } catch (e: Exception) {
                 Result.failure(
@@ -622,71 +630,83 @@ class SupabaseAuthClient(
         val implicitAccessToken = fragmentParams["access_token"].orEmpty().trim()
         val implicitRefreshToken = fragmentParams["refresh_token"].orEmpty().trim()
 
-        return withContext(Dispatchers.IO) {
-            try {
-                if (authCode.isNotBlank()) {
-                    val codeVerifier = sessionPrefs?.getString(KEY_PKCE_VERIFIER, null).orEmpty().trim()
-                    if (codeVerifier.isBlank()) {
-                        return@withContext Result.failure(
-                            IllegalStateException("Google Sign-In session expired. Please tap Continue with Google again.")
-                        )
-                    }
-                    val payload = JSONObject().apply {
-                        put("auth_code", authCode)
-                        put("code_verifier", codeVerifier)
-                    }
-                    val req = Request.Builder()
-                        .url("${normalizedBaseUrl()}/auth/v1/token?grant_type=pkce")
-                        .addHeader("apikey", supabaseAnonKey.trim())
-                        .addHeader("Content-Type", "application/json")
-                        .post(payload.toString().toRequestBody(JSON_MEDIA_TYPE))
-                        .build()
-
-                    httpClient.newCall(req).execute().use { response ->
-                        val bodyText = response.body?.string().orEmpty()
-                        val json = parseJsonOrNull(bodyText)
-                        if (!response.isSuccessful || json == null) {
-                            val msg = extractErrorMessage(json, "Could not complete Google Sign-In (${response.code}).")
-                            return@withContext Result.failure(IllegalStateException(msg))
+        return oauthExchangeMutex.withLock {
+            withContext(NonCancellable + Dispatchers.IO) {
+                try {
+                    if (authCode.isNotBlank()) {
+                        val existingSession = _session.value
+                        if (authCode == lastHandledAuthCode && existingSession != null) {
+                            return@withContext Result.success(existingSession)
                         }
-                        sessionPrefs?.edit()
-                            ?.remove(KEY_PKCE_VERIFIER)
-                            ?.remove(KEY_PKCE_CREATED_AT)
-                            ?.commit()
-                        finalizeGoogleOAuthSession(
-                            accessToken = json.optString("access_token").orEmpty(),
-                            refreshToken = json.optString("refresh_token").orEmpty(),
-                            userObj = json.optJSONObject("user")
-                        )
-                    }
-                } else if (implicitAccessToken.isNotBlank()) {
-                    val userReq = Request.Builder()
-                        .url("${normalizedBaseUrl()}/auth/v1/user")
-                        .addHeader("apikey", supabaseAnonKey.trim())
-                        .addHeader("Authorization", "Bearer $implicitAccessToken")
-                        .get()
-                        .build()
-                    httpClient.newCall(userReq).execute().use { res ->
-                        val bodyText = res.body?.string().orEmpty()
-                        val userObj = parseJsonOrNull(bodyText)
-                        if (!res.isSuccessful || userObj == null) {
+                        val codeVerifier = lastPkceVerifier?.trim()?.takeIf { it.isNotBlank() }
+                            ?: sessionPrefs?.getString(KEY_PKCE_VERIFIER, null).orEmpty().trim()
+                        if (codeVerifier.isBlank()) {
                             return@withContext Result.failure(
-                                IllegalStateException("Could not load Google account profile (${res.code}).")
+                                IllegalStateException("Google Sign-In session expired. Please tap Continue with Google again.")
                             )
                         }
-                        finalizeGoogleOAuthSession(
-                            accessToken = implicitAccessToken,
-                            refreshToken = implicitRefreshToken,
-                            userObj = userObj
-                        )
+                        val payload = JSONObject().apply {
+                            put("auth_code", authCode)
+                            put("code_verifier", codeVerifier)
+                        }
+                        val req = Request.Builder()
+                            .url("${normalizedBaseUrl()}/auth/v1/token?grant_type=pkce")
+                            .addHeader("apikey", supabaseAnonKey.trim())
+                            .addHeader("Content-Type", "application/json")
+                            .post(payload.toString().toRequestBody(JSON_MEDIA_TYPE))
+                            .build()
+
+                        httpClient.newCall(req).execute().use { response ->
+                            val bodyText = response.body?.string().orEmpty()
+                            val json = parseJsonOrNull(bodyText)
+                            if (!response.isSuccessful || json == null) {
+                                val msg = extractErrorMessage(json, "Could not complete Google Sign-In (${response.code}).")
+                                return@withContext Result.failure(IllegalStateException(msg))
+                            }
+                            val finalResult = finalizeGoogleOAuthSession(
+                                accessToken = json.optString("access_token").orEmpty(),
+                                refreshToken = json.optString("refresh_token").orEmpty(),
+                                userObj = json.optJSONObject("user")
+                            )
+                            if (finalResult.isSuccess) {
+                                lastHandledAuthCode = authCode
+                                lastPkceVerifier = null
+                                sessionPrefs?.edit()
+                                    ?.remove(KEY_PKCE_VERIFIER)
+                                    ?.remove(KEY_PKCE_CREATED_AT)
+                                    ?.commit()
+                            }
+                            finalResult
+                        }
+                    } else if (implicitAccessToken.isNotBlank()) {
+                        val userReq = Request.Builder()
+                            .url("${normalizedBaseUrl()}/auth/v1/user")
+                            .addHeader("apikey", supabaseAnonKey.trim())
+                            .addHeader("Authorization", "Bearer $implicitAccessToken")
+                            .get()
+                            .build()
+                        httpClient.newCall(userReq).execute().use { res ->
+                            val bodyText = res.body?.string().orEmpty()
+                            val userObj = parseJsonOrNull(bodyText)
+                            if (!res.isSuccessful || userObj == null) {
+                                return@withContext Result.failure(
+                                    IllegalStateException("Could not load Google account profile (${res.code}).")
+                                )
+                            }
+                            finalizeGoogleOAuthSession(
+                                accessToken = implicitAccessToken,
+                                refreshToken = implicitRefreshToken,
+                                userObj = userObj
+                            )
+                        }
+                    } else {
+                        Result.failure(IllegalStateException("Google Sign-In did not return a login code. Please try again."))
                     }
-                } else {
-                    Result.failure(IllegalStateException("Google Sign-In did not return a login code. Please try again."))
+                } catch (e: Exception) {
+                    Result.failure(
+                        IllegalStateException(e.localizedMessage ?: "Network error while completing Google Sign-In.")
+                    )
                 }
-            } catch (e: Exception) {
-                Result.failure(
-                    IllegalStateException(e.localizedMessage ?: "Network error while completing Google Sign-In.")
-                )
             }
         }
     }
@@ -702,42 +722,64 @@ class SupabaseAuthClient(
         if (accessToken.isBlank() || userId.isBlank()) {
             return Result.failure(IllegalStateException("Google Sign-In did not return a valid session."))
         }
-        val remoteProfile = dbClient.fetchClientProfile(accessToken, userId).getOrNull()
-        val resolvedName = remoteProfile?.fullName?.trim()?.takeIf { it.length >= 2 }
-            ?: metaObj?.optString("full_name")?.trim()?.takeIf { it.length >= 2 }
+        val initialName = metaObj?.optString("full_name")?.trim()?.takeIf { it.length >= 2 }
             ?: metaObj?.optString("name")?.trim()?.takeIf { it.length >= 2 }
             ?: resolvedEmail.substringBefore("@").takeIf { it.length >= 2 }
             ?: "MILA Member"
-        val resolvedMobile = remoteProfile?.mobileNumber?.trim()
-            ?.takeIf { it.length >= 7 && it != "Not Provided" }
-            ?: metaObj?.optString("mobile_number")?.trim()?.takeIf { it.length >= 7 }
+        val initialMobile = metaObj?.optString("mobile_number")?.trim()?.takeIf { it.length >= 7 }
             ?: "Not Provided"
 
-        val metadata = SupabaseClientMetadata(
-            fullName = resolvedName,
+        val initialMetadata = SupabaseClientMetadata(
+            fullName = initialName,
             email = resolvedEmail,
-            mobileNumber = resolvedMobile,
-            companyName = remoteProfile?.companyName?.ifBlank { "MILA Hospitality Member" }
-                ?: "MILA Hospitality Member",
-            designation = remoteProfile?.designation?.ifBlank { "Client" } ?: "Client",
-            city = remoteProfile?.city?.ifBlank { "India" } ?: "India",
-            businessCategory = remoteProfile?.resolvedBusinessCategory
-                ?: BusinessCategory.LUXURY_HOTEL_RESORT
+            mobileNumber = initialMobile,
+            companyName = "MILA Hospitality Member",
+            designation = "Client",
+            city = "India",
+            businessCategory = BusinessCategory.LUXURY_HOTEL_RESORT
         )
-        val session = SupabaseSession(
+        val initialSession = SupabaseSession(
             accessToken = accessToken,
             refreshToken = refreshToken,
             userId = userId,
             email = resolvedEmail,
-            metadata = metadata
+            metadata = initialMetadata
         )
-        syncClientTables(session, metadata, userProfileEmailOverride = resolvedEmail)
-        persistSession(session)
+
+        // Commit session immediately so user is signed in even if secondary profile sync is slow.
+        persistSession(initialSession)
         lastRefreshSuccessAtMs = System.currentTimeMillis()
-        _session.value = session
-        _pendingDraftProfile.value = metadata
-        refreshClientEnquiries()
-        return Result.success(session)
+        _session.value = initialSession
+        _pendingDraftProfile.value = initialMetadata
+
+        val finalSession = runCatching {
+            val remoteProfile = dbClient.fetchClientProfile(accessToken, userId).getOrNull()
+            val resolvedName = remoteProfile?.fullName?.trim()?.takeIf { it.length >= 2 }
+                ?: initialName
+            val resolvedMobile = remoteProfile?.mobileNumber?.trim()
+                ?.takeIf { it.length >= 7 && it != "Not Provided" }
+                ?: initialMobile
+            val enrichedMetadata = SupabaseClientMetadata(
+                fullName = resolvedName,
+                email = resolvedEmail,
+                mobileNumber = resolvedMobile,
+                companyName = remoteProfile?.companyName?.ifBlank { "MILA Hospitality Member" }
+                    ?: "MILA Hospitality Member",
+                designation = remoteProfile?.designation?.ifBlank { "Client" } ?: "Client",
+                city = remoteProfile?.city?.ifBlank { "India" } ?: "India",
+                businessCategory = remoteProfile?.resolvedBusinessCategory
+                    ?: BusinessCategory.LUXURY_HOTEL_RESORT
+            )
+            val enrichedSession = initialSession.copy(metadata = enrichedMetadata)
+            syncClientTables(enrichedSession, enrichedMetadata, userProfileEmailOverride = resolvedEmail)
+            persistSession(enrichedSession)
+            _session.value = enrichedSession
+            _pendingDraftProfile.value = enrichedMetadata
+            refreshClientEnquiries()
+            enrichedSession
+        }.getOrDefault(initialSession)
+
+        return Result.success(finalSession)
     }
 
     private fun parseQueryParams(raw: String): Map<String, String> {

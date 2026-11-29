@@ -255,6 +255,7 @@ class MainActivity : ComponentActivity() {
             data.host.equals("auth-callback", ignoreCase = true)
         ) {
             _pendingOAuthUri.value = data
+            intent.data = null
         }
     }
 }
@@ -300,13 +301,17 @@ fun MilaAppRoot(
     LaunchedEffect(pendingOAuthUri) {
         val uri = pendingOAuthUri ?: return@LaunchedEffect
         onConsumeOAuthUri()
-        isOAuthCompleting = true
-        oauthCallbackError = null
-        val result = supabaseAuthClient.handleGoogleOAuthCallback(uri)
-        isOAuthCompleting = false
-        result.onFailure { err ->
-            oauthCallbackError = err.localizedMessage
-                ?: "Could not finish Google Sign-In. Please try again or use Email OTP."
+        // Run inside MilaAppRoot's scope (not this LaunchedEffect's child scope), because
+        // onConsumeOAuthUri() resets pendingOAuthUri to null and would cancel this effect mid-exchange.
+        scope.launch {
+            isOAuthCompleting = true
+            oauthCallbackError = null
+            val result = supabaseAuthClient.handleGoogleOAuthCallback(uri)
+            isOAuthCompleting = false
+            result.onFailure { err ->
+                oauthCallbackError = err.localizedMessage
+                    ?: "Could not finish Google Sign-In. Please try again or use Email OTP."
+            }
         }
     }
 
