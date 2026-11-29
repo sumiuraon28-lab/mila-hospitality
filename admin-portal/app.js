@@ -141,6 +141,9 @@
     pendingResetEmail: "",
     verifiedResetSession: null,
     activeModule: "overview",
+    sidebarQuery: "",
+    collapsedGroups: {},
+    overviewTab: "enquiries",
     searchQuery: "",
     statusFilter: "ALL",
     liveSyncEnabled: true,
@@ -208,29 +211,85 @@
   ];
 
   const MODULES = [
-    { id: "overview", label: "Dashboard Overview", group: "Executive", roles: ["SUPER_ADMIN", "CONSULTANT", "RECRUITMENT_ADMIN", "CONTENT_ADMIN", "REPORTING_ADMIN"] },
-    { id: "users", label: "Logged-In App Users", group: "Client Operations", roles: ["SUPER_ADMIN", "REPORTING_ADMIN"], writeRoles: ["SUPER_ADMIN"] },
-    { id: "clients", label: "Client Management", group: "Client Operations", roles: ["SUPER_ADMIN", "REPORTING_ADMIN"], writeRoles: ["SUPER_ADMIN"] },
-    { id: "enquiries", label: "Service Enquiries", group: "Client Operations", roles: ["SUPER_ADMIN", "CONSULTANT", "REPORTING_ADMIN"], writeRoles: ["SUPER_ADMIN", "CONSULTANT"] },
-    { id: "vacancies", label: "Job Vacancies", group: "Recruitment & Talent", roles: ["SUPER_ADMIN", "RECRUITMENT_ADMIN", "REPORTING_ADMIN"], writeRoles: ["SUPER_ADMIN", "RECRUITMENT_ADMIN"] },
-    { id: "candidates", label: "Candidate Management", group: "Recruitment & Talent", roles: ["SUPER_ADMIN", "RECRUITMENT_ADMIN", "REPORTING_ADMIN"], writeRoles: ["SUPER_ADMIN", "RECRUITMENT_ADMIN"] },
-    { id: "cvs", label: "CV Database & Downloads", group: "Recruitment & Talent", roles: ["SUPER_ADMIN", "RECRUITMENT_ADMIN", "REPORTING_ADMIN"], writeRoles: ["SUPER_ADMIN", "RECRUITMENT_ADMIN"] },
-    { id: "applications", label: "Applications & Hiring Status", group: "Recruitment & Talent", roles: ["SUPER_ADMIN", "RECRUITMENT_ADMIN", "REPORTING_ADMIN"], writeRoles: ["SUPER_ADMIN", "RECRUITMENT_ADMIN"] },
-    { id: "notifications", label: "Candidate Notifications", group: "Recruitment & Talent", roles: ["SUPER_ADMIN", "RECRUITMENT_ADMIN", "REPORTING_ADMIN"], writeRoles: ["SUPER_ADMIN", "RECRUITMENT_ADMIN"] },
-    { id: "home_hero", label: "Home Banner Headline", group: "Content & Branding", roles: ["SUPER_ADMIN", "CONTENT_ADMIN", "REPORTING_ADMIN"], writeRoles: ["SUPER_ADMIN", "CONTENT_ADMIN"] },
-    { id: "track_record", label: "Track Record & Stats", group: "Content & Branding", roles: ["SUPER_ADMIN", "CONTENT_ADMIN", "REPORTING_ADMIN"], writeRoles: ["SUPER_ADMIN", "CONTENT_ADMIN"] },
-    { id: "divisions", label: "Business Divisions", group: "Content & Branding", roles: ["SUPER_ADMIN", "CONTENT_ADMIN", "REPORTING_ADMIN"], writeRoles: ["SUPER_ADMIN", "CONTENT_ADMIN"] },
-    { id: "banners", label: "Top Banner & Popup Alerts", group: "Content & Branding", roles: ["SUPER_ADMIN", "CONTENT_ADMIN", "REPORTING_ADMIN"], writeRoles: ["SUPER_ADMIN", "CONTENT_ADMIN"] },
-    { id: "services", label: "Services", group: "Content & Branding", roles: ["SUPER_ADMIN", "CONTENT_ADMIN", "REPORTING_ADMIN"], writeRoles: ["SUPER_ADMIN", "CONTENT_ADMIN"] },
-    { id: "portfolio", label: "Portfolio Projects", group: "Content & Branding", roles: ["SUPER_ADMIN", "CONTENT_ADMIN", "REPORTING_ADMIN"], writeRoles: ["SUPER_ADMIN", "CONTENT_ADMIN"] },
-    { id: "testimonials", label: "Reviews & Testimonials", group: "Content & Branding", roles: ["SUPER_ADMIN", "CONTENT_ADMIN", "REPORTING_ADMIN"], writeRoles: ["SUPER_ADMIN", "CONTENT_ADMIN"] },
-    { id: "contact_info", label: "Contact Email & Phone", group: "Content & Branding", roles: ["SUPER_ADMIN", "CONTENT_ADMIN", "REPORTING_ADMIN"], writeRoles: ["SUPER_ADMIN", "CONTENT_ADMIN"] },
-    { id: "team", label: "Team Members", group: "Content & Branding", roles: ["SUPER_ADMIN", "CONTENT_ADMIN", "REPORTING_ADMIN"], writeRoles: ["SUPER_ADMIN", "CONTENT_ADMIN"] },
-    { id: "pages", label: "Website Content", group: "Content & Branding", roles: ["SUPER_ADMIN", "CONTENT_ADMIN", "REPORTING_ADMIN"], writeRoles: ["SUPER_ADMIN", "CONTENT_ADMIN"] },
-    { id: "admins", label: "Admin Users & Invites", group: "Governance", roles: ["SUPER_ADMIN", "REPORTING_ADMIN"], writeRoles: ["SUPER_ADMIN"] },
-    { id: "settings", label: "Platform Settings", group: "Governance", roles: ["SUPER_ADMIN", "REPORTING_ADMIN"], writeRoles: ["SUPER_ADMIN"] },
-    { id: "logs", label: "Activity Audit Logs", group: "Governance", roles: ["SUPER_ADMIN", "CONSULTANT", "RECRUITMENT_ADMIN", "CONTENT_ADMIN", "REPORTING_ADMIN"], writeRoles: [] }
+    { id: "overview", label: "Dashboard Overview", shortLabel: "Home", icon: "grid", desc: "Live KPIs, shortcuts & activity", group: "Executive", roles: ["SUPER_ADMIN", "CONSULTANT", "RECRUITMENT_ADMIN", "CONTENT_ADMIN", "REPORTING_ADMIN"] },
+
+    { id: "frontend_builder", label: "Page Builder & Sections", shortLabel: "Front-End", icon: "layers", desc: "Edit, hide, add & sort any Home block", group: "Front-End & Home", roles: ["SUPER_ADMIN", "CONTENT_ADMIN", "REPORTING_ADMIN"], writeRoles: ["SUPER_ADMIN", "CONTENT_ADMIN"] },
+    { id: "banners", label: "Top Banners & Popups", shortLabel: "Banners", icon: "megaphone", desc: "Opening alerts, posters & promo popups", group: "Front-End & Home", roles: ["SUPER_ADMIN", "CONTENT_ADMIN", "REPORTING_ADMIN"], writeRoles: ["SUPER_ADMIN", "CONTENT_ADMIN"] },
+    { id: "home_hero", label: "Hero Headline", shortLabel: "Hero", icon: "sparkle", desc: "Main Home banner title & tagline", group: "Front-End & Home", roles: ["SUPER_ADMIN", "CONTENT_ADMIN", "REPORTING_ADMIN"], writeRoles: ["SUPER_ADMIN", "CONTENT_ADMIN"] },
+    { id: "track_record", label: "Track Record & Stats", shortLabel: "Stats", icon: "chart", desc: "15+ Years headline & stat cards", group: "Front-End & Home", roles: ["SUPER_ADMIN", "CONTENT_ADMIN", "REPORTING_ADMIN"], writeRoles: ["SUPER_ADMIN", "CONTENT_ADMIN"] },
+    { id: "divisions", label: "Business Divisions", shortLabel: "Divisions", icon: "building", desc: "Consultancy, Talent, Academy & custom", group: "Front-End & Home", roles: ["SUPER_ADMIN", "CONTENT_ADMIN", "REPORTING_ADMIN"], writeRoles: ["SUPER_ADMIN", "CONTENT_ADMIN"] },
+    { id: "contact_info", label: "Contact Email & Phone", shortLabel: "Contact", icon: "phone", desc: "Official phone, WhatsApp & email", group: "Front-End & Home", roles: ["SUPER_ADMIN", "CONTENT_ADMIN", "REPORTING_ADMIN"], writeRoles: ["SUPER_ADMIN", "CONTENT_ADMIN"] },
+
+    { id: "services", label: "Services", shortLabel: "Services", icon: "briefcase", desc: "Advisory offerings & timelines", group: "Catalog & Brand", roles: ["SUPER_ADMIN", "CONTENT_ADMIN", "REPORTING_ADMIN"], writeRoles: ["SUPER_ADMIN", "CONTENT_ADMIN"] },
+    { id: "portfolio", label: "Portfolio Projects", shortLabel: "Portfolio", icon: "book", desc: "Case studies & pre-opening credentials", group: "Catalog & Brand", roles: ["SUPER_ADMIN", "CONTENT_ADMIN", "REPORTING_ADMIN"], writeRoles: ["SUPER_ADMIN", "CONTENT_ADMIN"] },
+    { id: "testimonials", label: "Voices of Trust (Reviews)", shortLabel: "Reviews", icon: "star", desc: "Approve, reply or delete client reviews", group: "Catalog & Brand", roles: ["SUPER_ADMIN", "CONTENT_ADMIN", "REPORTING_ADMIN"], writeRoles: ["SUPER_ADMIN", "CONTENT_ADMIN"] },
+    { id: "team", label: "Team Members", shortLabel: "Team", icon: "users", desc: "Leadership & advisor profiles", group: "Catalog & Brand", roles: ["SUPER_ADMIN", "CONTENT_ADMIN", "REPORTING_ADMIN"], writeRoles: ["SUPER_ADMIN", "CONTENT_ADMIN"] },
+    { id: "pages", label: "Extra Content Pages", shortLabel: "Pages", icon: "file", desc: "Additional custom copy records", group: "Catalog & Brand", roles: ["SUPER_ADMIN", "CONTENT_ADMIN", "REPORTING_ADMIN"], writeRoles: ["SUPER_ADMIN", "CONTENT_ADMIN"] },
+
+    { id: "enquiries", label: "Service Enquiries", shortLabel: "Leads", icon: "inbox", desc: "Incoming hotel & restaurant briefs", group: "Clients & Leads", roles: ["SUPER_ADMIN", "CONSULTANT", "REPORTING_ADMIN"], writeRoles: ["SUPER_ADMIN", "CONSULTANT"] },
+    { id: "users", label: "Logged-In App Users", shortLabel: "Users", icon: "userCheck", desc: "Active mobile & web app members", group: "Clients & Leads", roles: ["SUPER_ADMIN", "REPORTING_ADMIN"], writeRoles: ["SUPER_ADMIN"] },
+    { id: "clients", label: "Client Directory", shortLabel: "Clients", icon: "building", desc: "Registered hospitality owners", group: "Clients & Leads", roles: ["SUPER_ADMIN", "REPORTING_ADMIN"], writeRoles: ["SUPER_ADMIN"] },
+
+    { id: "vacancies", label: "Job Vacancies", shortLabel: "Jobs", icon: "badge", desc: "Publish & manage hospitality openings", group: "Recruitment & Talent", roles: ["SUPER_ADMIN", "RECRUITMENT_ADMIN", "REPORTING_ADMIN"], writeRoles: ["SUPER_ADMIN", "RECRUITMENT_ADMIN"] },
+    { id: "applications", label: "Applications & Hiring", shortLabel: "Hiring", icon: "clipboard", desc: "Shortlist & move hiring stages", group: "Recruitment & Talent", roles: ["SUPER_ADMIN", "RECRUITMENT_ADMIN", "REPORTING_ADMIN"], writeRoles: ["SUPER_ADMIN", "RECRUITMENT_ADMIN"] },
+    { id: "candidates", label: "Candidate Profiles", shortLabel: "Talent", icon: "users", desc: "Registered hospitality professionals", group: "Recruitment & Talent", roles: ["SUPER_ADMIN", "RECRUITMENT_ADMIN", "REPORTING_ADMIN"], writeRoles: ["SUPER_ADMIN", "RECRUITMENT_ADMIN"] },
+    { id: "cvs", label: "CV Downloads", shortLabel: "CVs", icon: "download", desc: "View & download candidate resumes", group: "Recruitment & Talent", roles: ["SUPER_ADMIN", "RECRUITMENT_ADMIN", "REPORTING_ADMIN"], writeRoles: ["SUPER_ADMIN", "RECRUITMENT_ADMIN"] },
+    { id: "notifications", label: "Candidate Alerts", shortLabel: "Alerts", icon: "bell", desc: "Messages & status updates sent", group: "Recruitment & Talent", roles: ["SUPER_ADMIN", "RECRUITMENT_ADMIN", "REPORTING_ADMIN"], writeRoles: ["SUPER_ADMIN", "RECRUITMENT_ADMIN"] },
+
+    { id: "admins", label: "Admin Users & Invites", shortLabel: "Admins", icon: "shield", desc: "Manage admin roles & access", group: "Admin & Security", roles: ["SUPER_ADMIN", "REPORTING_ADMIN"], writeRoles: ["SUPER_ADMIN"] },
+    { id: "settings", label: "Platform Settings", shortLabel: "Settings", icon: "sliders", desc: "Global portal configuration", group: "Admin & Security", roles: ["SUPER_ADMIN", "REPORTING_ADMIN"], writeRoles: ["SUPER_ADMIN"] },
+    { id: "logs", label: "Activity Audit Logs", shortLabel: "Audit", icon: "clock", desc: "Complete admin action history", group: "Admin & Security", roles: ["SUPER_ADMIN", "CONSULTANT", "RECRUITMENT_ADMIN", "CONTENT_ADMIN", "REPORTING_ADMIN"], writeRoles: [] }
   ];
+
+  // Crisp static SVG icon builder (safe createElementNS, zero innerHTML)
+  const SVG_NS = "http://www.w3.org/2000/svg";
+  const ICON_PATHS = {
+    grid: ["M3 3h7v7H3z", "M14 3h7v7h-7z", "M14 14h7v7h-7z", "M3 14h7v7H3z"],
+    layers: ["M12 2L2 7l10 5 10-5-10-5z", "M2 17l10 5 10-5", "M2 12l10 5 10-5"],
+    megaphone: ["M3 11v2a2 2 0 0 0 2 2h2l5 4V5L7 9H5a2 2 0 0 0-2 2z", "M16 8a5 5 0 0 1 0 8"],
+    sparkle: ["M12 3l2.2 6.2L20 12l-5.8 2.8L12 21l-2.2-6.2L4 12l5.8-2.8L12 3z"],
+    chart: ["M18 20V10", "M12 20V4", "M6 20v-6"],
+    building: ["M4 21V5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v16", "M9 21v-4h6v4", "M8 8h2", "M14 8h2", "M8 12h2", "M14 12h2"],
+    phone: ["M22 16.92v3a2 2 0 0 1-2.18 2A19.8 19.8 0 0 1 3.08 5.18 2 2 0 0 1 5.06 3h3a2 2 0 0 1 2 1.72c.12.9.34 1.78.65 2.62a2 2 0 0 1-.45 2.11L9 10.7a16 16 0 0 0 4.3 4.3l1.25-1.26a2 2 0 0 1 2.11-.45c.84.31 1.72.53 2.62.65A2 2 0 0 1 22 16.92z"],
+    briefcase: ["M2 7h20v13a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V7z", "M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"],
+    book: ["M4 19.5A2.5 2.5 0 0 1 6.5 17H20", "M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"],
+    star: ["M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"],
+    users: ["M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2", "M9 7a4 4 0 1 0 0-8 4 4 0 0 0 0 8z", "M23 21v-2a4 4 0 0 0-3-3.87", "M16 3.13a4 4 0 0 1 0 7.75"],
+    userCheck: ["M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2", "M8.5 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z", "M17 11l2 2 4-4"],
+    file: ["M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z", "M14 2v6h6"],
+    inbox: ["M22 12h-6l-2 3h-4l-2-3H2", "M5.45 5.11L2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"],
+    badge: ["M12 2l2.4 4.9 5.4.8-3.9 3.8.9 5.4L12 14.4 7.2 16.9l.9-5.4-3.9-3.8 5.4-.8L12 2z"],
+    clipboard: ["M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2", "M9 2h6v4H9z"],
+    download: ["M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4", "M7 10l5 5 5-5", "M12 15V3"],
+    bell: ["M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9", "M13.73 21a2 2 0 0 1-3.46 0"],
+    shield: ["M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"],
+    sliders: ["M4 21v-7", "M4 10V3", "M12 21v-9", "M12 8V3", "M20 21v-5", "M20 12V3", "M1 14h6", "M9 8h6", "M17 16h6"],
+    clock: ["M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20z", "M12 6v6l4 2"],
+    menu: ["M3 6h18", "M3 12h18", "M3 18h18"],
+    chevronDown: ["M6 9l6 6 6-6"],
+    chevronRight: ["M9 18l6-6-6-6"]
+  };
+
+  function svgIcon(name, size) {
+    const px = size || 16;
+    const svg = document.createElementNS(SVG_NS, "svg");
+    svg.setAttribute("viewBox", "0 0 24 24");
+    svg.setAttribute("width", String(px));
+    svg.setAttribute("height", String(px));
+    svg.setAttribute("fill", "none");
+    svg.setAttribute("stroke", "currentColor");
+    svg.setAttribute("stroke-width", "1.9");
+    svg.setAttribute("stroke-linecap", "round");
+    svg.setAttribute("stroke-linejoin", "round");
+    svg.setAttribute("aria-hidden", "true");
+    const paths = ICON_PATHS[name] || ICON_PATHS.grid;
+    paths.forEach((d) => {
+      const p = document.createElementNS(SVG_NS, "path");
+      p.setAttribute("d", d);
+      svg.appendChild(p);
+    });
+    return svg;
+  }
 
   // Safe DOM creation helpers (no innerHTML with dynamic content)
   function el(tag, props, children) {
@@ -379,6 +438,13 @@
     document.getElementById("sidebarRoleLabel").textContent = ROLE_LABELS[state.admin.role] || state.admin.role;
     document.getElementById("sidebarAdminName").textContent = state.admin.displayName;
     document.getElementById("sidebarAdminEmail").textContent = state.admin.email;
+    const avatarEl = document.getElementById("sidebarAvatarInitials");
+    if (avatarEl) {
+      const words = String(state.admin.displayName || "MA").trim().split(/\s+/).filter(Boolean);
+      avatarEl.textContent = words.length >= 2
+        ? (words[0][0] + words[1][0]).toUpperCase()
+        : String(state.admin.displayName || "MA").slice(0, 2).toUpperCase();
+    }
   }
 
   function forceSessionExpiredSignOut(reason) {
@@ -1255,7 +1321,7 @@
     } finally {
       if (!isBackgroundPoll) {
         refreshBtn.disabled = false;
-        refreshBtn.textContent = "Refresh Live Data";
+        refreshBtn.textContent = "Refresh";
       }
     }
   }
@@ -1450,9 +1516,10 @@
       .sort((a, b) => String(b.lastActiveAt || b.createdAt || "").localeCompare(String(a.lastActiveAt || a.createdAt || "")));
   }
 
-  // Sidebar Rendering
+  // Sidebar & Mobile Bottom Bar Rendering
   function moduleCount(id) {
     const d = state.data;
+    const pages = d.pages || [];
     switch (id) {
       case "users": return buildAppUsersDirectory().length;
       case "clients": return d.clients.length;
@@ -1462,30 +1529,140 @@
       case "cvs": return d.candidates.filter((c) => c.cv_file_name && c.cv_storage_path).length;
       case "applications": return d.applications.length;
       case "notifications": return d.notifications.length;
+      case "frontend_builder": return pages.filter(isCustomHomeSectionRow).length + 7;
+      case "divisions": {
+        const managed = pages.some(isDivisionConfigRow) || pages.some(isDivisionRow);
+        return managed ? pages.filter(isDivisionRow).length : 3;
+      }
+      case "track_record": {
+        const managed = pages.some(isTrackRecordConfigRow) || pages.some(isTrackMetricRow);
+        return managed ? pages.filter(isTrackMetricRow).length : 4;
+      }
       case "banners": return getPromoBanners().length;
       case "services": return d.services.length;
       case "portfolio": return d.portfolio.length;
       case "testimonials": return d.testimonials.length;
       case "team": return d.team.length;
-      case "pages": return (d.pages || []).filter((p) => !isPromoBannerRow(p) && !isContactDetailsRow(p)).length;
-      case "contact_info": return 1;
+      case "pages": return pages.filter((p) => !isPromoBannerRow(p) && !isContactDetailsRow(p) && !isHomeHeroRow(p) && !isDivisionRow(p) && !isDivisionConfigRow(p) && !isTrackMetricRow(p) && !isTrackRecordConfigRow(p) && !isHomeBlockRow(p) && !isCustomHomeSectionRow(p)).length;
       case "admins": return d.admins.length;
       case "logs": return d.logs.length;
       default: return null;
     }
   }
 
+  function closeMobileDrawer() {
+    const sidebar = document.getElementById("sidebar");
+    if (sidebar) sidebar.classList.remove("open");
+    const backdrop = document.getElementById("sidebarBackdrop");
+    if (backdrop) backdrop.classList.add("hidden");
+  }
+
+  function openMobileDrawer() {
+    const sidebar = document.getElementById("sidebar");
+    if (sidebar) sidebar.classList.add("open");
+    const backdrop = document.getElementById("sidebarBackdrop");
+    if (backdrop) backdrop.classList.remove("hidden");
+  }
+
+  function renderMobileBottomNav() {
+    const bar = document.getElementById("mobileBottomNav");
+    if (!bar) return;
+    clearNode(bar);
+    const allowedIds = new Set(allowedModules().map((m) => m.id));
+    const tabs = [
+      { id: "overview", label: "Home", icon: "grid", badge: null },
+      allowedIds.has("frontend_builder")
+        ? { id: "frontend_builder", label: "Front-End", icon: "layers", badge: null }
+        : (allowedIds.has("services") ? { id: "services", label: "Services", icon: "briefcase", badge: null } : null),
+      allowedIds.has("enquiries")
+        ? { id: "enquiries", label: "Leads", icon: "inbox", badge: state.data.enquiries.length || null }
+        : (allowedIds.has("users") ? { id: "users", label: "Users", icon: "userCheck", badge: buildAppUsersDirectory().length || null } : null),
+      allowedIds.has("vacancies")
+        ? { id: "vacancies", label: "Jobs", icon: "badge", badge: state.data.vacancies.length || null }
+        : (allowedIds.has("testimonials") ? { id: "testimonials", label: "Reviews", icon: "star", badge: state.data.testimonials.length || null } : null),
+      { id: "__menu__", label: "All Menu", icon: "menu", badge: null }
+    ].filter(Boolean);
+
+    bar.style.gridTemplateColumns = "repeat(" + tabs.length + ", minmax(0, 1fr))";
+    tabs.forEach((tab) => {
+      const isActive = tab.id !== "__menu__" && state.activeModule === tab.id;
+      const btn = el(
+        "button",
+        {
+          type: "button",
+          className: "bottom-nav-btn" + (isActive ? " active" : ""),
+          onClick: () => {
+            if (tab.id === "__menu__") {
+              openMobileDrawer();
+            } else {
+              setModule(tab.id);
+            }
+          }
+        },
+        [
+          svgIcon(tab.icon, 19),
+          el("span", { text: tab.label }),
+          tab.badge ? el("span", { className: "bottom-nav-badge", text: tab.badge > 99 ? "99+" : String(tab.badge) }) : null
+        ]
+      );
+      bar.appendChild(btn);
+    });
+  }
+
   function renderSidebar() {
     const nav = document.getElementById("sidebarNav");
     clearNode(nav);
-    const mods = allowedModules();
+    const query = (state.sidebarQuery || "").trim().toLowerCase();
+    const mods = allowedModules().filter((m) => {
+      if (!query) return true;
+      return (
+        m.label.toLowerCase().includes(query) ||
+        m.group.toLowerCase().includes(query) ||
+        (m.desc && m.desc.toLowerCase().includes(query))
+      );
+    });
+
+    if (!mods.length) {
+      nav.appendChild(
+        el("div", {
+          className: "record-small",
+          style: "padding:16px 12px;text-align:center;",
+          text: "No section matches \"" + state.sidebarQuery + "\"."
+        })
+      );
+      renderMobileBottomNav();
+      return;
+    }
+
     const groups = {};
     mods.forEach((m) => {
       groups[m.group] = groups[m.group] || [];
       groups[m.group].push(m);
     });
+
     Object.entries(groups).forEach(([group, items]) => {
-      nav.appendChild(el("div", { className: "nav-group-label", text: group }));
+      const hasActive = items.some((m) => m.id === state.activeModule);
+      const isCollapsed = !query && !hasActive && Boolean(state.collapsedGroups[group]);
+      const groupWrap = el("div", { className: "nav-group" + (isCollapsed ? " collapsed" : "") });
+
+      const toggleBtn = el(
+        "button",
+        {
+          type: "button",
+          className: "nav-group-toggle",
+          onClick: () => {
+            state.collapsedGroups[group] = !isCollapsed;
+            renderSidebar();
+          }
+        },
+        [
+          el("span", { text: group }),
+          el("span", { className: "nav-group-chevron" }, [svgIcon("chevronDown", 13)])
+        ]
+      );
+      groupWrap.appendChild(toggleBtn);
+
+      const itemsWrap = el("div", { className: "nav-group-items" });
       items.forEach((mod) => {
         const count = moduleCount(mod.id);
         const btn = el(
@@ -1493,26 +1670,41 @@
           {
             type: "button",
             className: "nav-item" + (state.activeModule === mod.id ? " active" : ""),
-            onClick: () => {
-              state.activeModule = mod.id;
-              state.searchQuery = "";
-              state.statusFilter = "ALL";
-              writeSavedSession({ activeModule: mod.id });
-              document.getElementById("sidebar").classList.remove("open");
-              const backdrop = document.getElementById("sidebarBackdrop");
-              if (backdrop) backdrop.classList.add("hidden");
-              renderSidebar();
-              renderActiveModule();
-            }
+            onClick: () => setModule(mod.id)
           },
           [
-            el("span", { text: mod.label }),
+            el("span", { className: "nav-item-left" }, [
+              el("span", { className: "nav-icon" }, [svgIcon(mod.icon || "grid", 15)]),
+              el("span", { className: "nav-item-label", text: mod.label })
+            ]),
             count !== null ? el("span", { className: "nav-count", text: count }) : null
           ]
         );
-        nav.appendChild(btn);
+        itemsWrap.appendChild(btn);
       });
+
+      groupWrap.appendChild(itemsWrap);
+      nav.appendChild(groupWrap);
     });
+
+    renderMobileBottomNav();
+  }
+
+  function setModule(modId) {
+    const allowed = allowedModules();
+    if (!allowed.some((m) => m.id === modId)) return;
+    state.activeModule = modId;
+    state.searchQuery = "";
+    state.statusFilter = "ALL";
+    writeSavedSession({ activeModule: modId });
+    closeMobileDrawer();
+    renderSidebar();
+    renderActiveModule();
+    try {
+      window.scrollTo({ top: 0, behavior: "instant" });
+    } catch {
+      window.scrollTo(0, 0);
+    }
   }
 
   function renderModuleHeader(title, subtitle, primaryActionBtn) {
@@ -1560,254 +1752,249 @@
     const cvCount = d.candidates.filter((c) => c.cv_file_name && c.cv_storage_path).length;
     const canManageJobs = canWrite("vacancies");
     const canManageBanners = canWrite("banners");
+    const canManageContent = canWrite("frontend_builder");
     const promoBanners = getPromoBanners();
-    const headerActions = (canManageJobs || canManageBanners)
-      ? el("div", { style: "display:flex;gap:8px;flex-wrap:wrap;" }, [
-          canManageBanners
-            ? el("button", {
-                className: "btn btn-gold",
-                type: "button",
-                text: "+ Create / Upload Banner",
-                onClick: () => openBannerModal(null)
-              })
-            : null,
-          canManageJobs
-            ? el("button", {
-                className: "btn btn-outline",
-                type: "button",
-                text: "+ Post New Job",
-                onClick: () => openVacancyModal(null)
-              })
-            : null
-        ])
-      : null;
+    const appUsers = buildAppUsersDirectory();
+    const allowedIds = new Set(allowedModules().map((m) => m.id));
+    const pendingReviews = (d.testimonials || []).filter((t) => !t.published).length;
+
+    // 1. Luxury Executive Welcome & Quick Actions Hero Strip
+    const firstName = String((state.admin && state.admin.displayName) || "Admin").trim().split(/\s+/)[0];
+    const quickButtons = [];
+    if (canManageContent && allowedIds.has("frontend_builder")) {
+      quickButtons.push(
+        el("button", {
+          className: "btn btn-gold",
+          type: "button",
+          text: "Edit Front-End",
+          onClick: () => setModule("frontend_builder")
+        })
+      );
+    }
+    if (canManageBanners) {
+      quickButtons.push(
+        el("button", {
+          className: "btn btn-outline",
+          type: "button",
+          text: "+ New Banner",
+          onClick: () => openBannerModal(null)
+        })
+      );
+    }
+    if (canManageJobs) {
+      quickButtons.push(
+        el("button", {
+          className: "btn btn-outline",
+          type: "button",
+          text: "+ Post Job",
+          onClick: () => openVacancyModal(null)
+        })
+      );
+    }
+    if (canManageContent && allowedIds.has("divisions")) {
+      quickButtons.push(
+        el("button", {
+          className: "btn btn-ghost",
+          type: "button",
+          text: "Divisions",
+          onClick: () => setModule("divisions")
+        })
+      );
+    }
 
     container.appendChild(
-      renderModuleHeader(
-        "Executive Command Overview",
-        "Live snapshot across MILA Hospitality users, top promotional banners & popups, enquiries, admin-only job postings, talent dossiers, and CVs.",
-        headerActions
-      )
+      el("div", { className: "welcome-banner" }, [
+        el("div", { className: "welcome-copy" }, [
+          el("div", { className: "eyebrow", text: "MILA Hospitality Control Center" }),
+          el("h2", { className: "serif", text: "Welcome back, " + firstName }),
+          el("p", {
+            text: "Everything in your Android app and iPhone Web App is organized below. Tap any card to edit your Home screen, divisions, services, reviews, leads, or jobs."
+          })
+        ]),
+        quickButtons.length ? el("div", { className: "welcome-actions" }, quickButtons) : null
+      ])
     );
 
-    const appUsers = buildAppUsersDirectory();
+    // 2. Interactive KPI Cards
     const kpis = [
-      { label: "Logged-In App Users", value: appUsers.length, mod: "users" },
-      { label: "Top Banners & Popups", value: promoBanners.filter((b) => b.published).length + " / " + promoBanners.length, mod: "banners" },
-      { label: "Service Enquiries", value: d.enquiries.length, mod: "enquiries" },
-      { label: "Open Job Vacancies", value: d.vacancies.filter((v) => v.published).length + " / " + d.vacancies.length, mod: "vacancies" },
-      { label: "Candidate Profiles", value: d.candidates.length, mod: "candidates" },
-      { label: "Downloadable CVs", value: cvCount, mod: "cvs" },
-      { label: "Job Applications", value: d.applications.length, mod: "applications" },
-      { label: "Published Services", value: d.services.filter((s) => s.published).length, mod: "services" }
+      { label: "Service Enquiries", value: d.enquiries.length, mod: "enquiries", icon: "inbox" },
+      { label: "Logged-In Users", value: appUsers.length, mod: "users", icon: "userCheck" },
+      { label: "Open Job Vacancies", value: d.vacancies.filter((v) => v.published).length + " / " + d.vacancies.length, mod: "vacancies", icon: "badge" },
+      { label: "Downloadable CVs", value: cvCount, mod: "cvs", icon: "download" },
+      { label: "Top Banners Live", value: promoBanners.filter((b) => b.published).length + " / " + promoBanners.length, mod: "banners", icon: "megaphone" },
+      { label: "Job Applications", value: d.applications.length, mod: "applications", icon: "clipboard" },
+      { label: "Published Services", value: d.services.filter((s) => s.published).length, mod: "services", icon: "briefcase" },
+      { label: pendingReviews > 0 ? "Reviews Pending" : "Client Reviews", value: pendingReviews > 0 ? pendingReviews + " New" : d.testimonials.length, mod: "testimonials", icon: "star" }
     ];
 
     const grid = el("div", { className: "kpi-grid" });
-    const allowedIds = new Set(allowedModules().map((m) => m.id));
     kpis.forEach((k) => {
       const clickable = allowedIds.has(k.mod);
       grid.appendChild(
         el(
           "div",
           {
-            className: "kpi-card",
-            style: clickable ? "cursor:pointer;" : "",
-            onClick: clickable
-              ? () => {
-                  state.activeModule = k.mod;
-                  state.searchQuery = "";
-                  state.statusFilter = "ALL";
-                  renderSidebar();
-                  renderActiveModule();
-                }
-              : null
+            className: "kpi-card" + (clickable ? " clickable" : ""),
+            onClick: clickable ? () => setModule(k.mod) : null
           },
           [
-            el("div", { className: "eyebrow", text: k.label }),
-            el("div", { className: "kpi-value", text: k.value })
+            el("div", { className: "kpi-top" }, [
+              el("span", { className: "kpi-icon-badge" }, [svgIcon(k.icon, 16)]),
+              clickable ? el("span", { className: "kpi-arrow", text: "→" }) : null
+            ]),
+            el("div", { className: "kpi-value serif", text: k.value }),
+            el("div", { className: "kpi-label", text: k.label })
           ]
         )
       );
     });
     container.appendChild(grid);
 
-    if (["SUPER_ADMIN", "REPORTING_ADMIN"].includes(state.admin.role)) {
+    // 3. Organized 3-Column App Management Control Hub
+    const hubSections = [
+      {
+        eyebrow: "Home Screen",
+        title: "Front-End & Home Design",
+        ids: ["frontend_builder", "home_hero", "track_record", "divisions", "banners", "contact_info"]
+      },
+      {
+        eyebrow: "Brand & Offerings",
+        title: "App Catalog & Reviews",
+        ids: ["services", "portfolio", "testimonials", "team", "pages"]
+      },
+      {
+        eyebrow: "Daily Operations",
+        title: "Clients, Leads & Talent",
+        ids: ["enquiries", "users", "vacancies", "applications", "candidates", "cvs"]
+      }
+    ];
+
+    const visibleHubs = hubSections
+      .map((sec) => ({
+        ...sec,
+        mods: sec.ids
+          .filter((id) => allowedIds.has(id))
+          .map((id) => MODULES.find((m) => m.id === id))
+          .filter(Boolean)
+      }))
+      .filter((sec) => sec.mods.length > 0);
+
+    if (visibleHubs.length > 0) {
       container.appendChild(
-        el("div", { className: "module-header", style: "margin-top:16px;margin-bottom:10px;" }, [
-          el("div", null, [
-            el("h3", { className: "serif", text: "Logged-In App Users (Name & Mobile)" }),
-            el("p", {
-              className: "record-small",
-              text: "Everyone currently logged in and using the MILA app, sorted by latest activity."
-            })
-          ]),
-          el("button", {
-            className: "btn btn-outline btn-sm",
+        el("div", { className: "section-kicker-row" }, [
+          el("h3", { className: "serif", text: "Quick Control Hub" }),
+          el("span", { className: "record-small", text: "1-tap access to every part of your app" })
+        ])
+      );
+
+      const hubGrid = el("div", { className: "control-hub-grid" });
+      visibleHubs.forEach((sec) => {
+        const itemsWrap = el("div", { className: "hub-items" });
+        sec.mods.forEach((mod) => {
+          const cnt = moduleCount(mod.id);
+          itemsWrap.appendChild(
+            el(
+              "button",
+              {
+                type: "button",
+                className: "hub-link",
+                onClick: () => setModule(mod.id)
+              },
+              [
+                el("span", { className: "hub-link-left" }, [
+                  el("span", { className: "hub-link-icon" }, [svgIcon(mod.icon || "grid", 16)]),
+                  el("span", { className: "hub-link-text" }, [
+                    el("span", { className: "hub-link-title", text: mod.label }),
+                    mod.desc ? el("span", { className: "hub-link-sub", text: mod.desc }) : null
+                  ])
+                ]),
+                el("span", { className: "hub-link-right" }, [
+                  cnt !== null ? el("span", { className: "nav-count", text: cnt }) : null,
+                  el("span", { style: "color:#8f887c;display:inline-flex;" }, [svgIcon("chevronRight", 14)])
+                ])
+              ]
+            )
+          );
+        });
+
+        hubGrid.appendChild(
+          el("div", { className: "hub-card" }, [
+            el("div", { className: "hub-card-head" }, [
+              el("div", null, [
+                el("div", { className: "eyebrow", text: sec.eyebrow }),
+                el("div", { className: "hub-card-title", text: sec.title })
+              ])
+            ]),
+            itemsWrap
+          ])
+        );
+      });
+      container.appendChild(hubGrid);
+    }
+
+    // 4. Clean Segmented Live Activity Panel (replaces endless stacked lists)
+    const feedTabs = [];
+    if (["SUPER_ADMIN", "CONSULTANT", "REPORTING_ADMIN"].includes(state.admin.role)) {
+      feedTabs.push({ id: "enquiries", label: "Latest Enquiries", count: d.enquiries.length });
+    }
+    if (["SUPER_ADMIN", "REPORTING_ADMIN"].includes(state.admin.role)) {
+      feedTabs.push({ id: "users", label: "Logged-In Users", count: appUsers.length });
+    }
+    if (["SUPER_ADMIN", "CONTENT_ADMIN", "REPORTING_ADMIN"].includes(state.admin.role)) {
+      feedTabs.push({ id: "banners", label: "Top Banners", count: promoBanners.length });
+    }
+    if (["SUPER_ADMIN", "RECRUITMENT_ADMIN", "REPORTING_ADMIN"].includes(state.admin.role)) {
+      feedTabs.push({ id: "jobs", label: "Job Vacancies", count: d.vacancies.length });
+    }
+    feedTabs.push({ id: "activity", label: "Audit Log", count: d.logs.length });
+
+    if (!feedTabs.some((t) => t.id === state.overviewTab)) {
+      state.overviewTab = feedTabs[0].id;
+    }
+
+    container.appendChild(
+      el("div", { className: "section-kicker-row" }, [
+        el("h3", { className: "serif", text: "Live Activity Feed" }),
+        el("span", { className: "record-small", text: "Auto-syncs every 10 seconds when Live is ON" })
+      ])
+    );
+
+    const feedPanel = el("div", { className: "feed-panel" });
+    const tabsRow = el("div", { className: "feed-tabs" });
+    feedTabs.forEach((tab) => {
+      tabsRow.appendChild(
+        el(
+          "button",
+          {
             type: "button",
-            text: "View All App Users (" + appUsers.length + ")",
+            className: "feed-tab" + (state.overviewTab === tab.id ? " active" : ""),
             onClick: () => {
-              state.activeModule = "users";
-              state.searchQuery = "";
-              state.statusFilter = "ALL";
-              renderSidebar();
+              state.overviewTab = tab.id;
               renderActiveModule();
             }
-          })
-        ])
+          },
+          [
+            el("span", { text: tab.label }),
+            el("span", { className: "feed-tab-count", text: tab.count })
+          ]
+        )
       );
+    });
+    feedPanel.appendChild(tabsRow);
 
-      const usersList = el("div", { className: "records-list", style: "margin-bottom:18px;" });
-      if (!appUsers.length) {
-        usersList.appendChild(
-          el("div", {
-            className: "empty-state",
-            text: "No app users logged in yet. As soon as someone signs in with OTP or Google, their Name and Mobile Number will appear here."
-          })
-        );
-      } else {
-        appUsers.slice(0, 6).forEach((u) => {
-          usersList.appendChild(buildAppUserCard(u, canWrite("users")));
-        });
-      }
-      container.appendChild(usersList);
-    }
-
-    if (["SUPER_ADMIN", "CONTENT_ADMIN", "REPORTING_ADMIN"].includes(state.admin.role)) {
-      const bannerActions = el("div", { style: "display:flex;gap:8px;flex-wrap:wrap;" }, [
-        canManageBanners
-          ? el("button", {
-              className: "btn btn-gold btn-sm",
-              type: "button",
-              text: "+ Create / Upload Banner",
-              onClick: () => openBannerModal(null)
-            })
-          : null,
-        el("button", {
-          className: "btn btn-outline btn-sm",
-          type: "button",
-          text: "Manage All Banners (" + promoBanners.length + ")",
-          onClick: () => {
-            state.activeModule = "banners";
-            state.searchQuery = "";
-            state.statusFilter = "ALL";
-            renderSidebar();
-            renderActiveModule();
-          }
-        })
-      ]);
-
-      container.appendChild(
-        el("div", { className: "module-header", style: "margin-top:16px;margin-bottom:10px;" }, [
-          el("div", null, [
-            el("h3", { className: "serif", text: "Top Home Banner & Popup Alerts" }),
-            el("p", {
-              className: "record-small",
-              text: "Design or upload ads, new opening alerts, and upcoming project banners shown at the top of the app Home screen."
-            })
-          ]),
-          bannerActions
-        ])
-      );
-
-      const bannerList = el("div", { className: "records-list", style: "margin-bottom:18px;" });
-      if (!promoBanners.length) {
-        bannerList.appendChild(
-          el("div", {
-            className: "empty-state",
-            text: "No top banner posted yet. Tap '+ Create / Upload Banner' to post a new opening alert, ad, or upcoming project."
-          })
-        );
-      } else {
-        promoBanners.slice(0, 3).forEach((b) => {
-          bannerList.appendChild(buildBannerCard(b, canManageBanners));
-        });
-      }
-      container.appendChild(bannerList);
-    }
-
-    if (["SUPER_ADMIN", "RECRUITMENT_ADMIN", "REPORTING_ADMIN"].includes(state.admin.role)) {
-      const jobsActions = el("div", { style: "display:flex;gap:8px;flex-wrap:wrap;" }, [
-        canManageJobs
-          ? el("button", {
-              className: "btn btn-gold btn-sm",
-              type: "button",
-              text: "+ Post New Job",
-              onClick: () => openVacancyModal(null)
-            })
-          : null,
-        el("button", {
-          className: "btn btn-outline btn-sm",
-          type: "button",
-          text: "Manage All Jobs (" + d.vacancies.length + ")",
-          onClick: () => {
-            state.activeModule = "vacancies";
-            state.searchQuery = "";
-            state.statusFilter = "ALL";
-            renderSidebar();
-            renderActiveModule();
-          }
-        })
-      ]);
-
-      container.appendChild(
-        el("div", { className: "module-header", style: "margin-top:16px;margin-bottom:10px;" }, [
-          el("div", null, [
-            el("h3", { className: "serif", text: "Job Vacancies (MILA Admin Only)" }),
-            el("p", {
-              className: "record-small",
-              text: "Only MILA Admin can post, edit, publish, or delete jobs. Changes appear live in the Careers tab."
-            })
-          ]),
-          jobsActions
-        ])
-      );
-
-      const jobList = el("div", { className: "records-list", style: "margin-bottom:18px;" });
-      if (!d.vacancies.length) {
-        jobList.appendChild(
-          el("div", {
-            className: "empty-state",
-            text: "No job vacancies posted yet. Tap '+ Post New Job' above to publish your first hospitality role."
-          })
-        );
-      } else {
-        d.vacancies.slice(0, 5).forEach((job) => {
-          jobList.appendChild(buildVacancyCard(job, canManageJobs));
-        });
-      }
-      container.appendChild(jobList);
-    }
-
-    if (["SUPER_ADMIN", "CONSULTANT", "REPORTING_ADMIN"].includes(state.admin.role)) {
-      const enqHeader = el("div", { className: "module-header", style: "margin-top:16px;margin-bottom:10px;" }, [
-        el("h3", { className: "serif", text: "Latest Incoming Client Enquiries" }),
-        el("button", {
-          className: "btn btn-outline btn-sm",
-          type: "button",
-          text: "Open All Service Enquiries (" + d.enquiries.length + ")",
-          onClick: () => {
-            state.activeModule = "enquiries";
-            state.searchQuery = "";
-            state.statusFilter = "ALL";
-            renderSidebar();
-            renderActiveModule();
-          }
-        })
-      ]);
-      container.appendChild(enqHeader);
-
-      const enqList = el("div", { className: "records-list", style: "margin-bottom:18px;" });
+    const feedBody = el("div", { className: "records-list" });
+    if (state.overviewTab === "enquiries") {
       if (!d.enquiries.length) {
-        enqList.appendChild(
+        feedBody.appendChild(
           el("div", {
             className: "empty-state",
-            text: "No client enquiries received yet. Submit a test enquiry in the MILA Client App and it will appear here automatically within 10 seconds."
+            text: "No client enquiries received yet. New enquiries from your app appear here automatically."
           })
         );
       } else {
         d.enquiries.slice(0, 5).forEach((enq) => {
           const when = formatTimestamp(enq.created_at);
-          enqList.appendChild(
+          feedBody.appendChild(
             el("div", { className: "record-card" }, [
               el("div", { className: "record-top" }, [
                 el("div", { style: "display:flex;gap:8px;align-items:center;flex-wrap:wrap;" }, [
@@ -1823,27 +2010,135 @@
           );
         });
       }
-      container.appendChild(enqList);
+      feedPanel.appendChild(feedBody);
+      feedPanel.appendChild(
+        el("div", { style: "margin-top:12px;display:flex;justify-content:flex-end;" }, [
+          el("button", {
+            className: "btn btn-outline btn-sm",
+            type: "button",
+            text: "Open All Service Enquiries (" + d.enquiries.length + ")",
+            onClick: () => setModule("enquiries")
+          })
+        ])
+      );
+    } else if (state.overviewTab === "users") {
+      if (!appUsers.length) {
+        feedBody.appendChild(
+          el("div", {
+            className: "empty-state",
+            text: "No app users logged in yet. As soon as someone signs in, their Name and Mobile Number will appear here."
+          })
+        );
+      } else {
+        appUsers.slice(0, 5).forEach((u) => {
+          feedBody.appendChild(buildAppUserCard(u, canWrite("users")));
+        });
+      }
+      feedPanel.appendChild(feedBody);
+      feedPanel.appendChild(
+        el("div", { style: "margin-top:12px;display:flex;justify-content:flex-end;" }, [
+          el("button", {
+            className: "btn btn-outline btn-sm",
+            type: "button",
+            text: "View All App Users (" + appUsers.length + ")",
+            onClick: () => setModule("users")
+          })
+        ])
+      );
+    } else if (state.overviewTab === "banners") {
+      if (!promoBanners.length) {
+        feedBody.appendChild(
+          el("div", {
+            className: "empty-state",
+            text: "No top banner posted yet. Tap '+ New Banner' above to post an opening alert or poster."
+          })
+        );
+      } else {
+        promoBanners.slice(0, 4).forEach((b) => {
+          feedBody.appendChild(buildBannerCard(b, canManageBanners));
+        });
+      }
+      feedPanel.appendChild(feedBody);
+      feedPanel.appendChild(
+        el("div", { style: "margin-top:12px;display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;" }, [
+          canManageBanners
+            ? el("button", {
+                className: "btn btn-gold btn-sm",
+                type: "button",
+                text: "+ Create / Upload Banner",
+                onClick: () => openBannerModal(null)
+              })
+            : null,
+          el("button", {
+            className: "btn btn-outline btn-sm",
+            type: "button",
+            text: "Manage All Banners (" + promoBanners.length + ")",
+            onClick: () => setModule("banners")
+          })
+        ])
+      );
+    } else if (state.overviewTab === "jobs") {
+      if (!d.vacancies.length) {
+        feedBody.appendChild(
+          el("div", {
+            className: "empty-state",
+            text: "No job vacancies posted yet. Tap '+ Post Job' above to publish a role."
+          })
+        );
+      } else {
+        d.vacancies.slice(0, 5).forEach((job) => {
+          feedBody.appendChild(buildVacancyCard(job, canManageJobs));
+        });
+      }
+      feedPanel.appendChild(feedBody);
+      feedPanel.appendChild(
+        el("div", { style: "margin-top:12px;display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;" }, [
+          canManageJobs
+            ? el("button", {
+                className: "btn btn-gold btn-sm",
+                type: "button",
+                text: "+ Post New Job",
+                onClick: () => openVacancyModal(null)
+              })
+            : null,
+          el("button", {
+            className: "btn btn-outline btn-sm",
+            type: "button",
+            text: "Manage All Jobs (" + d.vacancies.length + ")",
+            onClick: () => setModule("vacancies")
+          })
+        ])
+      );
+    } else {
+      if (!d.logs.length) {
+        feedBody.appendChild(el("div", { className: "empty-state", text: "No admin activity logs recorded yet." }));
+      } else {
+        d.logs.slice(0, 8).forEach((log) => {
+          feedBody.appendChild(
+            el("div", { className: "record-card" }, [
+              el("div", { className: "record-top" }, [
+                pill(log.module || "ADMIN", "gold"),
+                el("span", { className: "record-small", text: (log.action || "") + " • " + (log.actor_email || "") })
+              ]),
+              el("div", { className: "record-meta", text: log.summary || "" })
+            ])
+          );
+        });
+      }
+      feedPanel.appendChild(feedBody);
+      feedPanel.appendChild(
+        el("div", { style: "margin-top:12px;display:flex;justify-content:flex-end;" }, [
+          el("button", {
+            className: "btn btn-outline btn-sm",
+            type: "button",
+            text: "Open Full Audit Log (" + d.logs.length + ")",
+            onClick: () => setModule("logs")
+          })
+        ])
+      );
     }
 
-    container.appendChild(el("h3", { className: "serif", text: "Recent Admin Activity", style: "margin:12px 0;" }));
-    const list = el("div", { className: "records-list" });
-    if (!d.logs.length) {
-      list.appendChild(el("div", { className: "empty-state", text: "No admin activity logs recorded yet." }));
-    } else {
-      d.logs.slice(0, 12).forEach((log) => {
-        list.appendChild(
-          el("div", { className: "record-card" }, [
-            el("div", { className: "record-top" }, [
-              pill(log.module || "ADMIN", "gold"),
-              el("span", { className: "record-small", text: (log.action || "") + " • " + (log.actor_email || "") })
-            ]),
-            el("div", { className: "record-meta", text: log.summary || "" })
-          ])
-        );
-      });
-    }
-    container.appendChild(list);
+    container.appendChild(feedPanel);
   }
 
   function buildAppUserCard(user, writable) {
@@ -4092,6 +4387,597 @@
     return Boolean(row && String(row.page_key || "").toLowerCase().startsWith("track_metric_"));
   }
 
+  function isHomeBlockRow(row) {
+    return Boolean(row && String(row.page_key || "").toLowerCase().startsWith("home_block_"));
+  }
+
+  function isCustomHomeSectionRow(row) {
+    return Boolean(row && String(row.page_key || "").toLowerCase().startsWith("home_custom_"));
+  }
+
+  const FRONTEND_ROUTE_OPTIONS = [
+    { value: "our_services", label: "Our Services" },
+    { value: "careers", label: "Careers & Recruitment" },
+    { value: "our_expertise", label: "Our Expertise & Academy" },
+    { value: "our_portfolio", label: "Our Portfolio" },
+    { value: "contact_us", label: "Contact Us" },
+    { value: "about_us", label: "About Us" },
+    { value: "industries_we_serve", label: "Industries We Serve" }
+  ];
+
+  const BUILTIN_FRONTEND_BLOCKS = [
+    {
+      key: "home_block_intro",
+      label: "Company Introduction Card",
+      desc: "About MILA welcome box right below the Hero banner",
+      hasSubtitle: false,
+      hasBody: true,
+      hasCta: true,
+      hasRoute: true,
+      defaults: {
+        eyebrow: "MILA HOSPITALITY CONSULTANT",
+        headline: "International Consulting Standards Tailored for Indian Hospitality",
+        subheadline: "",
+        body_copy: "Built on 15+ years of operational leadership, MILA partners with hotel owners, heritage palace trusts, restaurateurs, and hospitality leaders across three focused divisions: MILA Consultancy, MILA Talent, and MILA Academy & Expertise.",
+        cta_label: "Discover About Us",
+        hero_image_key: "about_us"
+      }
+    },
+    {
+      key: "home_block_mixology",
+      label: "Featured Mixology & Beverage Spotlight",
+      desc: "Large visual highlight card featuring bar & mixology expertise",
+      hasSubtitle: false,
+      hasBody: true,
+      hasCta: true,
+      hasRoute: true,
+      defaults: {
+        eyebrow: "AWARD-WINNING THREE-TIME CHAMPION MIXOLOGIST",
+        headline: "Specialist Mixology & Beverage Lab",
+        subheadline: "",
+        body_copy: "Bespoke cocktail programs, ergonomic speed-bar engineering, zero-waste botanical prep workflows, and hands-on bar-team mastery.",
+        cta_label: "Explore MILA Academy & Expertise",
+        hero_image_key: "our_expertise"
+      }
+    },
+    {
+      key: "home_block_careers",
+      label: "Careers & Recruitment Home Section",
+      desc: "Headline, subtitle & primary CTA for the recruitment showcase on Home",
+      hasSubtitle: true,
+      hasBody: false,
+      hasCta: true,
+      hasRoute: true,
+      defaults: {
+        eyebrow: "MILA Talent • Recruitment",
+        headline: "Hospitality Executive Search & Careers",
+        subheadline: "Connecting properties with vetted General Managers, Executive Chefs, Mixologists, and pre-opening hospitality teams.",
+        body_copy: "",
+        cta_label: "I AM LOOKING FOR A JOB",
+        hero_image_key: "careers"
+      }
+    },
+    {
+      key: "home_block_portfolio",
+      label: "Portfolio Highlights Home Section",
+      desc: "Headline, subtitle & button above the Portfolio carousel on Home",
+      hasSubtitle: true,
+      hasBody: false,
+      hasCta: true,
+      hasRoute: true,
+      defaults: {
+        eyebrow: "Our Portfolio",
+        headline: "Pre-Opening & Culinary Highlights",
+        subheadline: "Tap any highlight to inspect operational scope or browse our full portfolio.",
+        body_copy: "",
+        cta_label: "View Full Portfolio",
+        hero_image_key: "our_portfolio"
+      }
+    },
+    {
+      key: "home_block_reviews",
+      label: "Voices of Trust (Reviews) Section",
+      desc: "Headline, subtitle & review button above client reviews on Home",
+      hasSubtitle: true,
+      hasBody: false,
+      hasCta: true,
+      hasRoute: false,
+      defaults: {
+        eyebrow: "Partner Perspectives",
+        headline: "Voices of Trust",
+        subheadline: "Feedback from hospitality owners and operations leaders across our India engagements.",
+        body_copy: "",
+        cta_label: "Write a Review",
+        hero_image_key: "contact_us"
+      }
+    },
+    {
+      key: "home_block_contact",
+      label: "Contact & Regional Coverage Card",
+      desc: "Bottom contact heading & India regions coverage line on Home",
+      hasSubtitle: false,
+      hasBody: true,
+      bodyLabel: "Regions Covered Line",
+      hasCta: true,
+      hasRoute: true,
+      defaults: {
+        eyebrow: "CONTACT & REGIONAL COVERAGE",
+        headline: "Partner With MILA Across India",
+        subheadline: "",
+        body_copy: "Mumbai & West • New Delhi NCR • Bengaluru & South • Rajasthan & Goa",
+        cta_label: "Contact Us",
+        hero_image_key: "contact_us"
+      }
+    },
+    {
+      key: "home_block_quick_nav",
+      label: "All Pages Quick Chips Bar",
+      desc: "Horizontal quick-navigation chip bar below the Hero banner",
+      hasSubtitle: false,
+      hasBody: false,
+      hasCta: false,
+      hasRoute: false,
+      defaults: {
+        eyebrow: "ALL PAGES",
+        headline: "Quick Page Shortcuts",
+        subheadline: "",
+        body_copy: "",
+        cta_label: "SHOW_BLOCK",
+        hero_image_key: "our_services"
+      }
+    }
+  ];
+
+  function renderFrontEndBuilder(container) {
+    const writable = canWrite("frontend_builder");
+    const allPages = state.data.pages || [];
+    const blockByKey = {};
+    allPages.filter(isHomeBlockRow).forEach((r) => {
+      blockByKey[String(r.page_key || "").toLowerCase()] = r;
+    });
+    const customRows = allPages
+      .filter(isCustomHomeSectionRow)
+      .sort((a, b) => String(a.eyebrow || "99").trim().padStart(3, "0").localeCompare(String(b.eyebrow || "99").trim().padStart(3, "0")));
+
+    function openCustomSectionModal(existing) {
+      const isEdit = Boolean(existing);
+      const nextOrder = String(customRows.length + 1).padStart(2, "0");
+      const orderInput = el("input", { type: "text", value: existing ? String(existing.eyebrow || nextOrder).trim() : nextOrder, placeholder: "01" });
+      const eyebrowInput = el("input", { type: "text", value: existing ? String(existing.page_title || "").trim() : "", placeholder: "e.g. NEW OFFERING / SPECIAL FEATURE" });
+      const titleInput = el("input", { type: "text", value: existing ? String(existing.headline || "").trim() : "", placeholder: "e.g. MILA Luxury Events & Banquets" });
+      const taglineInput = el("input", { type: "text", value: existing ? String(existing.subheadline || "").trim() : "", placeholder: "e.g. End-to-End Destination Hospitality & Curation" });
+      const bodyInput = el("textarea", {
+        value: existing ? String(existing.body_copy || "") : "",
+        placeholder: "Write your paragraph here.\nTip: Start lines with '- ' for gold checkmark bullet points, e.g.\n- Luxury venue setup & SOPs\n- Dedicated F&B & mixology brigade"
+      });
+      const ctaInput = el("input", { type: "text", value: existing ? String(existing.cta_label || "").trim() : "", placeholder: "e.g. Enquire Now (leave blank for no button)" });
+      const routeSelect = el("select");
+      FRONTEND_ROUTE_OPTIONS.forEach((opt) => {
+        const o = el("option", { value: opt.value, text: opt.label });
+        if ((existing ? String(existing.hero_image_key || "contact_us").trim() : "contact_us") === opt.value) o.selected = true;
+        routeSelect.appendChild(o);
+      });
+      const pubCheck = el("input", { type: "checkbox", checked: existing ? existing.published !== false : true });
+
+      const saveBtn = el("button", {
+        type: "button",
+        className: "btn btn-gold",
+        text: isEdit ? "Save Section Live" : "Add Section Live",
+        onClick: async () => {
+          const title = titleInput.value.trim();
+          const order = orderInput.value.trim() || nextOrder;
+          if (!title) {
+            showToast("Please enter a Section Headline / Title.");
+            return;
+          }
+          saveBtn.disabled = true;
+          saveBtn.textContent = "Saving...";
+          try {
+            const payload = {
+              eyebrow: order,
+              page_title: eyebrowInput.value.trim() || "FEATURED SECTION",
+              headline: title,
+              subheadline: taglineInput.value.trim(),
+              body_copy: bodyInput.value.trim(),
+              cta_label: ctaInput.value.trim(),
+              hero_image_key: routeSelect.value || "contact_us",
+              published: Boolean(pubCheck.checked)
+            };
+            if (isEdit && existing.id) {
+              await mutateTable(
+                "PATCH",
+                "/rest/v1/website_content?id=eq." + encodeURIComponent(existing.id),
+                payload,
+                { module: "WEBSITE_CONTENT_MANAGEMENT", action: "UPDATE", targetId: existing.id, summary: "Updated custom Home section: " + title }
+              );
+            } else {
+              const slug = title.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "").slice(0, 24) || "section";
+              payload.page_key = "home_custom_" + slug + "_" + Date.now();
+              await mutateTable(
+                "POST",
+                "/rest/v1/website_content",
+                payload,
+                { module: "WEBSITE_CONTENT_MANAGEMENT", action: "CREATE", targetId: payload.page_key, summary: "Created custom Home section: " + title }
+              );
+            }
+            closeModal();
+            showToast(isEdit ? "Custom section updated live!" : "New custom section added live to Home!");
+            await refreshAllData(false);
+          } catch (err) {
+            showToast(err.message || "Could not save custom section.");
+          } finally {
+            saveBtn.disabled = false;
+            saveBtn.textContent = isEdit ? "Save Section Live" : "Add Section Live";
+          }
+        }
+      });
+
+      openModal(
+        isEdit ? "Edit Custom Front-End Section" : "Add Custom Front-End Section",
+        [
+          el("div", { className: "field" }, [el("label", { text: "Sort Order (e.g. 01, 02, 03) *" }), orderInput]),
+          el("div", { className: "field" }, [el("label", { text: "Top Gold Eyebrow Label" }), eyebrowInput]),
+          el("div", { className: "field" }, [el("label", { text: "Main Headline / Title *" }), titleInput]),
+          el("div", { className: "field" }, [el("label", { text: "Gold Tagline (optional)" }), taglineInput]),
+          el("div", { className: "field" }, [el("label", { text: "Description & Bullet Points (prefix bullets with '- ')" }), bodyInput]),
+          el("div", { className: "field" }, [el("label", { text: "Action Button Label (optional)" }), ctaInput]),
+          el("div", { className: "field" }, [el("label", { text: "Opens Page When Tapped" }), routeSelect]),
+          el("label", { className: "checkbox-row" }, [pubCheck, el("span", { text: "Visible on MILA Android & iPhone Home screen" })])
+        ],
+        [
+          el("button", { type: "button", className: "btn btn-ghost", text: "Cancel", onClick: closeModal }),
+          saveBtn
+        ]
+      );
+    }
+
+    async function moveCustomSection(index, delta) {
+      const targetIndex = index + delta;
+      if (targetIndex < 0 || targetIndex >= customRows.length) return;
+      const reordered = customRows.slice();
+      const tmp = reordered[index];
+      reordered[index] = reordered[targetIndex];
+      reordered[targetIndex] = tmp;
+      try {
+        for (let i = 0; i < reordered.length; i++) {
+          const newOrder = String(i + 1).padStart(2, "0");
+          await mutateTable(
+            "PATCH",
+            "/rest/v1/website_content?id=eq." + encodeURIComponent(reordered[i].id),
+            { eyebrow: newOrder },
+            { module: "WEBSITE_CONTENT_MANAGEMENT", action: "UPDATE", targetId: reordered[i].id, summary: "Reordered custom Home section to #" + newOrder }
+          );
+        }
+        showToast("Custom section order updated live!");
+        await refreshAllData(false);
+      } catch (err) {
+        showToast(err.message || "Could not reorder sections.");
+      }
+    }
+
+    function openBuiltinBlockEditor(spec, row) {
+      const current = {
+        eyebrow: row ? String(row.eyebrow || "").trim() : spec.defaults.eyebrow,
+        headline: row ? String(row.headline || "").trim() : spec.defaults.headline,
+        subheadline: row ? String(row.subheadline || "").trim() : spec.defaults.subheadline,
+        body_copy: row ? String(row.body_copy || "").trim() : spec.defaults.body_copy,
+        cta_label: row && String(row.cta_label || "").trim().toUpperCase() !== "HIDE_BLOCK"
+          ? String(row.cta_label || "").trim()
+          : spec.defaults.cta_label,
+        hero_image_key: row ? String(row.hero_image_key || spec.defaults.hero_image_key).trim() : spec.defaults.hero_image_key,
+        visible: !row || (String(row.cta_label || "").trim().toUpperCase() !== "HIDE_BLOCK" && row.published !== false)
+      };
+
+      const eyebrowInput = el("input", { type: "text", value: current.eyebrow, placeholder: spec.defaults.eyebrow });
+      const headlineInput = el("input", { type: "text", value: current.headline, placeholder: spec.defaults.headline });
+      const subInput = el("textarea", { value: current.subheadline, placeholder: spec.defaults.subheadline });
+      const bodyInput = el("textarea", { value: current.body_copy, placeholder: spec.defaults.body_copy });
+      const ctaInput = el("input", { type: "text", value: current.cta_label, placeholder: spec.defaults.cta_label });
+      const routeSelect = el("select");
+      FRONTEND_ROUTE_OPTIONS.forEach((opt) => {
+        const o = el("option", { value: opt.value, text: opt.label });
+        if (current.hero_image_key === opt.value) o.selected = true;
+        routeSelect.appendChild(o);
+      });
+      const visibleCheck = el("input", { type: "checkbox", checked: current.visible });
+
+      const fields = [
+        el("div", { className: "field" }, [el("label", { text: "Top Eyebrow Label" }), eyebrowInput])
+      ];
+      if (spec.key !== "home_block_quick_nav") {
+        fields.push(el("div", { className: "field" }, [el("label", { text: "Main Headline" }), headlineInput]));
+      }
+      if (spec.hasSubtitle) {
+        fields.push(el("div", { className: "field" }, [el("label", { text: "Section Subtitle" }), subInput]));
+      }
+      if (spec.hasBody) {
+        fields.push(el("div", { className: "field" }, [el("label", { text: spec.bodyLabel || "Description / Body Copy" }), bodyInput]));
+      }
+      if (spec.hasCta) {
+        fields.push(el("div", { className: "field" }, [el("label", { text: "Button Label" }), ctaInput]));
+      }
+      if (spec.hasRoute) {
+        fields.push(el("div", { className: "field" }, [el("label", { text: "Opens Page When Tapped" }), routeSelect]));
+      }
+      fields.push(el("label", { className: "checkbox-row" }, [visibleCheck, el("span", { text: "Show this section on the Home screen" })]));
+
+      const saveBtn = el("button", {
+        type: "button",
+        className: "btn btn-gold",
+        text: "Save Changes Live",
+        onClick: async () => {
+          saveBtn.disabled = true;
+          saveBtn.textContent = "Saving...";
+          try {
+            const isVis = Boolean(visibleCheck.checked);
+            const payload = {
+              page_key: spec.key,
+              page_title: spec.label,
+              eyebrow: eyebrowInput.value.trim(),
+              headline: spec.key === "home_block_quick_nav" ? spec.defaults.headline : headlineInput.value.trim(),
+              subheadline: spec.hasSubtitle ? subInput.value.trim() : "",
+              body_copy: spec.hasBody ? bodyInput.value.trim() : "",
+              cta_label: isVis ? (spec.hasCta ? ctaInput.value.trim() : "SHOW_BLOCK") : "HIDE_BLOCK",
+              hero_image_key: spec.hasRoute ? (routeSelect.value || spec.defaults.hero_image_key) : spec.defaults.hero_image_key,
+              published: true
+            };
+            if (row && row.id) {
+              await mutateTable(
+                "PATCH",
+                "/rest/v1/website_content?id=eq." + encodeURIComponent(row.id),
+                payload,
+                { module: "WEBSITE_CONTENT_MANAGEMENT", action: "UPDATE", targetId: row.id, summary: "Updated front-end section: " + spec.label }
+              );
+            } else {
+              await mutateTable(
+                "POST",
+                "/rest/v1/website_content",
+                payload,
+                { module: "WEBSITE_CONTENT_MANAGEMENT", action: "CREATE", targetId: spec.key, summary: "Customized front-end section: " + spec.label }
+              );
+            }
+            closeModal();
+            showToast(spec.label + " updated live!");
+            await refreshAllData(false);
+          } catch (err) {
+            showToast(err.message || "Could not save section.");
+          } finally {
+            saveBtn.disabled = false;
+            saveBtn.textContent = "Save Changes Live";
+          }
+        }
+      });
+
+      openModal("Edit: " + spec.label, fields, [
+        el("button", { type: "button", className: "btn btn-ghost", text: "Cancel", onClick: closeModal }),
+        saveBtn
+      ]);
+    }
+
+    async function toggleBuiltinBlockVisibility(spec, row, makeVisible) {
+      const payload = {
+        page_key: spec.key,
+        page_title: spec.label,
+        eyebrow: row ? String(row.eyebrow || "").trim() : spec.defaults.eyebrow,
+        headline: row ? String(row.headline || "").trim() : spec.defaults.headline,
+        subheadline: row ? String(row.subheadline || "").trim() : spec.defaults.subheadline,
+        body_copy: row ? String(row.body_copy || "").trim() : spec.defaults.body_copy,
+        cta_label: makeVisible ? (spec.defaults.cta_label || "SHOW_BLOCK") : "HIDE_BLOCK",
+        hero_image_key: row ? String(row.hero_image_key || spec.defaults.hero_image_key).trim() : spec.defaults.hero_image_key,
+        published: true
+      };
+      if (row && row.id) {
+        await mutateTable(
+          "PATCH",
+          "/rest/v1/website_content?id=eq." + encodeURIComponent(row.id),
+          payload,
+          { module: "WEBSITE_CONTENT_MANAGEMENT", action: "UPDATE", targetId: row.id, summary: (makeVisible ? "Shown" : "Deleted/hidden") + " Home section: " + spec.label }
+        );
+      } else {
+        await mutateTable(
+          "POST",
+          "/rest/v1/website_content",
+          payload,
+          { module: "WEBSITE_CONTENT_MANAGEMENT", action: "CREATE", targetId: spec.key, summary: (makeVisible ? "Shown" : "Deleted/hidden") + " Home section: " + spec.label }
+        );
+      }
+      showToast(makeVisible ? spec.label + " is now visible on Home!" : spec.label + " removed from Home screen.");
+      await refreshAllData(false);
+    }
+
+    const headerActions = [];
+    if (writable) {
+      headerActions.push(
+        el("button", {
+          type: "button",
+          className: "btn btn-gold btn-sm",
+          text: "+ Add Custom Section",
+          onClick: () => openCustomSectionModal(null)
+        })
+      );
+    }
+
+    container.appendChild(
+      renderModuleHeader(
+        "Front-End Page Builder",
+        "Complete admin control over every section on your MILA Home screen. Edit text, hide or delete any built-in section, or create and sort brand-new custom sections live.",
+        headerActions
+      )
+    );
+
+    // Quick-jump bar to the dedicated editors for Hero, Track Record, Divisions, Banners, Services, Portfolio, Contact
+    container.appendChild(
+      el("div", { className: "record-card", style: "margin-bottom:18px;" }, [
+        el("div", { className: "record-top", style: "margin-bottom:8px;" }, [
+          pill("Quick Front-End Shortcuts", "gold"),
+          el("span", { className: "record-small", text: "Tap any area to edit, add, sort, or delete" })
+        ]),
+        el("div", { style: "display:flex;flex-wrap:wrap;gap:8px;" }, [
+          el("button", { type: "button", className: "btn btn-outline btn-sm", text: "Hero Banner", onClick: () => setModule("home_hero") }),
+          el("button", { type: "button", className: "btn btn-outline btn-sm", text: "Track Record & Stats", onClick: () => setModule("track_record") }),
+          el("button", { type: "button", className: "btn btn-outline btn-sm", text: "Business Divisions", onClick: () => setModule("divisions") }),
+          el("button", { type: "button", className: "btn btn-outline btn-sm", text: "Top Promo Banners", onClick: () => setModule("banners") }),
+          el("button", { type: "button", className: "btn btn-outline btn-sm", text: "Services", onClick: () => setModule("services") }),
+          el("button", { type: "button", className: "btn btn-outline btn-sm", text: "Portfolio", onClick: () => setModule("portfolio") }),
+          el("button", { type: "button", className: "btn btn-outline btn-sm", text: "Contact Email & Phone", onClick: () => setModule("contact_info") })
+        ])
+      ])
+    );
+
+    // Part 1: Custom Sections built by Admin
+    container.appendChild(
+      el("div", { style: "margin:6px 0 10px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;" }, [
+        el("h3", { className: "serif", style: "margin:0;font-size:18px;color:#f5f2eb;", text: "Custom Front-End Sections (" + customRows.length + ")" }),
+        el("span", { className: "record-small", text: "Build new cards/sections and sort their order with ↑ / ↓" })
+      ])
+    );
+
+    if (customRows.length === 0) {
+      container.appendChild(
+        el("div", { className: "empty-state", style: "margin-bottom:22px;" }, [
+          el("div", { style: "font-weight:600;color:#f5f2eb;margin-bottom:6px;", text: "No Custom Sections Yet" }),
+          el("p", { text: "Tap '+ Add Custom Section' above to publish any brand-new section, highlight card, or announcement block straight to the Home screen." })
+        ])
+      );
+    } else {
+      const customList = el("div", { className: "records-list", style: "margin-bottom:22px;" });
+      customRows.forEach((row, idx) => {
+        const orderCode = String(row.eyebrow || String(idx + 1).padStart(2, "0")).trim();
+        const routeObj = FRONTEND_ROUTE_OPTIONS.find((r) => r.value === String(row.hero_image_key || "").trim());
+        const cardKids = [
+          el("div", { className: "record-top" }, [
+            el("div", { style: "display:flex;gap:8px;align-items:center;flex-wrap:wrap;" }, [
+              pill("ORDER " + orderCode, "gold"),
+              pill(row.published !== false ? "Live" : "Hidden", row.published !== false ? "emerald" : "muted"),
+              row.page_title ? pill(row.page_title, "muted") : null
+            ]),
+            el("span", { className: "record-small", text: "Opens: " + (routeObj ? routeObj.label : "Contact Us") })
+          ]),
+          el("div", { className: "record-title", text: row.headline || "Untitled Section" }),
+          row.subheadline ? el("div", { style: "color:#d6bd96;font-size:13px;font-weight:600;margin-top:2px;", text: row.subheadline }) : null,
+          row.body_copy ? el("p", { className: "record-desc", text: row.body_copy }) : null
+        ];
+        if (writable) {
+          cardKids.push(
+            el("div", { className: "record-actions" }, [
+              idx > 0
+                ? el("button", { type: "button", className: "btn btn-ghost btn-sm", text: "↑ Up", onClick: () => moveCustomSection(idx, -1) })
+                : null,
+              idx < customRows.length - 1
+                ? el("button", { type: "button", className: "btn btn-ghost btn-sm", text: "↓ Down", onClick: () => moveCustomSection(idx, 1) })
+                : null,
+              el("button", { type: "button", className: "btn btn-outline btn-sm", text: "Edit Section", onClick: () => openCustomSectionModal(row) }),
+              el("button", {
+                type: "button",
+                className: "btn btn-danger btn-sm",
+                text: "Delete Section",
+                onClick: () =>
+                  confirmDelete(
+                    "Delete '" + (row.headline || "Section") + "'?",
+                    "This will permanently remove this custom section from both Android and iPhone apps.",
+                    async () => {
+                      await mutateTable(
+                        "DELETE",
+                        "/rest/v1/website_content?id=eq." + encodeURIComponent(row.id),
+                        null,
+                        { module: "WEBSITE_CONTENT_MANAGEMENT", action: "DELETE", targetId: row.id, summary: "Deleted custom Home section: " + row.headline }
+                      );
+                      showToast("Custom section deleted.");
+                      await refreshAllData(false);
+                    }
+                  )
+              })
+            ])
+          );
+        }
+        customList.appendChild(el("div", { className: "record-card" }, cardKids));
+      });
+      container.appendChild(customList);
+    }
+
+    // Part 2: Built-In Front-End Sections (Edit / Delete / Restore)
+    container.appendChild(
+      el("div", { style: "margin:8px 0 10px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;" }, [
+        el("h3", { className: "serif", style: "margin:0;font-size:18px;color:#f5f2eb;", text: "Built-In Home Screen Sections (" + BUILTIN_FRONTEND_BLOCKS.length + ")" }),
+        el("span", { className: "record-small", text: "Edit text or remove any section from the Home screen" })
+      ])
+    );
+
+    const blocksList = el("div", { className: "records-list" });
+    BUILTIN_FRONTEND_BLOCKS.forEach((spec) => {
+      const row = blockByKey[spec.key] || null;
+      const isVisible = !row || (String(row.cta_label || "").trim().toUpperCase() !== "HIDE_BLOCK" && row.published !== false);
+      const previewTitle = row ? (String(row.headline || "").trim() || spec.defaults.headline) : spec.defaults.headline;
+      const previewBody = row ? (String(row.subheadline || row.body_copy || "").trim()) : (spec.defaults.subheadline || spec.defaults.body_copy);
+
+      const cardKids = [
+        el("div", { className: "record-top" }, [
+          el("div", { style: "display:flex;gap:8px;align-items:center;flex-wrap:wrap;" }, [
+            pill(spec.label, "gold"),
+            pill(isVisible ? "Visible on Home" : "Deleted / Hidden", isVisible ? "emerald" : "muted"),
+            row ? pill("Customized", "muted") : pill("Default", "muted")
+          ])
+        ]),
+        el("div", { className: "record-title", text: previewTitle }),
+        el("p", { className: "record-desc", text: previewBody || spec.desc })
+      ];
+
+      if (writable) {
+        cardKids.push(
+          el("div", { className: "record-actions" }, [
+            el("button", {
+              type: "button",
+              className: "btn btn-outline btn-sm",
+              text: "Edit Content",
+              onClick: () => openBuiltinBlockEditor(spec, row)
+            }),
+            el("button", {
+              type: "button",
+              className: isVisible ? "btn btn-danger btn-sm" : "btn btn-gold btn-sm",
+              text: isVisible ? "Delete / Hide Section" : "Show Section Again",
+              onClick: () => {
+                if (isVisible) {
+                  confirmDelete(
+                    "Remove '" + spec.label + "' from Home?",
+                    "This hides '" + spec.label + "' from the Home screen on Android & iPhone. You can show it again anytime with 1 tap.",
+                    () => toggleBuiltinBlockVisibility(spec, row, false)
+                  );
+                } else {
+                  toggleBuiltinBlockVisibility(spec, row, true);
+                }
+              }
+            }),
+            row
+              ? el("button", {
+                  type: "button",
+                  className: "btn btn-ghost btn-sm",
+                  text: "Reset Default",
+                  onClick: () =>
+                    confirmDelete(
+                      "Reset '" + spec.label + "' to Default?",
+                      "Restores the original MILA text and makes this section visible again.",
+                      async () => {
+                        await mutateTable(
+                          "DELETE",
+                          "/rest/v1/website_content?id=eq." + encodeURIComponent(row.id),
+                          null,
+                          { module: "WEBSITE_CONTENT_MANAGEMENT", action: "DELETE", targetId: row.id, summary: "Reset Home section to default: " + spec.label }
+                        );
+                        showToast(spec.label + " restored to default.");
+                        await refreshAllData(false);
+                      }
+                    )
+                })
+              : null
+          ])
+        );
+      }
+
+      blocksList.appendChild(el("div", { className: "record-card" }, cardKids));
+    });
+    container.appendChild(blocksList);
+  }
+
   const DEFAULT_TRACK_RECORD_HEADING = {
     eyebrow: "Experience & Track Record",
     title: "15+ Years in Indian Hospitality",
@@ -4412,8 +5298,45 @@
       return;
     }
 
+    async function moveStatOrder(index, delta) {
+      const targetIndex = index + delta;
+      if (targetIndex < 0 || targetIndex >= displayList.length) return;
+      const reordered = displayList.slice();
+      const tmp = reordered[index];
+      reordered[index] = reordered[targetIndex];
+      reordered[targetIndex] = tmp;
+      try {
+        if (!isManaged) {
+          await materializeDefaultMetricsExcept(null);
+          for (let i = 0; i < reordered.length; i++) {
+            const newCode = String(i + 1).padStart(2, "0");
+            await mutateTable(
+              "PATCH",
+              "/rest/v1/website_content?page_key=eq." + encodeURIComponent(reordered[i].page_key),
+              { eyebrow: newCode },
+              { module: "WEBSITE_CONTENT_MANAGEMENT", action: "UPDATE", targetId: reordered[i].page_key, summary: "Sorted Track Record stat to #" + newCode }
+            );
+          }
+        } else {
+          for (let i = 0; i < reordered.length; i++) {
+            const newCode = String(i + 1).padStart(2, "0");
+            await mutateTable(
+              "PATCH",
+              "/rest/v1/website_content?id=eq." + encodeURIComponent(reordered[i].id),
+              { eyebrow: newCode },
+              { module: "WEBSITE_CONTENT_MANAGEMENT", action: "UPDATE", targetId: reordered[i].id, summary: "Sorted Track Record stat to #" + newCode }
+            );
+          }
+        }
+        showToast("Track Record stat order updated live!");
+        await refreshAllData(false);
+      } catch (err) {
+        showToast(err.message || "Could not reorder stats.");
+      }
+    }
+
     const listEl = el("div", { className: "records-list" });
-    displayList.forEach((item) => {
+    displayList.forEach((item, idx) => {
       const cardBody = [
         el("div", { className: "record-top" }, [
           el("div", { style: "display:flex;gap:8px;align-items:center;flex-wrap:wrap;" }, [
@@ -4430,6 +5353,12 @@
       if (writable) {
         cardBody.push(
           el("div", { className: "record-actions" }, [
+            idx > 0
+              ? el("button", { type: "button", className: "btn btn-ghost btn-sm", text: "↑ Up", onClick: () => moveStatOrder(idx, -1) })
+              : null,
+            idx < displayList.length - 1
+              ? el("button", { type: "button", className: "btn btn-ghost btn-sm", text: "↓ Down", onClick: () => moveStatOrder(idx, 1) })
+              : null,
             el("button", {
               type: "button",
               className: "btn btn-outline btn-sm",
@@ -4521,6 +5450,12 @@
     { value: "about_us", label: "About Us" }
   ];
 
+  const DEFAULT_DIVISIONS_HEADING = {
+    eyebrow: "Core Business Divisions",
+    title: "Consultancy, Talent & Academy",
+    subtitle: "Select a division to explore specialized advisory services, hospitality careers, or training programs."
+  };
+
   function renderDivisionsManager(container) {
     const writable = canWrite("divisions");
     const allPages = state.data.pages || [];
@@ -4529,6 +5464,16 @@
       .filter(isDivisionRow)
       .sort((a, b) => String(a.eyebrow || "01").padStart(3, "0").localeCompare(String(b.eyebrow || "01").padStart(3, "0")));
     const isManaged = Boolean(configRow || savedRows.length > 0);
+
+    const isLegacyMarker = Boolean(
+      configRow &&
+      (String(configRow.eyebrow || "").trim().toUpperCase() === "MANAGED" ||
+        String(configRow.headline || "").trim().toLowerCase() === "live managed divisions")
+    );
+    const headingVisible = !configRow || String(configRow.cta_label || "").trim().toUpperCase() !== "HIDE_HEADING";
+    const currentEyebrow = configRow && !isLegacyMarker ? String(configRow.eyebrow || "").trim() : DEFAULT_DIVISIONS_HEADING.eyebrow;
+    const currentTitle = configRow && !isLegacyMarker ? String(configRow.headline || "").trim() : DEFAULT_DIVISIONS_HEADING.title;
+    const currentSubtitle = configRow && !isLegacyMarker ? String(configRow.subheadline || "").trim() : DEFAULT_DIVISIONS_HEADING.subtitle;
 
     const displayList = isManaged
       ? savedRows.map((r) => ({
@@ -4556,22 +5501,34 @@
           isDefaultVirtual: true
         }));
 
-    async function ensureDivisionsConfigMarker() {
-      if (configRow) return;
+    async function ensureDivisionsConfigMarker(headingOverride) {
+      const hasOverride = Boolean(headingOverride);
+      const payload = {
+        page_key: "divisions_config",
+        page_title: "Business Divisions Section Heading",
+        eyebrow: hasOverride ? headingOverride.eyebrow : currentEyebrow,
+        headline: hasOverride ? headingOverride.title : currentTitle,
+        subheadline: hasOverride ? headingOverride.subtitle : currentSubtitle,
+        body_copy: "",
+        hero_image_key: "our_services",
+        cta_label: hasOverride ? (headingOverride.showHeading === false ? "HIDE_HEADING" : "SHOW_HEADING") : (headingVisible ? "SHOW_HEADING" : "HIDE_HEADING"),
+        published: true
+      };
+      if (configRow && configRow.id) {
+        if (hasOverride) {
+          await mutateTable(
+            "PATCH",
+            "/rest/v1/website_content?id=eq." + encodeURIComponent(configRow.id),
+            payload,
+            { module: "WEBSITE_CONTENT_MANAGEMENT", action: "UPDATE", targetId: configRow.id, summary: "Updated Business Divisions section heading" }
+          );
+        }
+        return;
+      }
       await mutateTable(
         "POST",
         "/rest/v1/website_content",
-        {
-          page_key: "divisions_config",
-          page_title: "Business Divisions Managed Marker",
-          eyebrow: "MANAGED",
-          headline: "Live Managed Divisions",
-          subheadline: "",
-          body_copy: "",
-          hero_image_key: "our_services",
-          cta_label: "Explore",
-          published: true
-        },
+        payload,
         { module: "WEBSITE_CONTENT_MANAGEMENT", action: "CREATE", targetId: "divisions_config", summary: "Enabled live admin management for Business Divisions" }
       );
     }
@@ -4716,6 +5673,38 @@
           onClick: () => openDivisionEditor(null)
         })
       );
+      if (displayList.length > 0) {
+        actions.push(
+          el("button", {
+            type: "button",
+            className: "btn btn-danger btn-sm",
+            text: "Delete All Divisions",
+            onClick: () =>
+              confirmDelete(
+                "Delete All Business Divisions?",
+                "This will remove every Division card and hide the entire Divisions section from the Home screen on Android and iPhone. You can add new ones or restore defaults anytime.",
+                async () => {
+                  await ensureDivisionsConfigMarker({
+                    eyebrow: currentEyebrow,
+                    title: currentTitle,
+                    subtitle: currentSubtitle,
+                    showHeading: headingVisible
+                  });
+                  for (const r of savedRows) {
+                    await mutateTable(
+                      "DELETE",
+                      "/rest/v1/website_content?id=eq." + encodeURIComponent(r.id),
+                      null,
+                      { module: "WEBSITE_CONTENT_MANAGEMENT", action: "DELETE", targetId: r.id, summary: "Deleted division: " + r.page_title }
+                    );
+                  }
+                  showToast("All Business Divisions deleted from MILA app.");
+                  await refreshAllData(false);
+                }
+              )
+          })
+        );
+      }
       actions.push(
         el("button", {
           type: "button",
@@ -4724,7 +5713,7 @@
           onClick: () =>
             confirmDelete(
               "Restore Default 3 Divisions?",
-              "This will replace your current divisions list with the original 3 MILA divisions (Consultancy, Talent, Academy).",
+              "This will reset the section heading and restore the original 3 MILA divisions (Consultancy, Talent, Academy).",
               async () => {
                 for (const r of savedRows) {
                   await mutateTable(
@@ -4742,7 +5731,7 @@
                     { module: "WEBSITE_CONTENT_MANAGEMENT", action: "DELETE", targetId: configRow.id, summary: "Restored default 3 MILA divisions" }
                   );
                 }
-                showToast("Default 3 divisions restored.");
+                showToast("Default heading & 3 divisions restored.");
                 await refreshAllData(false);
               }
             )
@@ -4753,9 +5742,122 @@
     container.appendChild(
       renderModuleHeader(
         "Business Divisions",
-        "Add, edit, or delete the Division cards shown on the MILA Home screen (Division 01, Division 02, Division 03, etc.). Changes sync live to both Android and iPhone apps.",
+        "Edit or delete the section headline ('Consultancy, Talent & Academy') and add, edit, or delete all Division cards (01, 02, 03) shown on the Home screen.",
         actions
       )
+    );
+
+    // Section Heading Editor Card
+    const divEyebrowInput = el("input", { type: "text", value: currentEyebrow, disabled: !writable, placeholder: DEFAULT_DIVISIONS_HEADING.eyebrow });
+    const divTitleInput = el("input", { type: "text", value: currentTitle, disabled: !writable, placeholder: DEFAULT_DIVISIONS_HEADING.title });
+    const divSubtitleInput = el("textarea", { value: currentSubtitle, disabled: !writable, placeholder: DEFAULT_DIVISIONS_HEADING.subtitle });
+
+    const saveDivHeadingBtn = el("button", {
+      type: "button",
+      className: "btn btn-gold btn-sm",
+      disabled: !writable,
+      text: "Save Section Heading Live",
+      onClick: async () => {
+        const eb = divEyebrowInput.value.trim();
+        const ti = divTitleInput.value.trim();
+        const su = divSubtitleInput.value.trim();
+        saveDivHeadingBtn.disabled = true;
+        saveDivHeadingBtn.textContent = "Saving...";
+        try {
+          const override = {
+            eyebrow: eb,
+            title: ti,
+            subtitle: su,
+            showHeading: Boolean(eb || ti || su)
+          };
+          if (!isManaged) {
+            await materializeDefaultsExcept(null);
+            await mutateTable(
+              "PATCH",
+              "/rest/v1/website_content?page_key=eq.divisions_config",
+              {
+                page_title: "Business Divisions Section Heading",
+                eyebrow: override.eyebrow,
+                headline: override.title,
+                subheadline: override.subtitle,
+                cta_label: override.showHeading ? "SHOW_HEADING" : "HIDE_HEADING"
+              },
+              { module: "WEBSITE_CONTENT_MANAGEMENT", action: "UPDATE", targetId: "divisions_config", summary: "Updated Business Divisions heading: " + (ti || "(hidden)") }
+            );
+          } else {
+            await ensureDivisionsConfigMarker(override);
+          }
+          showToast("Divisions section heading updated live!");
+          await refreshAllData(false);
+        } catch (err) {
+          showToast(err.message || "Could not save section heading.");
+        } finally {
+          saveDivHeadingBtn.disabled = !writable;
+          saveDivHeadingBtn.textContent = "Save Section Heading Live";
+        }
+      }
+    });
+
+    const toggleDivHeadingBtn = el("button", {
+      type: "button",
+      className: headingVisible ? "btn btn-danger btn-sm" : "btn btn-outline btn-sm",
+      disabled: !writable,
+      text: headingVisible ? "Delete / Hide Heading" : "Restore Heading",
+      onClick: async () => {
+        toggleDivHeadingBtn.disabled = true;
+        try {
+          const nextShow = !headingVisible;
+          const override = {
+            eyebrow: nextShow ? (divEyebrowInput.value.trim() || DEFAULT_DIVISIONS_HEADING.eyebrow) : "",
+            title: nextShow ? (divTitleInput.value.trim() || DEFAULT_DIVISIONS_HEADING.title) : "",
+            subtitle: nextShow ? (divSubtitleInput.value.trim() || DEFAULT_DIVISIONS_HEADING.subtitle) : "",
+            showHeading: nextShow
+          };
+          if (!isManaged) {
+            await materializeDefaultsExcept(null);
+            await mutateTable(
+              "PATCH",
+              "/rest/v1/website_content?page_key=eq.divisions_config",
+              {
+                page_title: "Business Divisions Section Heading",
+                eyebrow: override.eyebrow,
+                headline: override.title,
+                subheadline: override.subtitle,
+                cta_label: nextShow ? "SHOW_HEADING" : "HIDE_HEADING"
+              },
+              { module: "WEBSITE_CONTENT_MANAGEMENT", action: "UPDATE", targetId: "divisions_config", summary: nextShow ? "Restored Business Divisions heading" : "Deleted/hidden Business Divisions heading" }
+            );
+          } else {
+            await ensureDivisionsConfigMarker(override);
+          }
+          showToast(nextShow ? "Section heading restored live!" : "Section heading removed from MILA app.");
+          await refreshAllData(false);
+        } catch (err) {
+          showToast(err.message || "Could not update heading visibility.");
+        } finally {
+          toggleDivHeadingBtn.disabled = !writable;
+        }
+      }
+    });
+
+    container.appendChild(
+      el("div", { className: "record-card", style: "margin-bottom:18px;" }, [
+        el("div", { className: "record-top", style: "margin-bottom:10px;" }, [
+          el("div", { style: "display:flex;gap:8px;align-items:center;flex-wrap:wrap;" }, [
+            pill("Section Headline & Subtitle", "gold"),
+            pill(headingVisible ? "Visible" : "Deleted / Hidden", headingVisible ? "emerald" : "muted")
+          ]),
+          el("span", { className: "record-small", text: configRow && configRow.updated_at ? "Updated " + formatTimestamp(configRow.updated_at) : "Default Heading Active" })
+        ]),
+        el("div", { className: "form-grid" }, [
+          el("div", { className: "field" }, [el("label", { text: "Top Eyebrow Label" }), divEyebrowInput]),
+          el("div", { className: "field" }, [el("label", { text: "Main Section Headline" }), divTitleInput]),
+          el("div", { className: "field", style: "grid-column:1 / -1;" }, [el("label", { text: "Section Subtitle" }), divSubtitleInput])
+        ]),
+        writable
+          ? el("div", { className: "record-actions", style: "margin-top:12px;" }, [saveDivHeadingBtn, toggleDivHeadingBtn])
+          : null
+      ])
     );
 
     if (displayList.length === 0) {
@@ -4768,8 +5870,45 @@
       return;
     }
 
+    async function moveDivisionOrder(index, delta) {
+      const targetIndex = index + delta;
+      if (targetIndex < 0 || targetIndex >= displayList.length) return;
+      const reordered = displayList.slice();
+      const tmp = reordered[index];
+      reordered[index] = reordered[targetIndex];
+      reordered[targetIndex] = tmp;
+      try {
+        if (!isManaged) {
+          await materializeDefaultsExcept(null);
+          for (let i = 0; i < reordered.length; i++) {
+            const newCode = String(i + 1).padStart(2, "0");
+            await mutateTable(
+              "PATCH",
+              "/rest/v1/website_content?page_key=eq." + encodeURIComponent(reordered[i].page_key),
+              { eyebrow: newCode },
+              { module: "WEBSITE_CONTENT_MANAGEMENT", action: "UPDATE", targetId: reordered[i].page_key, summary: "Sorted division to #" + newCode }
+            );
+          }
+        } else {
+          for (let i = 0; i < reordered.length; i++) {
+            const newCode = String(i + 1).padStart(2, "0");
+            await mutateTable(
+              "PATCH",
+              "/rest/v1/website_content?id=eq." + encodeURIComponent(reordered[i].id),
+              { eyebrow: newCode },
+              { module: "WEBSITE_CONTENT_MANAGEMENT", action: "UPDATE", targetId: reordered[i].id, summary: "Sorted division to #" + newCode }
+            );
+          }
+        }
+        showToast("Division order updated live!");
+        await refreshAllData(false);
+      } catch (err) {
+        showToast(err.message || "Could not reorder divisions.");
+      }
+    }
+
     const listEl = el("div", { className: "records-list" });
-    displayList.forEach((item) => {
+    displayList.forEach((item, idx) => {
       const bullets = String(item.highlights || "")
         .split("\n")
         .map((l) => l.trim().replace(/^[•\-]\s*/, ""))
@@ -4799,6 +5938,12 @@
       if (writable) {
         cardBody.push(
           el("div", { className: "record-actions" }, [
+            idx > 0
+              ? el("button", { type: "button", className: "btn btn-ghost btn-sm", text: "↑ Up", onClick: () => moveDivisionOrder(idx, -1) })
+              : null,
+            idx < displayList.length - 1
+              ? el("button", { type: "button", className: "btn btn-ghost btn-sm", text: "↓ Down", onClick: () => moveDivisionOrder(idx, 1) })
+              : null,
             el("button", {
               type: "button",
               className: "btn btn-outline btn-sm",
@@ -5726,6 +6871,8 @@
 
   function renderActiveModule() {
     const mod = MODULES.find((m) => m.id === state.activeModule) || MODULES[0];
+    const groupEl = document.getElementById("topbarGroupLabel");
+    if (groupEl) groupEl.textContent = mod.group || "MILA Admin";
     document.getElementById("topbarModuleTitle").textContent = mod.label;
     const container = document.getElementById("moduleContent");
     clearNode(container);
@@ -5802,6 +6949,9 @@
           onBeforeCreate: (p) => { p.image_key = "hero_hotel"; }
         });
         break;
+      case "frontend_builder":
+        renderFrontEndBuilder(container);
+        break;
       case "home_hero":
         renderHomeHeroManager(container);
         break;
@@ -5823,7 +6973,7 @@
           subtitle: "Edit headlines, copy, and call-to-action labels",
           singular: "Page Content",
           addLabel: "Add Page",
-          items: (state.data.pages || []).filter((p) => !isPromoBannerRow(p) && !isContactDetailsRow(p) && !isHomeHeroRow(p) && !isDivisionRow(p) && !isDivisionConfigRow(p) && !isTrackMetricRow(p) && !isTrackRecordConfigRow(p)),
+          items: (state.data.pages || []).filter((p) => !isPromoBannerRow(p) && !isContactDetailsRow(p) && !isHomeHeroRow(p) && !isDivisionRow(p) && !isDivisionConfigRow(p) && !isTrackMetricRow(p) && !isTrackRecordConfigRow(p) && !isHomeBlockRow(p) && !isCustomHomeSectionRow(p)),
           getTitle: (p) => (p.page_title || "") + " (" + (p.page_key || "") + ")",
           getBadge: (p) => p.eyebrow || "",
           getBody: (p) => p.headline || p.body_copy || "",
@@ -5950,10 +7100,14 @@
     }
 
     const liveSyncBtn = document.getElementById("liveSyncBtn");
+    const liveSyncText = document.getElementById("liveSyncText");
     if (liveSyncBtn) {
       liveSyncBtn.addEventListener("click", () => {
         state.liveSyncEnabled = !state.liveSyncEnabled;
-        liveSyncBtn.textContent = state.liveSyncEnabled ? "Live Sync: ON" : "Live Sync: OFF";
+        liveSyncBtn.classList.toggle("paused", !state.liveSyncEnabled);
+        if (liveSyncText) {
+          liveSyncText.textContent = state.liveSyncEnabled ? "Live" : "Paused";
+        }
         if (state.liveSyncEnabled) {
           startLiveSyncPolling();
           showToast("Live Sync enabled (checking every 10s for new enquiries).");
@@ -5971,9 +7125,30 @@
     }
     const sidebarChangePasswordBtn = document.getElementById("sidebarChangePasswordBtn");
     if (sidebarChangePasswordBtn) {
-      sidebarChangePasswordBtn.addEventListener("click", openChangePasswordModal);
+      sidebarChangePasswordBtn.addEventListener("click", () => {
+        closeMobileDrawer();
+        openChangePasswordModal();
+      });
     }
     document.getElementById("signOutBtn").addEventListener("click", handleSignOut);
+    const sidebarSignOutBtn = document.getElementById("sidebarSignOutBtn");
+    if (sidebarSignOutBtn) {
+      sidebarSignOutBtn.addEventListener("click", () => {
+        closeMobileDrawer();
+        handleSignOut();
+      });
+    }
+    const sidebarSearchInput = document.getElementById("sidebarSearchInput");
+    if (sidebarSearchInput) {
+      sidebarSearchInput.addEventListener("input", (e) => {
+        state.sidebarQuery = e.target.value || "";
+        renderSidebar();
+      });
+    }
+    const sidebarCloseBtn = document.getElementById("sidebarCloseBtn");
+    if (sidebarCloseBtn) {
+      sidebarCloseBtn.addEventListener("click", closeMobileDrawer);
+    }
     document.getElementById("modalCloseBtn").addEventListener("click", closeModal);
     document.getElementById("modalBackdrop").addEventListener("click", (e) => {
       if (e.target.id === "modalBackdrop") closeModal();
@@ -5981,14 +7156,14 @@
     const sidebar = document.getElementById("sidebar");
     const sidebarBackdrop = document.getElementById("sidebarBackdrop");
     document.getElementById("mobileMenuBtn").addEventListener("click", () => {
-      const isOpen = sidebar.classList.toggle("open");
-      if (sidebarBackdrop) sidebarBackdrop.classList.toggle("hidden", !isOpen);
+      if (sidebar.classList.contains("open")) {
+        closeMobileDrawer();
+      } else {
+        openMobileDrawer();
+      }
     });
     if (sidebarBackdrop) {
-      sidebarBackdrop.addEventListener("click", () => {
-        sidebar.classList.remove("open");
-        sidebarBackdrop.classList.add("hidden");
-      });
+      sidebarBackdrop.addEventListener("click", closeMobileDrawer);
     }
 
     // Keep session alive & fresh whenever admin returns from another app or browser tab

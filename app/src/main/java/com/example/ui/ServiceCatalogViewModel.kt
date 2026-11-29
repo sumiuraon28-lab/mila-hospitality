@@ -2,10 +2,11 @@ package com.example.ui
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.example.data.BusinessDivision
 import com.example.data.CaseStudy
 import com.example.data.ConsultancyService
 import com.example.data.ContactDetails
+import com.example.data.DivisionsSection
+import com.example.data.HomeFrontEndConfig
 import com.example.data.HomeHeroContent
 import com.example.data.HospitalityRole
 import com.example.data.MilaCatalog
@@ -18,12 +19,15 @@ import com.example.data.Testimonial
 import com.example.data.TrackRecordSection
 import com.example.data.isBusinessDivision
 import com.example.data.isContactDetails
+import com.example.data.isCustomHomeSection
 import com.example.data.isDivisionConfig
+import com.example.data.isHomeBlock
 import com.example.data.isHomeHero
 import com.example.data.isPromoBanner
 import com.example.data.isTrackMetric
 import com.example.data.isTrackRecordConfig
-import com.example.data.toBusinessDivision
+import com.example.data.parseDivisionsSection
+import com.example.data.parseHomeFrontEndConfig
 import com.example.data.toContactDetails
 import com.example.data.toHomeHeroContent
 import com.example.data.toImpactMetric
@@ -62,10 +66,12 @@ class ServiceCatalogViewModel(
     val contactDetails: StateFlow<ContactDetails> = _contactDetails.asStateFlow()
     private val _homeHero = MutableStateFlow(HomeHeroContent())
     val homeHero: StateFlow<HomeHeroContent> = _homeHero.asStateFlow()
-    private val _divisions = MutableStateFlow(MilaCatalog.divisions)
-    val divisions: StateFlow<List<BusinessDivision>> = _divisions.asStateFlow()
+    private val _divisionsSection = MutableStateFlow(DivisionsSection())
+    val divisionsSection: StateFlow<DivisionsSection> = _divisionsSection.asStateFlow()
     private val _trackRecord = MutableStateFlow(TrackRecordSection())
     val trackRecord: StateFlow<TrackRecordSection> = _trackRecord.asStateFlow()
+    private val _homeFrontEnd = MutableStateFlow(HomeFrontEndConfig())
+    val homeFrontEnd: StateFlow<HomeFrontEndConfig> = _homeFrontEnd.asStateFlow()
     private val shownAutoPopupIds = mutableSetOf<String>()
 
     init {
@@ -104,19 +110,16 @@ class ServiceCatalogViewModel(
             }
             supabaseDb.fetchPublishedWebsiteContent().onSuccess { list ->
                 _websiteContent.value = list.filterNot {
-                    it.isPromoBanner() || it.isContactDetails() || it.isHomeHero() || it.isBusinessDivision() || it.isDivisionConfig() || it.isTrackMetric() || it.isTrackRecordConfig()
+                    it.isPromoBanner() || it.isContactDetails() || it.isHomeHero() || it.isBusinessDivision() || it.isDivisionConfig() || it.isTrackMetric() || it.isTrackRecordConfig() || it.isHomeBlock() || it.isCustomHomeSection()
                 }
                 _promoBanners.value = list.filter { it.isPromoBanner() }.map { it.toPromoBanner() }
                 list.firstOrNull { it.isContactDetails() }?.let { _contactDetails.value = it.toContactDetails() }
                 list.firstOrNull { it.isHomeHero() }?.let { _homeHero.value = it.toHomeHeroContent() }
                 val hasManagedDivisions = list.any { it.isDivisionConfig() || it.isBusinessDivision() }
                 if (hasManagedDivisions) {
-                    _divisions.value = list
-                        .filter { it.isBusinessDivision() }
-                        .map { it.toBusinessDivision() }
-                        .sortedBy { it.code.padStart(3, '0') }
+                    _divisionsSection.value = parseDivisionsSection(list)
                 } else {
-                    _divisions.value = MilaCatalog.divisions
+                    _divisionsSection.value = DivisionsSection()
                 }
                 val hasManagedTrackRecord = list.any { it.isTrackRecordConfig() || it.isTrackMetric() }
                 if (hasManagedTrackRecord) {
@@ -134,6 +137,12 @@ class ServiceCatalogViewModel(
                     )
                 } else {
                     _trackRecord.value = TrackRecordSection()
+                }
+                val hasManagedFrontEnd = list.any { it.isHomeBlock() || it.isCustomHomeSection() }
+                if (hasManagedFrontEnd) {
+                    _homeFrontEnd.value = parseHomeFrontEndConfig(list)
+                } else {
+                    _homeFrontEnd.value = HomeFrontEndConfig()
                 }
             }
         }
@@ -194,7 +203,7 @@ class ServiceCatalogViewModel(
         if (!supabaseDb.isConfigured()) return
         viewModelScope.launch {
             supabaseDb.fetchPublishedDivisions().onSuccess { managed ->
-                _divisions.value = managed ?: MilaCatalog.divisions
+                _divisionsSection.value = managed ?: DivisionsSection()
             }
         }
     }
@@ -204,6 +213,15 @@ class ServiceCatalogViewModel(
         viewModelScope.launch {
             supabaseDb.fetchPublishedTrackRecord().onSuccess { managed ->
                 _trackRecord.value = managed ?: TrackRecordSection()
+            }
+        }
+    }
+
+    fun refreshHomeFrontEnd() {
+        if (!supabaseDb.isConfigured()) return
+        viewModelScope.launch {
+            supabaseDb.fetchPublishedHomeFrontEndConfig().onSuccess { managed ->
+                _homeFrontEnd.value = managed ?: HomeFrontEndConfig()
             }
         }
     }

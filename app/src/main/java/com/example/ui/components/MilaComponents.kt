@@ -378,20 +378,26 @@ fun SectionHeading(
     modifier: Modifier = Modifier
 ) {
     Column(modifier = modifier.fillMaxWidth()) {
-        Text(
-            text = eyebrow.uppercase(),
-            style = MaterialTheme.typography.labelMedium.copy(
-                color = MilaChampagneGold,
-                letterSpacing = 1.8.sp
+        if (eyebrow.isNotBlank()) {
+            Text(
+                text = eyebrow.uppercase(),
+                style = MaterialTheme.typography.labelMedium.copy(
+                    color = MilaChampagneGold,
+                    letterSpacing = 1.8.sp
+                )
             )
-        )
-        Spacer(modifier = Modifier.height(6.dp))
-        Text(
-            text = title,
-            style = MaterialTheme.typography.headlineMedium.copy(
-                color = MilaIvory
+            if (title.isNotBlank()) {
+                Spacer(modifier = Modifier.height(6.dp))
+            }
+        }
+        if (title.isNotBlank()) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.headlineMedium.copy(
+                    color = MilaIvory
+                )
             )
-        )
+        }
         if (!subtitle.isNullOrBlank()) {
             Spacer(modifier = Modifier.height(6.dp))
             Text(

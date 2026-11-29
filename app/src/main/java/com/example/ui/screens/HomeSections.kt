@@ -57,6 +57,9 @@ import com.example.data.BusinessDivision
 import com.example.data.CaseStudy
 import com.example.data.ConsultationServiceType
 import com.example.data.ContactDetails
+import com.example.data.CustomHomeSection
+import com.example.data.HomeBlockContent
+import com.example.data.HomeFrontEndConfig
 import com.example.data.HomeHeroContent
 import com.example.data.HospitalityRole
 import com.example.data.MilaCatalog
@@ -135,6 +138,7 @@ fun HeroAtelierBanner(
 @Composable
 fun CompanyIntroductionCard(
     onReadAboutUs: () -> Unit,
+    block: HomeBlockContent = HomeFrontEndConfig().introBlock,
     modifier: Modifier = Modifier
 ) {
     Card(
@@ -147,26 +151,124 @@ fun CompanyIntroductionCard(
             modifier = Modifier.padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Text(
-                text = "MILA HOSPITALITY CONSULTANT",
-                style = MaterialTheme.typography.labelMedium.copy(
-                    color = MilaChampagneGold,
-                    letterSpacing = 1.6.sp
+            if (block.eyebrow.isNotBlank()) {
+                Text(
+                    text = block.eyebrow.uppercase(),
+                    style = MaterialTheme.typography.labelMedium.copy(
+                        color = MilaChampagneGold,
+                        letterSpacing = 1.6.sp
+                    )
                 )
-            )
-            Text(
-                text = "International Consulting Standards Tailored for Indian Hospitality",
-                style = MaterialTheme.typography.headlineSmall.copy(color = MilaIvory)
-            )
-            Text(
-                text = "Built on 15+ years of operational leadership, MILA partners with hotel owners, heritage palace trusts, restaurateurs, and hospitality leaders across three focused divisions: MILA Consultancy, MILA Talent, and MILA Academy & Expertise.",
-                style = MaterialTheme.typography.bodyMedium.copy(color = MilaIvoryMuted)
-            )
-            GoldOutlineButton(
-                text = "Discover About Us",
-                onClick = onReadAboutUs,
-                testTag = "home_intro_about_button"
-            )
+            }
+            if (block.title.isNotBlank()) {
+                Text(
+                    text = block.title,
+                    style = MaterialTheme.typography.headlineSmall.copy(color = MilaIvory)
+                )
+            }
+            if (block.body.isNotBlank()) {
+                Text(
+                    text = block.body,
+                    style = MaterialTheme.typography.bodyMedium.copy(color = MilaIvoryMuted)
+                )
+            }
+            if (block.ctaLabel.isNotBlank()) {
+                GoldOutlineButton(
+                    text = block.ctaLabel,
+                    onClick = onReadAboutUs,
+                    testTag = "home_intro_about_button"
+                )
+            }
+        }
+    }
+}
+
+@Composable
+fun CustomHomeSectionCard(
+    section: CustomHomeSection,
+    onActionClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Card(
+        onClick = onActionClick,
+        modifier = modifier
+            .fillMaxWidth()
+            .testTag("custom_home_section_${section.id}"),
+        colors = CardDefaults.cardColors(containerColor = MilaCharcoalElevated),
+        border = BorderStroke(1.dp, MilaGoldMuted),
+        shape = MaterialTheme.shapes.large
+    ) {
+        Column(
+            modifier = Modifier.padding(18.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            if (section.eyebrow.isNotBlank()) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = section.eyebrow.uppercase(),
+                        style = MaterialTheme.typography.labelMedium.copy(
+                            color = MilaChampagneGold,
+                            letterSpacing = 1.5.sp
+                        )
+                    )
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
+                        contentDescription = "Open ${section.title}",
+                        tint = MilaChampagneGold,
+                        modifier = Modifier.size(18.dp)
+                    )
+                }
+            }
+            if (section.title.isNotBlank()) {
+                Text(
+                    text = section.title,
+                    style = MaterialTheme.typography.headlineSmall.copy(color = MilaIvory)
+                )
+            }
+            if (section.tagline.isNotBlank()) {
+                Text(
+                    text = section.tagline,
+                    style = MaterialTheme.typography.titleSmall.copy(color = MilaChampagneGold)
+                )
+            }
+            if (section.description.isNotBlank()) {
+                Text(
+                    text = section.description,
+                    style = MaterialTheme.typography.bodyMedium.copy(color = MilaIvoryMuted)
+                )
+            }
+            if (section.highlights.isNotEmpty()) {
+                HorizontalDivider(color = MilaGoldSubtle)
+                section.highlights.forEach { bullet ->
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.CheckCircle,
+                            contentDescription = null,
+                            tint = MilaChampagneGold,
+                            modifier = Modifier.size(15.dp)
+                        )
+                        Text(
+                            text = bullet,
+                            style = MaterialTheme.typography.bodySmall.copy(color = MilaIvory)
+                        )
+                    }
+                }
+            }
+            if (section.ctaLabel.isNotBlank()) {
+                Spacer(modifier = Modifier.height(2.dp))
+                GoldOutlineButton(
+                    text = section.ctaLabel,
+                    onClick = onActionClick,
+                    testTag = "custom_home_cta_${section.id}"
+                )
+            }
         }
     }
 }
@@ -246,6 +348,7 @@ fun BusinessDivisionCard(
 @Composable
 fun MixologySpotlightCard(
     onExploreExpertise: () -> Unit,
+    block: HomeBlockContent = HomeFrontEndConfig().mixologyBlock,
     modifier: Modifier = Modifier
 ) {
     Card(
@@ -265,7 +368,7 @@ fun MixologySpotlightCard(
             ) {
                 Image(
                     painter = painterResource(id = R.drawable.img_mixology_bar_1795637233060),
-                    contentDescription = "Award-Winning Mixology Craft Cocktail Bar",
+                    contentDescription = block.title.ifBlank { "Featured Hospitality Spotlight" },
                     contentScale = ContentScale.Crop,
                     modifier = Modifier.fillMaxSize()
                 )
@@ -274,54 +377,62 @@ fun MixologySpotlightCard(
                         .fillMaxSize()
                         .background(Brush.verticalGradient(listOf(Color.Transparent, Color(0xCC191D1B))))
                 )
-                Row(
-                    modifier = Modifier
-                        .align(Alignment.BottomStart)
-                        .padding(16.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.WineBar,
-                        contentDescription = null,
-                        tint = MilaChampagneGold,
-                        modifier = Modifier.size(20.dp)
-                    )
-                    Text(
-                        text = "AWARD-WINNING THREE-TIME CHAMPION MIXOLOGIST",
-                        style = MaterialTheme.typography.labelMedium.copy(
-                            color = MilaChampagneGold,
-                            letterSpacing = 1.2.sp
+                if (block.eyebrow.isNotBlank()) {
+                    Row(
+                        modifier = Modifier
+                            .align(Alignment.BottomStart)
+                            .padding(16.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.WineBar,
+                            contentDescription = null,
+                            tint = MilaChampagneGold,
+                            modifier = Modifier.size(20.dp)
                         )
-                    )
+                        Text(
+                            text = block.eyebrow.uppercase(),
+                            style = MaterialTheme.typography.labelMedium.copy(
+                                color = MilaChampagneGold,
+                                letterSpacing = 1.2.sp
+                            )
+                        )
+                    }
                 }
             }
             Column(
                 modifier = Modifier.padding(18.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Text(
-                    text = "Specialist Mixology & Beverage Lab",
-                    style = MaterialTheme.typography.headlineSmall.copy(color = MilaIvory)
-                )
-                Text(
-                    text = "Bespoke cocktail programs, ergonomic speed-bar engineering, zero-waste botanical prep workflows, and hands-on bar-team mastery.",
-                    style = MaterialTheme.typography.bodyMedium.copy(color = MilaIvoryMuted)
-                )
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
+                if (block.title.isNotBlank()) {
                     Text(
-                        text = "Explore MILA Academy & Expertise",
-                        style = MaterialTheme.typography.labelLarge.copy(color = MilaChampagneGold)
+                        text = block.title,
+                        style = MaterialTheme.typography.headlineSmall.copy(color = MilaIvory)
                     )
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
-                        contentDescription = null,
-                        tint = MilaChampagneGold,
-                        modifier = Modifier.size(16.dp)
+                }
+                if (block.body.isNotBlank()) {
+                    Text(
+                        text = block.body,
+                        style = MaterialTheme.typography.bodyMedium.copy(color = MilaIvoryMuted)
                     )
+                }
+                if (block.ctaLabel.isNotBlank()) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Text(
+                            text = block.ctaLabel,
+                            style = MaterialTheme.typography.labelLarge.copy(color = MilaChampagneGold)
+                        )
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
+                            contentDescription = null,
+                            tint = MilaChampagneGold,
+                            modifier = Modifier.size(16.dp)
+                        )
+                    }
                 }
             }
         }
@@ -332,6 +443,7 @@ fun MixologySpotlightCard(
 fun HomeRecruitmentSection(
     onBrowseCareers: () -> Unit,
     openRoles: List<HospitalityRole> = MilaCatalog.openRoles,
+    block: HomeBlockContent = HomeFrontEndConfig().careersBlock,
     modifier: Modifier = Modifier
 ) {
     Column(
@@ -339,9 +451,9 @@ fun HomeRecruitmentSection(
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         SectionHeading(
-            eyebrow = "MILA Talent • Recruitment",
-            title = "Hospitality Executive Search & Careers",
-            subtitle = "Connecting properties with vetted General Managers, Executive Chefs, Mixologists, and pre-opening hospitality teams."
+            eyebrow = block.eyebrow,
+            title = block.title,
+            subtitle = block.subtitle.takeIf { it.isNotBlank() }
         )
 
         openRoles.take(2).forEach { role ->
@@ -381,7 +493,7 @@ fun HomeRecruitmentSection(
         }
 
         GoldFilledButton(
-            text = "I AM LOOKING FOR A JOB",
+            text = block.ctaLabel.ifBlank { "I AM LOOKING FOR A JOB" },
             onClick = onBrowseCareers,
             testTag = "iam_looking_for_job_button",
             modifier = Modifier.fillMaxWidth()
@@ -580,6 +692,7 @@ fun HomeContactInfoCard(
     onContactUs: () -> Unit,
     onIndustries: () -> Unit,
     contactDetails: ContactDetails = ContactDetails(),
+    block: HomeBlockContent = HomeFrontEndConfig().contactBlock,
     modifier: Modifier = Modifier
 ) {
     Card(
@@ -592,17 +705,21 @@ fun HomeContactInfoCard(
             modifier = Modifier.padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Text(
-                text = "CONTACT & REGIONAL COVERAGE",
-                style = MaterialTheme.typography.labelMedium.copy(
-                    color = MilaChampagneGold,
-                    letterSpacing = 1.6.sp
+            if (block.eyebrow.isNotBlank()) {
+                Text(
+                    text = block.eyebrow.uppercase(),
+                    style = MaterialTheme.typography.labelMedium.copy(
+                        color = MilaChampagneGold,
+                        letterSpacing = 1.6.sp
+                    )
                 )
-            )
-            Text(
-                text = "Partner With MILA Across India",
-                style = MaterialTheme.typography.headlineSmall.copy(color = MilaIvory)
-            )
+            }
+            if (block.title.isNotBlank()) {
+                Text(
+                    text = block.title,
+                    style = MaterialTheme.typography.headlineSmall.copy(color = MilaIvory)
+                )
+            }
             if (contactDetails.phone.isNotBlank()) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
@@ -627,15 +744,17 @@ fun HomeContactInfoCard(
                     )
                 }
             }
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                Icon(Icons.Rounded.Public, contentDescription = null, tint = MilaChampagneGold, modifier = Modifier.size(18.dp))
-                Text(
-                    text = "Mumbai & West • New Delhi NCR • Bengaluru & South • Rajasthan & Goa",
-                    style = MaterialTheme.typography.bodySmall.copy(color = MilaIvory)
-                )
+            if (block.body.isNotBlank()) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Icon(Icons.Rounded.Public, contentDescription = null, tint = MilaChampagneGold, modifier = Modifier.size(18.dp))
+                    Text(
+                        text = block.body,
+                        style = MaterialTheme.typography.bodySmall.copy(color = MilaIvory)
+                    )
+                }
             }
             Row(
                 verticalAlignment = Alignment.CenterVertically,
@@ -652,7 +771,7 @@ fun HomeContactInfoCard(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                GoldFilledButton("Contact Us", onContactUs, "home_contact_us_btn", Modifier.weight(1f))
+                GoldFilledButton(block.ctaLabel.ifBlank { "Contact Us" }, onContactUs, "home_contact_us_btn", Modifier.weight(1f))
                 GoldOutlineButton("Industries", onIndustries, "home_industries_btn", Modifier.weight(1f))
             }
         }

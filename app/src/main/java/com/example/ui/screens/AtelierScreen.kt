@@ -37,11 +37,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.data.BusinessDivision
 import com.example.data.CaseStudy
 import com.example.data.ConsultancyService
 import com.example.data.ConsultationServiceType
 import com.example.data.ContactDetails
+import com.example.data.DivisionsSection
+import com.example.data.HomeFrontEndConfig
 import com.example.data.HomeHeroContent
 import com.example.data.HospitalityRole
 import com.example.data.MilaCatalog
@@ -77,8 +78,9 @@ fun AtelierScreen(
     onSubmitReview: (reviewerName: String, engagementContext: String, rating: Int, quote: String, onSuccess: () -> Unit) -> Unit = { _, _, _, _, _ -> },
     contactDetails: ContactDetails = ContactDetails(),
     homeHero: HomeHeroContent = HomeHeroContent(),
-    divisions: List<BusinessDivision> = MilaCatalog.divisions,
+    divisionsSection: DivisionsSection = DivisionsSection(),
     trackRecord: TrackRecordSection = TrackRecordSection(),
+    homeFrontEnd: HomeFrontEndConfig = HomeFrontEndConfig(),
     modifier: Modifier = Modifier
 ) {
     var selectedCaseStudy by remember { mutableStateOf<CaseStudy?>(null) }
@@ -128,46 +130,51 @@ fun AtelierScreen(
                 }
             }
 
-            item {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text(
-                        text = "ALL PAGES",
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            color = MilaChampagneGold,
-                            letterSpacing = 1.6.sp
-                        ),
-                        modifier = Modifier.padding(horizontal = 20.dp)
-                    )
-                    LazyRow(
-                        contentPadding = PaddingValues(horizontal = 20.dp),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        items(quickDirectory) { (label, route) ->
-                            FilterChip(
-                                selected = false,
-                                onClick = { onNavigateRoute(route) },
-                                label = { Text(label) },
-                                colors = FilterChipDefaults.filterChipColors(
-                                    containerColor = MilaCharcoalSurface,
-                                    labelColor = MilaIvory
-                                ),
-                                border = FilterChipDefaults.filterChipBorder(
-                                    enabled = true,
+            if (homeFrontEnd.showQuickNav) {
+                item {
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Text(
+                            text = homeFrontEnd.quickNavLabel.uppercase(),
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                color = MilaChampagneGold,
+                                letterSpacing = 1.6.sp
+                            ),
+                            modifier = Modifier.padding(horizontal = 20.dp)
+                        )
+                        LazyRow(
+                            contentPadding = PaddingValues(horizontal = 20.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            items(quickDirectory) { (label, route) ->
+                                FilterChip(
                                     selected = false,
-                                    borderColor = MilaGoldSubtle
-                                ),
-                                modifier = Modifier.testTag("home_quick_$route")
-                            )
+                                    onClick = { onNavigateRoute(route) },
+                                    label = { Text(label) },
+                                    colors = FilterChipDefaults.filterChipColors(
+                                        containerColor = MilaCharcoalSurface,
+                                        labelColor = MilaIvory
+                                    ),
+                                    border = FilterChipDefaults.filterChipBorder(
+                                        enabled = true,
+                                        selected = false,
+                                        borderColor = MilaGoldSubtle
+                                    ),
+                                    modifier = Modifier.testTag("home_quick_$route")
+                                )
+                            }
                         }
                     }
                 }
             }
 
-            item {
-                CompanyIntroductionCard(
-                    onReadAboutUs = { onNavigateRoute("about_us") },
-                    modifier = Modifier.padding(horizontal = 20.dp)
-                )
+            if (homeFrontEnd.introBlock.visible) {
+                item {
+                    CompanyIntroductionCard(
+                        onReadAboutUs = { onNavigateRoute(homeFrontEnd.introBlock.targetRoute) },
+                        block = homeFrontEnd.introBlock,
+                        modifier = Modifier.padding(horizontal = 20.dp)
+                    )
+                }
             }
 
             if (trackRecord.metrics.isNotEmpty()) {
@@ -204,7 +211,7 @@ fun AtelierScreen(
                 }
             }
 
-            if (divisions.isNotEmpty()) {
+            if (divisionsSection.divisions.isNotEmpty()) {
                 item {
                     Column(
                         modifier = Modifier
@@ -212,12 +219,17 @@ fun AtelierScreen(
                             .padding(horizontal = 20.dp),
                         verticalArrangement = Arrangement.spacedBy(14.dp)
                     ) {
-                        SectionHeading(
-                            eyebrow = "Core Business Divisions",
-                            title = "Consultancy, Talent & Academy",
-                            subtitle = "Select a division to explore specialized advisory services, hospitality careers, or training programs."
-                        )
-                        divisions.forEach { division ->
+                        val hasHeadingText = divisionsSection.eyebrow.isNotBlank() ||
+                            divisionsSection.title.isNotBlank() ||
+                            divisionsSection.subtitle.isNotBlank()
+                        if (divisionsSection.showHeading && hasHeadingText) {
+                            SectionHeading(
+                                eyebrow = divisionsSection.eyebrow,
+                                title = divisionsSection.title,
+                                subtitle = divisionsSection.subtitle.takeIf { it.isNotBlank() }
+                            )
+                        }
+                        divisionsSection.divisions.forEach { division ->
                             BusinessDivisionCard(
                                 division = division,
                                 onClick = { onNavigateRoute(division.targetRoute) }
@@ -227,116 +239,139 @@ fun AtelierScreen(
                 }
             }
 
-            item {
-                MixologySpotlightCard(
-                    onExploreExpertise = { onNavigateRoute("our_expertise") },
-                    modifier = Modifier.padding(horizontal = 20.dp)
-                )
-            }
-
-            item {
-                HomeRecruitmentSection(
-                    openRoles = openRoles,
-                    onBrowseCareers = { onNavigateRoute("careers") },
-                    modifier = Modifier.padding(horizontal = 20.dp)
-                )
-            }
-
-            item {
-                Column(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(16.dp)
-                ) {
-                    SectionHeading(
-                        eyebrow = "Our Portfolio",
-                        title = "Pre-Opening & Culinary Highlights",
-                        subtitle = "Tap any highlight to inspect operational scope or browse our full portfolio.",
+            if (homeFrontEnd.customSections.isNotEmpty()) {
+                items(homeFrontEnd.customSections, key = { it.id }) { customSection ->
+                    CustomHomeSectionCard(
+                        section = customSection,
+                        onActionClick = { onNavigateRoute(customSection.targetRoute) },
                         modifier = Modifier.padding(horizontal = 20.dp)
-                    )
-
-                    LazyRow(
-                        contentPadding = PaddingValues(horizontal = 20.dp),
-                        horizontalArrangement = Arrangement.spacedBy(16.dp)
-                    ) {
-                        items(portfolioItems.take(4), key = { it.id }) { study ->
-                            CaseStudyCard(
-                                study = study,
-                                onClick = { selectedCaseStudy = study },
-                                modifier = Modifier.width(300.dp)
-                            )
-                        }
-                    }
-
-                    GoldOutlineButton(
-                        text = "View Full Portfolio",
-                        onClick = { onNavigateRoute("our_portfolio") },
-                        testTag = "home_full_portfolio_button",
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 20.dp)
                     )
                 }
             }
 
-            item {
-                Column(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(14.dp)
-                ) {
-                    SectionHeading(
-                        eyebrow = "Partner Perspectives",
-                        title = "Voices of Trust",
-                        subtitle = "Feedback from hospitality owners and operations leaders across our India engagements.",
+            if (homeFrontEnd.mixologyBlock.visible) {
+                item {
+                    MixologySpotlightCard(
+                        onExploreExpertise = { onNavigateRoute(homeFrontEnd.mixologyBlock.targetRoute) },
+                        block = homeFrontEnd.mixologyBlock,
                         modifier = Modifier.padding(horizontal = 20.dp)
                     )
+                }
+            }
 
-                    if (testimonials.isEmpty()) {
-                        Card(
-                            colors = CardDefaults.cardColors(containerColor = MilaCharcoalSurface),
-                            border = BorderStroke(1.dp, MilaGoldSubtle),
-                            shape = MaterialTheme.shapes.large,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 20.dp)
-                        ) {
-                            Text(
-                                text = "Be the first to share your experience with MILA Hospitality.",
-                                style = MaterialTheme.typography.bodyMedium.copy(color = MilaWarmStone),
-                                modifier = Modifier.padding(18.dp)
-                            )
-                        }
-                    } else {
+            if (homeFrontEnd.careersBlock.visible) {
+                item {
+                    HomeRecruitmentSection(
+                        openRoles = openRoles,
+                        onBrowseCareers = { onNavigateRoute(homeFrontEnd.careersBlock.targetRoute) },
+                        block = homeFrontEnd.careersBlock,
+                        modifier = Modifier.padding(horizontal = 20.dp)
+                    )
+                }
+            }
+
+            if (homeFrontEnd.portfolioBlock.visible) {
+                item {
+                    Column(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalArrangement = Arrangement.spacedBy(16.dp)
+                    ) {
+                        SectionHeading(
+                            eyebrow = homeFrontEnd.portfolioBlock.eyebrow,
+                            title = homeFrontEnd.portfolioBlock.title,
+                            subtitle = homeFrontEnd.portfolioBlock.subtitle.takeIf { it.isNotBlank() },
+                            modifier = Modifier.padding(horizontal = 20.dp)
+                        )
+
                         LazyRow(
                             contentPadding = PaddingValues(horizontal = 20.dp),
-                            horizontalArrangement = Arrangement.spacedBy(14.dp)
+                            horizontalArrangement = Arrangement.spacedBy(16.dp)
                         ) {
-                            items(testimonials, key = { it.id }) { testimonial ->
-                                TestimonialCard(
-                                    testimonial = testimonial,
-                                    modifier = Modifier.width(310.dp)
+                            items(portfolioItems.take(4), key = { it.id }) { study ->
+                                CaseStudyCard(
+                                    study = study,
+                                    onClick = { selectedCaseStudy = study },
+                                    modifier = Modifier.width(300.dp)
                                 )
                             }
                         }
-                    }
 
-                    GoldOutlineButton(
-                        text = "Write a Review",
-                        onClick = { showWriteReviewSheet = true },
-                        testTag = "home_write_review_button",
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 20.dp)
-                    )
+                        GoldOutlineButton(
+                            text = homeFrontEnd.portfolioBlock.ctaLabel.ifBlank { "View Full Portfolio" },
+                            onClick = { onNavigateRoute(homeFrontEnd.portfolioBlock.targetRoute) },
+                            testTag = "home_full_portfolio_button",
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 20.dp)
+                        )
+                    }
                 }
             }
 
-            item {
-                HomeContactInfoCard(
-                    onContactUs = { onNavigateRoute("contact_us") },
-                    onIndustries = { onNavigateRoute("industries_we_serve") },
-                    contactDetails = contactDetails,
-                    modifier = Modifier.padding(horizontal = 20.dp)
-                )
+            if (homeFrontEnd.reviewsBlock.visible) {
+                item {
+                    Column(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalArrangement = Arrangement.spacedBy(14.dp)
+                    ) {
+                        SectionHeading(
+                            eyebrow = homeFrontEnd.reviewsBlock.eyebrow,
+                            title = homeFrontEnd.reviewsBlock.title,
+                            subtitle = homeFrontEnd.reviewsBlock.subtitle.takeIf { it.isNotBlank() },
+                            modifier = Modifier.padding(horizontal = 20.dp)
+                        )
+
+                        if (testimonials.isEmpty()) {
+                            Card(
+                                colors = CardDefaults.cardColors(containerColor = MilaCharcoalSurface),
+                                border = BorderStroke(1.dp, MilaGoldSubtle),
+                                shape = MaterialTheme.shapes.large,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 20.dp)
+                            ) {
+                                Text(
+                                    text = "Be the first to share your experience with MILA Hospitality.",
+                                    style = MaterialTheme.typography.bodyMedium.copy(color = MilaWarmStone),
+                                    modifier = Modifier.padding(18.dp)
+                                )
+                            }
+                        } else {
+                            LazyRow(
+                                contentPadding = PaddingValues(horizontal = 20.dp),
+                                horizontalArrangement = Arrangement.spacedBy(14.dp)
+                            ) {
+                                items(testimonials, key = { it.id }) { testimonial ->
+                                    TestimonialCard(
+                                        testimonial = testimonial,
+                                        modifier = Modifier.width(310.dp)
+                                    )
+                                }
+                            }
+                        }
+
+                        GoldOutlineButton(
+                            text = homeFrontEnd.reviewsBlock.ctaLabel.ifBlank { "Write a Review" },
+                            onClick = { showWriteReviewSheet = true },
+                            testTag = "home_write_review_button",
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 20.dp)
+                        )
+                    }
+                }
+            }
+
+            if (homeFrontEnd.contactBlock.visible) {
+                item {
+                    HomeContactInfoCard(
+                        onContactUs = { onNavigateRoute(homeFrontEnd.contactBlock.targetRoute) },
+                        onIndustries = { onNavigateRoute("industries_we_serve") },
+                        contactDetails = contactDetails,
+                        block = homeFrontEnd.contactBlock,
+                        modifier = Modifier.padding(horizontal = 20.dp)
+                    )
+                }
             }
         }
     }
@@ -394,73 +429,5 @@ fun AtelierScreen(
                 }
             )
         }
-    }
-}
-
-@Composable
-private fun PracticeSnapshotSection(
-    services: List<ConsultancyService>,
-    onSelectServicePage: (ConsultancyService) -> Unit,
-    onViewAllServices: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    if (services.isEmpty()) return
-    Column(
-        modifier = modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        SectionHeading(
-            eyebrow = "Service Categories (${services.size})",
-            title = "Complete Consultancy Catalogue",
-            subtitle = "Tap any service category to view its detailed scope, owner benefits, deliverables, and photography."
-        )
-
-        services.forEach { service ->
-            Card(
-                onClick = { onSelectServicePage(service) },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .testTag("home_service_${service.slug}"),
-                colors = CardDefaults.cardColors(containerColor = MilaCharcoalSurface),
-                border = BorderStroke(1.dp, MilaGoldSubtle),
-                shape = MaterialTheme.shapes.medium
-            ) {
-                Row(
-                    modifier = Modifier.padding(16.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Column(
-                        modifier = Modifier.weight(1f),
-                        verticalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
-                        Text(
-                            text = "${service.numberBadge}. ${service.title}",
-                            style = MaterialTheme.typography.titleMedium.copy(color = MilaIvory)
-                        )
-                        if (service.subtitle.isNotBlank()) {
-                            Text(service.subtitle, style = MaterialTheme.typography.bodySmall.copy(color = MilaChampagneGold))
-                        }
-                        Text(
-                            text = "${service.divisionName} • Timeline: ${service.typicalTimeline}",
-                            style = MaterialTheme.typography.bodySmall.copy(color = MilaWarmStone)
-                        )
-                    }
-                    Spacer(modifier = Modifier.width(12.dp))
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
-                        contentDescription = "Open ${service.title}",
-                        tint = MilaChampagneGold
-                    )
-                }
-            }
-        }
-
-        GoldOutlineButton(
-            text = "Explore All ${services.size} Services",
-            onClick = onViewAllServices,
-            testTag = "view_all_advisory_button",
-            modifier = Modifier.fillMaxWidth()
-        )
     }
 }
