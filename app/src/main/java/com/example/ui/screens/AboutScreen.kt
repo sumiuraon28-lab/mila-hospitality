@@ -35,6 +35,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.R
+import com.example.data.AboutPageConfig
 import com.example.data.ImpactMetric
 import com.example.data.MilaCatalog
 import com.example.ui.components.GoldFilledButton
@@ -58,10 +59,12 @@ fun AboutUsScreen(
     onContactUs: () -> Unit,
     onViewExpertise: () -> Unit,
     impactMetrics: List<ImpactMetric> = MilaCatalog.impactMetrics,
+    pageConfig: AboutPageConfig = AboutPageConfig(),
     modifier: Modifier = Modifier
 ) {
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
         val isWide = maxWidth >= 600.dp
+        val heroBitmap = rememberRemoteOrDataBitmap(pageConfig.heroImageUrl)
 
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
@@ -70,22 +73,34 @@ fun AboutUsScreen(
         ) {
             item {
                 SectionHeading(
-                    eyebrow = "About Us • MILA Hospitality Consultant",
-                    title = "Elevating Standards Across Hospitality",
-                    subtitle = "A serious business platform serving the Indian hospitality industry across luxury pre-openings, café & restaurant setups, executive recruitment, and specialist mixology."
+                    eyebrow = pageConfig.eyebrow,
+                    title = pageConfig.title,
+                    subtitle = pageConfig.subtitle.takeIf { it.isNotBlank() }
                 )
             }
 
             item {
-                Image(
-                    painter = painterResource(id = R.drawable.img_hero_hotel_1795637232836),
-                    contentDescription = "MILA Hospitality Luxury Atrium",
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(210.dp)
-                        .clip(MaterialTheme.shapes.large)
-                )
+                if (heroBitmap != null) {
+                    Image(
+                        bitmap = heroBitmap,
+                        contentDescription = pageConfig.title,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(210.dp)
+                            .clip(MaterialTheme.shapes.large)
+                    )
+                } else {
+                    Image(
+                        painter = painterResource(id = R.drawable.img_hero_hotel_1795637232836),
+                        contentDescription = pageConfig.title,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(210.dp)
+                            .clip(MaterialTheme.shapes.large)
+                    )
+                }
             }
 
             if (impactMetrics.isNotEmpty()) {
@@ -109,49 +124,57 @@ fun AboutUsScreen(
                 }
             }
 
-            item {
-                Card(
-                    colors = CardDefaults.cardColors(containerColor = MilaCharcoalElevated),
-                    border = BorderStroke(1.dp, MilaGoldMuted),
-                    shape = MaterialTheme.shapes.large,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Column(
-                        modifier = Modifier.padding(20.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
+            if (pageConfig.showBanner) {
+                item {
+                    Card(
+                        colors = CardDefaults.cardColors(containerColor = MilaCharcoalElevated),
+                        border = BorderStroke(1.dp, MilaGoldMuted),
+                        shape = MaterialTheme.shapes.large,
+                        modifier = Modifier.fillMaxWidth()
                     ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        Column(
+                            modifier = Modifier.padding(20.dp),
+                            verticalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
-                            Icon(
-                                imageVector = Icons.Rounded.EmojiEvents,
-                                contentDescription = null,
-                                tint = MilaChampagneGold,
-                                modifier = Modifier.size(24.dp)
+                            if (pageConfig.bannerBadge.isNotBlank()) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.EmojiEvents,
+                                        contentDescription = null,
+                                        tint = MilaChampagneGold,
+                                        modifier = Modifier.size(24.dp)
+                                    )
+                                    StatusPill(label = pageConfig.bannerBadge, tone = StatusTone.GOLD)
+                                }
+                            }
+                            Text(
+                                text = pageConfig.bannerTitle,
+                                style = MaterialTheme.typography.headlineSmall.copy(color = MilaIvory)
                             )
-                            StatusPill(label = "Three-Time Champion Mixologist", tone = StatusTone.GOLD)
+                            if (pageConfig.bannerBody.isNotBlank()) {
+                                Text(
+                                    text = pageConfig.bannerBody,
+                                    style = MaterialTheme.typography.bodyMedium.copy(color = MilaIvoryMuted)
+                                )
+                            }
                         }
-                        Text(
-                            text = "Three Integrated Divisions Under One Advisory Standard",
-                            style = MaterialTheme.typography.headlineSmall.copy(color = MilaIvory)
-                        )
-                        Text(
-                            text = "With 15+ years of hospitality industry experience, 30+ pre-opening projects, and 20+ café and restaurant setups, MILA unites MILA Consultancy, MILA Talent, and MILA Academy & Expertise.",
-                            style = MaterialTheme.typography.bodyMedium.copy(color = MilaIvoryMuted)
-                        )
                     }
                 }
             }
 
-            item {
-                SectionHeading(
-                    eyebrow = "Our Charter",
-                    title = "How We Partner With Owners"
-                )
+            if (pageConfig.charterEyebrow.isNotBlank() || pageConfig.charterTitle.isNotBlank()) {
+                item {
+                    SectionHeading(
+                        eyebrow = pageConfig.charterEyebrow,
+                        title = pageConfig.charterTitle
+                    )
+                }
             }
 
-            items(MilaCatalog.leadershipPrinciples) { (title, desc) ->
+            items(pageConfig.principles) { (title, desc) ->
                 Card(
                     colors = CardDefaults.cardColors(containerColor = MilaCharcoalSurface),
                     border = BorderStroke(1.dp, MilaGoldSubtle),
@@ -172,8 +195,12 @@ fun AboutUsScreen(
                                 .size(20.dp)
                         )
                         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Text(title, style = MaterialTheme.typography.titleMedium.copy(color = MilaIvory))
-                            Text(desc, style = MaterialTheme.typography.bodySmall.copy(color = MilaIvoryMuted))
+                            if (title.isNotBlank()) {
+                                Text(title, style = MaterialTheme.typography.titleMedium.copy(color = MilaIvory))
+                            }
+                            if (desc.isNotBlank()) {
+                                Text(desc, style = MaterialTheme.typography.bodySmall.copy(color = MilaIvoryMuted))
+                            }
                         }
                     }
                 }
@@ -190,37 +217,43 @@ fun AboutUsScreen(
                         modifier = Modifier.padding(20.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.Public,
-                                contentDescription = null,
-                                tint = MilaChampagneGold
-                            )
-                            Text(
-                                text = "PAN-INDIA HOSPITALITY COVERAGE",
-                                style = MaterialTheme.typography.labelMedium.copy(
-                                    color = MilaChampagneGold,
-                                    letterSpacing = 1.4.sp
+                        if (pageConfig.coverageHeading.isNotBlank()) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Public,
+                                    contentDescription = null,
+                                    tint = MilaChampagneGold
                                 )
-                            )
-                        }
-                        HorizontalDivider(color = MilaGoldSubtle)
-                        MilaCatalog.serviceRegions.forEach { (region, detail) ->
-                            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                 Text(
-                                    text = region,
-                                    style = MaterialTheme.typography.titleSmall.copy(
-                                        color = MilaIvory,
-                                        fontWeight = FontWeight.SemiBold
+                                    text = pageConfig.coverageHeading.uppercase(),
+                                    style = MaterialTheme.typography.labelMedium.copy(
+                                        color = MilaChampagneGold,
+                                        letterSpacing = 1.4.sp
                                     )
                                 )
-                                Text(
-                                    text = detail,
-                                    style = MaterialTheme.typography.bodySmall.copy(color = MilaWarmStone)
-                                )
+                            }
+                            HorizontalDivider(color = MilaGoldSubtle)
+                        }
+                        pageConfig.regions.forEach { (region, detail) ->
+                            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                if (region.isNotBlank()) {
+                                    Text(
+                                        text = region,
+                                        style = MaterialTheme.typography.titleSmall.copy(
+                                            color = MilaIvory,
+                                            fontWeight = FontWeight.SemiBold
+                                        )
+                                    )
+                                }
+                                if (detail.isNotBlank()) {
+                                    Text(
+                                        text = detail,
+                                        style = MaterialTheme.typography.bodySmall.copy(color = MilaWarmStone)
+                                    )
+                                }
                             }
                         }
                         Spacer(modifier = Modifier.height(6.dp))
@@ -229,13 +262,13 @@ fun AboutUsScreen(
                             horizontalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
                             GoldFilledButton(
-                                text = "Contact Us",
+                                text = pageConfig.primaryCta,
                                 onClick = onContactUs,
                                 testTag = "about_contact_button",
                                 modifier = Modifier.weight(1f)
                             )
                             GoldOutlineButton(
-                                text = "MILA Academy",
+                                text = pageConfig.secondaryCta,
                                 onClick = onViewExpertise,
                                 testTag = "about_expertise_button",
                                 modifier = Modifier.weight(1f)

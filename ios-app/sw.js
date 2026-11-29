@@ -1,14 +1,15 @@
-const CACHE_NAME = "mila-ios-pwa-v14";
+const CACHE_NAME = "mila-ios-pwa-v17";
 const SHELL_ASSETS = [
   "./",
   "./index.html",
-  "./styles.css?v=20261128i",
-  "./app.js?v=20261128i",
+  "./styles.css?v=20261128m",
+  "./app.js?v=20261128m",
   "./manifest.json",
   "./apple-touch-icon.png",
   "./icon-192.png",
   "./icon-512.png",
-  "./hero-hotel.jpg"
+  "./hero-hotel.jpg",
+  "./mixology-bar.jpg"
 ];
 
 self.addEventListener("install", (event) => {

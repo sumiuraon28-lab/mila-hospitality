@@ -49,6 +49,8 @@ import com.example.R
 import com.example.data.ConsultancyService
 import com.example.data.ConsultationServiceType
 import com.example.data.MilaCatalog
+import com.example.data.MixologySignature
+import com.example.data.ServicesPageConfig
 import com.example.ui.components.GoldFilledButton
 import com.example.ui.components.GoldOutlineButton
 import com.example.ui.components.SectionHeading
@@ -70,6 +72,8 @@ fun AdvisoryScreen(
     services: List<ConsultancyService>,
     onOpenServiceDetail: (ConsultancyService) -> Unit,
     onRequestMandate: (ConsultationServiceType) -> Unit,
+    pageConfig: ServicesPageConfig = ServicesPageConfig(),
+    mixologySignatures: List<MixologySignature> = MilaCatalog.mixologySignatures,
     modifier: Modifier = Modifier
 ) {
     val allFilterLabel = "All (${services.size})"
@@ -97,9 +101,9 @@ fun AdvisoryScreen(
     ) {
         item {
             SectionHeading(
-                eyebrow = "MILA Consultancy • Complete Service Catalogue",
-                title = "Specialized Hospitality Practices",
-                subtitle = "Select any practice to open its dedicated advisory page, inspect deliverables and owner benefits, or submit an enquiry."
+                eyebrow = pageConfig.eyebrow,
+                title = pageConfig.title,
+                subtitle = pageConfig.subtitle.takeIf { it.isNotBlank() }
             )
         }
 
@@ -143,11 +147,11 @@ fun AdvisoryScreen(
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         Text(
-                            text = "No Published Services in This Category",
+                            text = pageConfig.emptyCategoryTitle,
                             style = MaterialTheme.typography.titleMedium.copy(color = MilaIvory)
                         )
                         Text(
-                            text = "Services published from the MILA Admin Panel will appear here automatically.",
+                            text = pageConfig.emptyCategoryBody,
                             style = MaterialTheme.typography.bodyMedium.copy(color = MilaIvoryMuted)
                         )
                     }
@@ -163,13 +167,17 @@ fun AdvisoryScreen(
             }
         }
 
-        item {
-            Spacer(modifier = Modifier.height(4.dp))
-            MixologyAtelierSection(
-                onCommissionBeverage = {
-                    onRequestMandate(ConsultationServiceType.BAR_BEVERAGE_CONSULTANCY)
-                }
-            )
+        if (pageConfig.showMixologySection) {
+            item {
+                Spacer(modifier = Modifier.height(4.dp))
+                MixologyAtelierSection(
+                    pageConfig = pageConfig,
+                    signatures = mixologySignatures,
+                    onCommissionBeverage = {
+                        onRequestMandate(ConsultationServiceType.BAR_BEVERAGE_CONSULTANCY)
+                    }
+                )
+            }
         }
     }
 }
@@ -310,8 +318,11 @@ private fun ConsultancyServiceCard(
 
 @Composable
 private fun MixologyAtelierSection(
+    pageConfig: ServicesPageConfig,
+    signatures: List<MixologySignature>,
     onCommissionBeverage: () -> Unit
 ) {
+    val mixologyBitmap = rememberRemoteOrDataBitmap(pageConfig.mixologyImageUrl)
     Card(
         modifier = Modifier
             .fillMaxWidth()
@@ -330,36 +341,50 @@ private fun MixologyAtelierSection(
             ) {
                 Icon(
                     imageVector = Icons.Rounded.EmojiEvents,
-                    contentDescription = "Three-Time Champion Mixologist",
+                    contentDescription = pageConfig.mixologyTitle,
                     tint = MilaChampagneGold,
                     modifier = Modifier.size(26.dp)
                 )
                 Column {
-                    Text(
-                        text = "SPECIALIST MIXOLOGY LEADERSHIP",
-                        style = MaterialTheme.typography.labelMedium.copy(
-                            color = MilaChampagneGold,
-                            letterSpacing = 1.6.sp
+                    if (pageConfig.mixologyEyebrow.isNotBlank()) {
+                        Text(
+                            text = pageConfig.mixologyEyebrow.uppercase(),
+                            style = MaterialTheme.typography.labelMedium.copy(
+                                color = MilaChampagneGold,
+                                letterSpacing = 1.6.sp
+                            )
                         )
-                    )
+                    }
                     Text(
-                        text = "Three-Time Champion Mixologist",
+                        text = pageConfig.mixologyTitle,
                         style = MaterialTheme.typography.headlineSmall.copy(color = MilaIvory)
                     )
                 }
             }
 
-            Image(
-                painter = painterResource(id = R.drawable.img_mixology_bar_1795637233060),
-                contentDescription = "Signature Cocktail Atelier",
-                contentScale = ContentScale.Crop,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(170.dp)
-                    .clip(MaterialTheme.shapes.medium)
-            )
+            if (mixologyBitmap != null) {
+                Image(
+                    bitmap = mixologyBitmap,
+                    contentDescription = pageConfig.mixologyTitle,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(170.dp)
+                        .clip(MaterialTheme.shapes.medium)
+                )
+            } else {
+                Image(
+                    painter = painterResource(id = R.drawable.img_mixology_bar_1795637233060),
+                    contentDescription = pageConfig.mixologyTitle,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(170.dp)
+                        .clip(MaterialTheme.shapes.medium)
+                )
+            }
 
-            MilaCatalog.mixologyHonors.forEach { honor ->
+            pageConfig.mixologyHonors.forEach { honor ->
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -380,50 +405,60 @@ private fun MixologyAtelierSection(
                 }
             }
 
-            HorizontalDivider(color = MilaGoldSubtle)
+            if (signatures.isNotEmpty()) {
+                HorizontalDivider(color = MilaGoldSubtle)
 
-            Text(
-                text = "SIGNATURE INDIAN BOTANICAL BENCHMARKS",
-                style = MaterialTheme.typography.labelSmall.copy(
-                    color = MilaChampagneGold,
-                    letterSpacing = 1.4.sp
-                )
-            )
+                if (pageConfig.signaturesHeading.isNotBlank()) {
+                    Text(
+                        text = pageConfig.signaturesHeading.uppercase(),
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            color = MilaChampagneGold,
+                            letterSpacing = 1.4.sp
+                        )
+                    )
+                }
 
-            MilaCatalog.mixologySignatures.forEach { signature ->
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(MaterialTheme.shapes.small)
-                        .background(MilaCharcoalDeep)
-                        .padding(14.dp)
-                ) {
-                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text(
-                            text = signature.name,
-                            style = MaterialTheme.typography.titleSmall.copy(
-                                color = MilaChampagneGold,
-                                fontWeight = FontWeight.SemiBold
+                signatures.forEach { signature ->
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(MaterialTheme.shapes.small)
+                            .background(MilaCharcoalDeep)
+                            .padding(14.dp)
+                    ) {
+                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text(
+                                text = signature.name,
+                                style = MaterialTheme.typography.titleSmall.copy(
+                                    color = MilaChampagneGold,
+                                    fontWeight = FontWeight.SemiBold
+                                )
                             )
-                        )
-                        Text(
-                            text = signature.inspiration,
-                            style = MaterialTheme.typography.labelSmall.copy(color = MilaWarmStone)
-                        )
-                        Text(
-                            text = signature.tastingNotes,
-                            style = MaterialTheme.typography.bodySmall.copy(color = MilaIvoryMuted)
-                        )
-                        Text(
-                            text = signature.glassAndGarnish,
-                            style = MaterialTheme.typography.labelSmall.copy(color = MilaIvory)
-                        )
+                            if (signature.inspiration.isNotBlank()) {
+                                Text(
+                                    text = signature.inspiration,
+                                    style = MaterialTheme.typography.labelSmall.copy(color = MilaWarmStone)
+                                )
+                            }
+                            if (signature.tastingNotes.isNotBlank()) {
+                                Text(
+                                    text = signature.tastingNotes,
+                                    style = MaterialTheme.typography.bodySmall.copy(color = MilaIvoryMuted)
+                                )
+                            }
+                            if (signature.glassAndGarnish.isNotBlank()) {
+                                Text(
+                                    text = signature.glassAndGarnish,
+                                    style = MaterialTheme.typography.labelSmall.copy(color = MilaIvory)
+                                )
+                            }
+                        }
                     }
                 }
             }
 
             GoldFilledButton(
-                text = "Enquire About Bar & Beverage Consultancy",
+                text = pageConfig.mixologyCta,
                 onClick = onCommissionBeverage,
                 testTag = "book_beverage_architecture_button",
                 modifier = Modifier.fillMaxWidth()

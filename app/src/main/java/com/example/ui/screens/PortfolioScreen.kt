@@ -49,6 +49,7 @@ import androidx.compose.ui.unit.sp
 import com.example.data.CaseStudy
 import com.example.data.ConsultationServiceType
 import com.example.data.MilaCatalog
+import com.example.data.PortfolioPageConfig
 import com.example.ui.components.GoldFilledButton
 import com.example.ui.components.SectionHeading
 import com.example.ui.components.StatusPill
@@ -61,23 +62,28 @@ import com.example.ui.theme.MilaIvory
 import com.example.ui.theme.MilaIvoryMuted
 import com.example.ui.theme.MilaWarmStone
 
-private val portfolioFilters = listOf("All", "Pre-Opening", "Café & Restaurant", "Mixology", "Executive Search")
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun OurPortfolioScreen(
     onCommissionSimilar: (ConsultationServiceType) -> Unit,
     caseStudies: List<CaseStudy> = MilaCatalog.caseStudies,
+    pageConfig: PortfolioPageConfig = PortfolioPageConfig(),
     modifier: Modifier = Modifier
 ) {
     var selectedFilter by remember { mutableStateOf("All") }
     var activeStudy by remember { mutableStateOf<CaseStudy?>(null) }
 
+    val filterList = remember(pageConfig.filterGroups, caseStudies) {
+        val base = pageConfig.filterGroups.ifEmpty { listOf("All") }
+        val extra = caseStudies.map { it.filterGroup }.filter { it.isNotBlank() && it !in base }.distinct()
+        base + extra
+    }
+
     val filteredStudies = remember(selectedFilter, caseStudies) {
-        if (selectedFilter == "All") {
+        if (selectedFilter.equals("All", ignoreCase = true)) {
             caseStudies
         } else {
-            caseStudies.filter { it.filterGroup == selectedFilter }
+            caseStudies.filter { it.filterGroup.equals(selectedFilter, ignoreCase = true) }
         }
     }
 
@@ -88,15 +94,15 @@ fun OurPortfolioScreen(
     ) {
         item {
             SectionHeading(
-                eyebrow = "Our Portfolio",
-                title = "30+ Pre-Openings & 20+ Setups",
-                subtitle = "Representative luxury hotels, heritage palaces, craft cocktail bars, and specialty cafés across India."
+                eyebrow = pageConfig.eyebrow,
+                title = pageConfig.title,
+                subtitle = pageConfig.subtitle.takeIf { it.isNotBlank() }
             )
         }
 
         item {
             LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                items(portfolioFilters) { filter ->
+                items(filterList) { filter ->
                     val selected = selectedFilter == filter
                     FilterChip(
                         selected = selected,
@@ -181,7 +187,7 @@ fun OurPortfolioScreen(
                 }
                 Spacer(modifier = Modifier.height(4.dp))
                 GoldFilledButton(
-                    text = "Commission a Similar Project",
+                    text = pageConfig.commissionCtaLabel,
                     onClick = {
                         val mappedType = when (study.filterGroup) {
                             "Mixology" -> ConsultationServiceType.BAR_BEVERAGE_CONSULTANCY

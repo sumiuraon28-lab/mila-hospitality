@@ -40,9 +40,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.R
 import com.example.data.ConsultationServiceType
-import com.example.data.ExpertisePillar
-import com.example.data.IndustrySector
-import com.example.data.MilaCatalog
+import com.example.data.ExpertisePageConfig
+import com.example.data.IndustriesPageConfig
+import com.example.data.ManagedExpertisePillar
+import com.example.data.ManagedIndustrySector
 import com.example.ui.components.GoldFilledButton
 import com.example.ui.components.GoldOutlineButton
 import com.example.ui.components.SectionHeading
@@ -62,6 +63,7 @@ import com.example.ui.theme.MilaWarmStone
 fun IndustriesWeServeScreen(
     onRequestMandate: (ConsultationServiceType) -> Unit,
     onViewPortfolio: () -> Unit,
+    pageConfig: IndustriesPageConfig = IndustriesPageConfig(),
     modifier: Modifier = Modifier
 ) {
     LazyColumn(
@@ -71,42 +73,40 @@ fun IndustriesWeServeScreen(
     ) {
         item {
             SectionHeading(
-                eyebrow = "Industries We Serve",
-                title = "Sector-Specific Hospitality Mastery",
-                subtitle = "Tailored operational playbooks for India's luxury hotels, heritage resorts, fine dining rooms, and specialty café groups."
+                eyebrow = pageConfig.eyebrow,
+                title = pageConfig.title,
+                subtitle = pageConfig.subtitle.takeIf { it.isNotBlank() }
             )
         }
 
-        items(MilaCatalog.industries, key = { it.id }) { sector ->
+        items(pageConfig.sectors, key = { it.id }) { sector ->
             IndustrySectorCard(
                 sector = sector,
-                onConsultClick = {
-                    val targetService = when (sector.id) {
-                        "ind_cafes_roasteries" -> ConsultationServiceType.RESTAURANT_CAFE_DEVELOPMENT
-                        "ind_fine_dining" -> ConsultationServiceType.BAR_BEVERAGE_CONSULTANCY
-                        else -> ConsultationServiceType.HOSPITALITY_PRE_OPENING
-                    }
-                    onRequestMandate(targetService)
-                }
+                ctaLabel = pageConfig.cardCtaLabel,
+                onConsultClick = { onRequestMandate(sector.serviceType) }
             )
         }
 
-        item {
-            GoldOutlineButton(
-                text = "Explore Our Portfolio",
-                onClick = onViewPortfolio,
-                testTag = "industries_view_portfolio_button",
-                modifier = Modifier.fillMaxWidth()
-            )
+        if (pageConfig.bottomCtaLabel.isNotBlank()) {
+            item {
+                GoldOutlineButton(
+                    text = pageConfig.bottomCtaLabel,
+                    onClick = onViewPortfolio,
+                    testTag = "industries_view_portfolio_button",
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
         }
     }
 }
 
 @Composable
 private fun IndustrySectorCard(
-    sector: IndustrySector,
+    sector: ManagedIndustrySector,
+    ctaLabel: String,
     onConsultClick: () -> Unit
 ) {
+    val customBitmap = rememberRemoteOrDataBitmap(sector.imageUrl)
     Card(
         modifier = Modifier
             .fillMaxWidth()
@@ -121,12 +121,21 @@ private fun IndustrySectorCard(
                     .fillMaxWidth()
                     .height(156.dp)
             ) {
-                Image(
-                    painter = painterResource(id = sector.imageRes),
-                    contentDescription = sector.name,
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier.fillMaxSize()
-                )
+                if (customBitmap != null) {
+                    Image(
+                        bitmap = customBitmap,
+                        contentDescription = sector.name,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize()
+                    )
+                } else {
+                    Image(
+                        painter = painterResource(id = sector.imageRes),
+                        contentDescription = sector.name,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize()
+                    )
+                }
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
@@ -134,41 +143,47 @@ private fun IndustrySectorCard(
                             Brush.verticalGradient(listOf(Color.Transparent, Color(0xD9191D1B)))
                         )
                 )
-                Text(
-                    text = sector.regions.uppercase(),
-                    style = MaterialTheme.typography.labelSmall.copy(
-                        color = MilaChampagneGold,
-                        letterSpacing = 1.2.sp
-                    ),
-                    modifier = Modifier
-                        .align(Alignment.BottomStart)
-                        .padding(16.dp)
-                )
+                if (sector.regions.isNotBlank()) {
+                    Text(
+                        text = sector.regions.uppercase(),
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            color = MilaChampagneGold,
+                            letterSpacing = 1.2.sp
+                        ),
+                        modifier = Modifier
+                            .align(Alignment.BottomStart)
+                            .padding(16.dp)
+                    )
+                }
             }
             Column(
                 modifier = Modifier.padding(18.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 Text(sector.name, style = MaterialTheme.typography.headlineSmall.copy(color = MilaIvory))
-                Text(sector.overview, style = MaterialTheme.typography.bodyMedium.copy(color = MilaIvoryMuted))
-                HorizontalDivider(color = MilaGoldSubtle)
-                sector.advisoryFocus.forEach { point ->
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.CheckCircle,
-                            contentDescription = null,
-                            tint = MilaChampagneGold,
-                            modifier = Modifier.size(16.dp)
-                        )
-                        Text(point, style = MaterialTheme.typography.bodySmall.copy(color = MilaIvory))
+                if (sector.overview.isNotBlank()) {
+                    Text(sector.overview, style = MaterialTheme.typography.bodyMedium.copy(color = MilaIvoryMuted))
+                }
+                if (sector.advisoryFocus.isNotEmpty()) {
+                    HorizontalDivider(color = MilaGoldSubtle)
+                    sector.advisoryFocus.forEach { point ->
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.CheckCircle,
+                                contentDescription = null,
+                                tint = MilaChampagneGold,
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Text(point, style = MaterialTheme.typography.bodySmall.copy(color = MilaIvory))
+                        }
                     }
                 }
                 Spacer(modifier = Modifier.height(4.dp))
                 GoldFilledButton(
-                    text = "Request Sector Advisory",
+                    text = ctaLabel,
                     onClick = onConsultClick,
                     testTag = "industry_consult_${sector.id}",
                     modifier = Modifier.fillMaxWidth()
@@ -181,8 +196,11 @@ private fun IndustrySectorCard(
 @Composable
 fun OurExpertiseScreen(
     onRequestMandate: (ConsultationServiceType) -> Unit,
+    pageConfig: ExpertisePageConfig = ExpertisePageConfig(),
     modifier: Modifier = Modifier
 ) {
+    val benchmarksBitmap = rememberRemoteOrDataBitmap(pageConfig.benchmarksImageUrl)
+
     LazyColumn(
         modifier = modifier.fillMaxSize(),
         contentPadding = PaddingValues(horizontal = 20.dp, vertical = 20.dp),
@@ -190,103 +208,116 @@ fun OurExpertiseScreen(
     ) {
         item {
             SectionHeading(
-                eyebrow = "MILA Academy & Expertise",
-                title = "Specialist Mixology, Training & Pre-Opening Mastery",
-                subtitle = "Combining 15+ years of operational execution with award-winning three-time champion mixology labs and service training academies."
+                eyebrow = pageConfig.eyebrow,
+                title = pageConfig.title,
+                subtitle = pageConfig.subtitle.takeIf { it.isNotBlank() }
             )
         }
 
-        items(MilaCatalog.expertisePillars, key = { it.id }) { pillar ->
+        items(pageConfig.pillars, key = { it.id }) { pillar ->
             ExpertisePillarCard(
                 pillar = pillar,
-                onCommission = {
-                    val type = when (pillar.id) {
-                        "exp_mixology" -> ConsultationServiceType.BAR_BEVERAGE_CONSULTANCY
-                        "exp_cafe_fnb" -> ConsultationServiceType.RESTAURANT_CAFE_DEVELOPMENT
-                        "exp_academy_talent" -> ConsultationServiceType.HOSPITALITY_TRAINING
-                        else -> ConsultationServiceType.HOSPITALITY_PRE_OPENING
-                    }
-                    onRequestMandate(type)
-                }
+                ctaLabel = pageConfig.disciplineCtaLabel,
+                onCommission = { onRequestMandate(pillar.serviceType) }
             )
         }
 
-        item {
-            Card(
-                colors = CardDefaults.cardColors(containerColor = MilaCharcoalElevated),
-                border = BorderStroke(1.dp, MilaGoldMuted),
-                shape = MaterialTheme.shapes.large,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Column(
-                    modifier = Modifier.padding(20.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
+        if (pageConfig.showMixologyBenchmarks) {
+            item {
+                Card(
+                    colors = CardDefaults.cardColors(containerColor = MilaCharcoalElevated),
+                    border = BorderStroke(1.dp, MilaGoldMuted),
+                    shape = MaterialTheme.shapes.large,
+                    modifier = Modifier.fillMaxWidth()
                 ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    Column(
+                        modifier = Modifier.padding(20.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        Icon(
-                            imageVector = Icons.Rounded.EmojiEvents,
-                            contentDescription = null,
-                            tint = MilaChampagneGold,
-                            modifier = Modifier.size(24.dp)
-                        )
-                        Text(
-                            text = "MILA MIXOLOGY LAB & ACADEMY BENCHMARKS",
-                            style = MaterialTheme.typography.labelMedium.copy(
-                                color = MilaChampagneGold,
-                                letterSpacing = 1.4.sp
-                            )
-                        )
-                    }
-                    Image(
-                        painter = painterResource(id = R.drawable.img_mixology_bar_1795637233060),
-                        contentDescription = "MILA Signature Cocktail Lab",
-                        contentScale = ContentScale.Crop,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(160.dp)
-                            .clip(MaterialTheme.shapes.medium)
-                    )
-                    MilaCatalog.mixologySignatures.forEach { sig ->
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(MaterialTheme.shapes.small)
-                                .background(MilaCharcoalDeep)
-                                .padding(12.dp)
-                        ) {
-                            Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Rounded.LocalBar,
-                                        contentDescription = null,
-                                        tint = MilaChampagneGold,
-                                        modifier = Modifier.size(14.dp)
+                        if (pageConfig.benchmarksHeading.isNotBlank()) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.EmojiEvents,
+                                    contentDescription = null,
+                                    tint = MilaChampagneGold,
+                                    modifier = Modifier.size(24.dp)
+                                )
+                                Text(
+                                    text = pageConfig.benchmarksHeading.uppercase(),
+                                    style = MaterialTheme.typography.labelMedium.copy(
+                                        color = MilaChampagneGold,
+                                        letterSpacing = 1.4.sp
                                     )
-                                    Text(
-                                        text = sig.name,
-                                        style = MaterialTheme.typography.titleSmall.copy(
-                                            color = MilaChampagneGold,
-                                            fontWeight = FontWeight.SemiBold
-                                        )
-                                    )
-                                }
-                                Text(sig.tastingNotes, style = MaterialTheme.typography.bodySmall.copy(color = MilaIvoryMuted))
-                                Text(sig.glassAndGarnish, style = MaterialTheme.typography.labelSmall.copy(color = MilaWarmStone))
+                                )
                             }
                         }
+                        if (benchmarksBitmap != null) {
+                            Image(
+                                bitmap = benchmarksBitmap,
+                                contentDescription = pageConfig.benchmarksHeading,
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(160.dp)
+                                    .clip(MaterialTheme.shapes.medium)
+                            )
+                        } else {
+                            Image(
+                                painter = painterResource(id = R.drawable.img_mixology_bar_1795637233060),
+                                contentDescription = "MILA Signature Cocktail Lab",
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(160.dp)
+                                    .clip(MaterialTheme.shapes.medium)
+                            )
+                        }
+                        pageConfig.signatures.forEach { sig ->
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(MaterialTheme.shapes.small)
+                                    .background(MilaCharcoalDeep)
+                                    .padding(12.dp)
+                            ) {
+                                Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Rounded.LocalBar,
+                                            contentDescription = null,
+                                            tint = MilaChampagneGold,
+                                            modifier = Modifier.size(14.dp)
+                                        )
+                                        Text(
+                                            text = sig.name,
+                                            style = MaterialTheme.typography.titleSmall.copy(
+                                                color = MilaChampagneGold,
+                                                fontWeight = FontWeight.SemiBold
+                                            )
+                                        )
+                                    }
+                                    if (sig.tastingNotes.isNotBlank()) {
+                                        Text(sig.tastingNotes, style = MaterialTheme.typography.bodySmall.copy(color = MilaIvoryMuted))
+                                    }
+                                    if (sig.glassAndGarnish.isNotBlank()) {
+                                        Text(sig.glassAndGarnish, style = MaterialTheme.typography.labelSmall.copy(color = MilaWarmStone))
+                                    }
+                                }
+                            }
+                        }
+                        GoldFilledButton(
+                            text = pageConfig.benchmarksCta,
+                            onClick = { onRequestMandate(ConsultationServiceType.BAR_BEVERAGE_CONSULTANCY) },
+                            testTag = "expertise_mixology_cta",
+                            modifier = Modifier.fillMaxWidth()
+                        )
                     }
-                    GoldFilledButton(
-                        text = "Commission Beverage or Academy Training",
-                        onClick = { onRequestMandate(ConsultationServiceType.BAR_BEVERAGE_CONSULTANCY) },
-                        testTag = "expertise_mixology_cta",
-                        modifier = Modifier.fillMaxWidth()
-                    )
                 }
             }
         }
@@ -295,7 +326,8 @@ fun OurExpertiseScreen(
 
 @Composable
 private fun ExpertisePillarCard(
-    pillar: ExpertisePillar,
+    pillar: ManagedExpertisePillar,
+    ctaLabel: String,
     onCommission: () -> Unit
 ) {
     Card(
@@ -322,30 +354,36 @@ private fun ExpertisePillarCard(
                         letterSpacing = 1.5.sp
                     )
                 )
-                StatusPill(label = pillar.headlineMetric, tone = StatusTone.GOLD)
+                if (pillar.headlineMetric.isNotBlank()) {
+                    StatusPill(label = pillar.headlineMetric, tone = StatusTone.GOLD)
+                }
             }
             Text(pillar.title, style = MaterialTheme.typography.headlineSmall.copy(color = MilaIvory))
-            Text(pillar.summary, style = MaterialTheme.typography.bodyMedium.copy(color = MilaIvoryMuted))
-            HorizontalDivider(color = MilaGoldSubtle)
-            pillar.capabilities.forEach { capability ->
-                Row(
-                    verticalAlignment = Alignment.Top,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.CheckCircle,
-                        contentDescription = null,
-                        tint = MilaChampagneGold,
-                        modifier = Modifier
-                            .padding(top = 2.dp)
-                            .size(16.dp)
-                    )
-                    Text(capability, style = MaterialTheme.typography.bodySmall.copy(color = MilaIvory))
+            if (pillar.summary.isNotBlank()) {
+                Text(pillar.summary, style = MaterialTheme.typography.bodyMedium.copy(color = MilaIvoryMuted))
+            }
+            if (pillar.capabilities.isNotEmpty()) {
+                HorizontalDivider(color = MilaGoldSubtle)
+                pillar.capabilities.forEach { capability ->
+                    Row(
+                        verticalAlignment = Alignment.Top,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.CheckCircle,
+                            contentDescription = null,
+                            tint = MilaChampagneGold,
+                            modifier = Modifier
+                                .padding(top = 2.dp)
+                                .size(16.dp)
+                        )
+                        Text(capability, style = MaterialTheme.typography.bodySmall.copy(color = MilaIvory))
+                    }
                 }
             }
             Spacer(modifier = Modifier.height(4.dp))
             GoldOutlineButton(
-                text = "Engage This Discipline",
+                text = ctaLabel,
                 onClick = onCommission,
                 testTag = "engage_${pillar.id}",
                 modifier = Modifier.fillMaxWidth()

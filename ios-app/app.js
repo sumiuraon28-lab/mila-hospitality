@@ -286,7 +286,171 @@
       ctaLabel: "Discover About Us",
       tab: "services"
     },
+    mixology: {
+      visible: true,
+      eyebrow: "AWARD-WINNING THREE-TIME CHAMPION MIXOLOGIST",
+      title: "Specialist Mixology & Beverage Lab",
+      body: "Bespoke cocktail programs, ergonomic speed-bar engineering, zero-waste botanical prep workflows, and hands-on bar-team mastery.",
+      ctaLabel: "Explore MILA Academy & Expertise",
+      imageUrl: "./mixology-bar.jpg",
+      tab: "services"
+    },
     customSections: []
+  };
+
+  const DEFAULT_INNER_PAGES = {
+    about: {
+      eyebrow: "About Us • MILA Hospitality Consultant",
+      title: "Elevating Standards Across Hospitality",
+      subtitle: "A serious business platform serving the Indian hospitality industry across luxury pre-openings, café & restaurant setups, executive recruitment, and specialist mixology.",
+      heroImageUrl: "./hero-hotel.jpg",
+      showBanner: true,
+      bannerBadge: "Three-Time Champion Mixologist",
+      bannerTitle: "Three Integrated Divisions Under One Advisory Standard",
+      bannerBody: "With 15+ years of hospitality industry experience, 30+ pre-opening projects, and 20+ café and restaurant setups, MILA unites MILA Consultancy, MILA Talent, and MILA Academy & Expertise.",
+      charterEyebrow: "Our Charter",
+      charterTitle: "How We Partner With Owners",
+      principles: [
+        { title: "Owner-Centric Commercial Rigor", desc: "Every concept, staffing structure, and menu decision is aligned with sustainable revenue and margin discipline." },
+        { title: "Pre-Opening Discipline", desc: "Structured critical-path timelines, OS&E advisory, and live service rehearsals before welcoming the first guest." },
+        { title: "Specialist Mixology Pedigree", desc: "Guided by an award-winning three-time champion mixologist uniting beverage theatre with strict pour-cost controls." },
+        { title: "Dedicated Hospitality Recruitment", desc: "Competency-assessed executive search and pre-opening talent mobilization across India." }
+      ],
+      coverageHeading: "PAN-INDIA HOSPITALITY COVERAGE",
+      regions: SERVICE_REGIONS.map(([region, detail]) => ({ region, detail })),
+      primaryCta: "Contact Us",
+      secondaryCta: "MILA Academy"
+    },
+    services: {
+      eyebrow: "MILA Consultancy • Complete Service Catalogue",
+      title: "Specialized Hospitality Practices",
+      subtitle: "Select any practice to view scope, owner benefits, deliverables, or submit an enquiry.",
+      showMixologySection: true,
+      mixologyEyebrow: "SPECIALIST MIXOLOGY LEADERSHIP",
+      mixologyTitle: "Three-Time Champion Mixologist",
+      mixologyImageUrl: "./mixology-bar.jpg",
+      mixologyHonors: [
+        "Award-winning three-time champion mixologist leadership",
+        "Botanical infusion, clarification & zero-waste bar lab expertise",
+        "20+ café, restaurant & bar beverage programs architected across India"
+      ],
+      signaturesHeading: "SIGNATURE INDIAN BOTANICAL BENCHMARKS",
+      mixologyCta: "Enquire About Bar & Beverage Consultancy"
+    },
+    industries: {
+      eyebrow: "Industries We Serve",
+      title: "Sector-Specific Hospitality Mastery",
+      subtitle: "Tailored operational playbooks for India's luxury hotels, heritage resorts, fine dining rooms, and specialty café groups.",
+      cardCtaLabel: "Request Sector Advisory",
+      bottomCtaLabel: "Explore Our Portfolio",
+      sectors: [
+        {
+          id: "ind_luxury_hotels",
+          name: "Luxury Hotels & Heritage Resorts",
+          regions: "Rajasthan • Mumbai • New Delhi NCR",
+          overview: "Pre-opening governance, fine-dining choreography, and executive leadership search for flagship urban hotels and heritage properties.",
+          advisoryFocus: ["Turnkey pre-opening critical path & taskforce", "Luxury front-office, housekeeping & F&B SOPs", "General Manager & HOD executive placement"],
+          imageUrl: "./hero-hotel.jpg",
+          serviceType: "HOSPITALITY_PRE_OPENING"
+        },
+        {
+          id: "ind_coastal_resorts",
+          name: "Boutique & Destination Wellness Retreats",
+          regions: "Goa • Kerala • Hill & Coastal Destinations",
+          overview: "Destination positioning, seasonal staffing frameworks, holistic dining concepts, and high-touch villa operations.",
+          advisoryFocus: ["Seasonal yield & guest journey calibration", "Botanical beverage & wellness dining curation", "Pre-opening Rooms & Operations recruitment"],
+          imageUrl: "./hero-hotel.jpg",
+          serviceType: "HOSPITALITY_PRE_OPENING"
+        },
+        {
+          id: "ind_fine_dining",
+          name: "Fine-Dining Restaurants & Cocktail Lounges",
+          regions: "Mumbai • New Delhi NCR • Bengaluru • Hyderabad",
+          overview: "High-margin restaurant and bar concepts featuring champion-level mixology, cellar curation, and disciplined kitchen workflows.",
+          advisoryFocus: ["Bar station ergonomics & signature cocktail programs", "Menu engineering & beverage cost controls", "Executive Chef & Head Mixologist placement"],
+          imageUrl: "./mixology-bar.jpg",
+          serviceType: "BAR_BEVERAGE_CONSULTANCY"
+        },
+        {
+          id: "ind_cafes_roasteries",
+          name: "Specialty Cafés, Roasteries & Bakeries",
+          regions: "Mumbai • Pune • Bengaluru • Metro High-Streets",
+          overview: "20+ café and all-day dining launches engineered for high daily throughput, espresso consistency, and scalable multi-unit SOPs.",
+          advisoryFocus: ["Espresso bar layout & beverage workflow design", "Central kitchen & bakery par-level systems", "Multi-unit Café Operations leadership hiring"],
+          imageUrl: "./hero-hotel.jpg",
+          serviceType: "RESTAURANT_CAFE_DEVELOPMENT"
+        }
+      ]
+    },
+    expertise: {
+      eyebrow: "MILA Academy & Expertise",
+      title: "Specialist Mixology, Training & Pre-Opening Mastery",
+      subtitle: "Combining 15+ years of operational execution with award-winning three-time champion mixology labs and service training academies.",
+      disciplineCtaLabel: "Engage This Discipline",
+      pillars: [
+        {
+          id: "exp_preopening",
+          code: "01",
+          title: "Pre-Opening Architecture & Readiness",
+          headlineMetric: "30+ Projects",
+          summary: "Structured project stewardship bridging design review, procurement, licensing readiness, staffing, and guest-ready soft launches.",
+          capabilities: ["Critical path scheduling & pre-opening budget tracking", "OS&E, tableware, and kitchen equipment advisory", "Departmental training academies & mock-stay audits", "Operational readiness & service sequence rehearsals"],
+          serviceType: "HOSPITALITY_PRE_OPENING"
+        },
+        {
+          id: "exp_mixology",
+          code: "02",
+          title: "Specialist Mixology & Beverage Labs",
+          headlineMetric: "3× Champion Mixologist",
+          summary: "Led by an award-winning three-time champion mixologist—uniting artisanal cocktail creation, bar ergonomics, and profitable beverage operations.",
+          capabilities: ["Signature cocktail R&D & standardized recipe bibles", "High-velocity bar station design & ice programs", "Zero-waste prep techniques & garnish architecture", "Hands-on bartender mastery & pour-cost training"],
+          serviceType: "BAR_BEVERAGE_CONSULTANCY"
+        },
+        {
+          id: "exp_cafe_fnb",
+          code: "03",
+          title: "Café & Culinary Concept Setup",
+          headlineMetric: "20+ Setups",
+          summary: "Commercial-first restaurant and café creation balancing guest appeal with tight food-cost and labor governance.",
+          capabilities: ["Concept positioning, seating mix & menu pricing", "Hot/cold kitchen & espresso bar workflow review", "Menu contribution matrix & waste tracking SOPs", "Pre-launch tasting panels & team calibration"],
+          serviceType: "RESTAURANT_CAFE_DEVELOPMENT"
+        },
+        {
+          id: "exp_academy_talent",
+          code: "04",
+          title: "MILA Academy & Talent Calibration",
+          headlineMetric: "15+ Years",
+          summary: "Practical hospitality training workshops and competency-based talent assessments elevating floor, bar, and leadership standards.",
+          capabilities: ["Service etiquette & luxury guest protocol workshops", "Practical culinary tastings & live bar assessments", "Pre-opening HOD & supervisor leadership coaching", "Retention-focused onboarding frameworks"],
+          serviceType: "HOSPITALITY_TRAINING"
+        }
+      ],
+      showMixologyBenchmarks: true,
+      benchmarksHeading: "MILA MIXOLOGY LAB & ACADEMY BENCHMARKS",
+      benchmarksImageUrl: "./mixology-bar.jpg",
+      benchmarksCta: "Commission Beverage or Academy Training",
+      signatures: [
+        { id: "sig_saffron_coupe", name: "Saffron & Smoked Vetiver Coupe", inspiration: "Aromatic Heritage Botanical Study", tastingNotes: "Warm spice infusion, delicate saffron cordial, subtle vetiver smoke, balanced dry finish.", glassAndGarnish: "Crystal Coupe • Aromatic Mist & Citrus Expression" },
+        { id: "sig_kokum_negroni", name: "Coastal Kokum & Black Peppercorn", inspiration: "Western Ghats Terroir Profile", tastingNotes: "Botanical spirit base, tangy fermented kokum aperitif, toasted peppercorn warmth.", glassAndGarnish: "Rocks Glass • Hand-Cut Clear Ice Block" },
+        { id: "sig_darjeeling_highball", name: "First Flush Tea & Citrus Highball", inspiration: "Clarified Botanical Highball", tastingNotes: "Clarified single-origin tea distillate, aromatic lime oleo, crisp effervescent lift.", glassAndGarnish: "Fluted Highball • Fresh Citrus Coin" }
+      ]
+    },
+    portfolio: {
+      eyebrow: "Our Portfolio",
+      title: "30+ Pre-Openings & 20+ Setups",
+      subtitle: "Representative luxury hotels, heritage palaces, craft cocktail bars, and specialty cafés across India.",
+      commissionCtaLabel: "Enquire About Similar Mandate"
+    },
+    careers: {
+      eyebrow: "MILA Talent • Executive Search",
+      title: "Open Hospitality Careers",
+      subtitle: "Tap your department to update your CV profile or apply directly to live hospitality roles.",
+      hubEyebrow: "CANDIDATE CV & DEPARTMENT",
+      primaryCta: "I AM LOOKING FOR A JOB",
+      secondaryCta: "Update My CV / Department",
+      iosHubTitle: "Update Your CV Profile in Seconds",
+      iosHubBody: "Quickly tap Hostess, GRE, Bartender, Housekeeping, Driver, Store Keeper, Store Manager, Maintenance, or any hospitality department."
+    }
   };
 
   const cfg = loadPublicConfig();
@@ -320,7 +484,8 @@
       divisions: DIVISIONS.slice(),
       divisionsHeading: Object.assign({}, DEFAULT_DIVISIONS_HEADING),
       trackRecord: Object.assign({}, DEFAULT_TRACK_RECORD, { metrics: IMPACT_METRICS.slice() }),
-      homeFrontEnd: JSON.parse(JSON.stringify(DEFAULT_HOME_FRONTEND))
+      homeFrontEnd: JSON.parse(JSON.stringify(DEFAULT_HOME_FRONTEND)),
+      innerPages: JSON.parse(JSON.stringify(DEFAULT_INNER_PAGES))
     }
   };
 
@@ -613,27 +778,41 @@
         careers: "careers",
         our_portfolio: "portfolio",
         contact_us: "contact",
-        our_expertise: "services",
-        about_us: "home",
-        industries_we_serve: "services"
+        our_expertise: "expertise",
+        about_us: "about",
+        industries_we_serve: "industries"
       };
       const blockByKey = {};
+      const pageCfgByKey = {};
       pages.forEach((p) => {
         const k = String(p.page_key || "").toLowerCase();
         if (k.startsWith("home_block_")) blockByKey[k] = p;
+        if (k.startsWith("page_cfg_")) pageCfgByKey[k] = p;
       });
+      function safeParseBodyJson(raw) {
+        try {
+          const s = String(raw || "").trim();
+          return s.startsWith("{") ? JSON.parse(s) : null;
+        } catch {
+          return null;
+        }
+      }
       function mergeHomeBlock(key, def) {
         const r = blockByKey[key];
         if (!r) return Object.assign({}, def);
-        const hidden = String(r.cta_label || "").trim().toUpperCase() === "HIDE_BLOCK" || r.published === false;
-        const cleanCta = String(r.cta_label || "").trim().toUpperCase() === "HIDE_BLOCK"
+        const rawCta = String(r.cta_label || "").trim();
+        const hidden = rawCta.toUpperCase() === "HIDE_BLOCK" || r.published === false;
+        const cleanCta = (rawCta.toUpperCase() === "HIDE_BLOCK" || rawCta.toUpperCase() === "SHOW_BLOCK")
           ? def.ctaLabel
-          : (String(r.cta_label || "").trim() || def.ctaLabel);
+          : rawCta;
+        const rawSub = String(r.subheadline || "").trim();
+        const isImg = /^data:image\//i.test(rawSub) || /^https?:\/\//i.test(rawSub);
         return {
           visible: !hidden,
           eyebrow: String(r.eyebrow || "").trim(),
           title: String(r.headline || "").trim(),
-          subtitle: String(r.subheadline || "").trim(),
+          subtitle: isImg ? "" : rawSub,
+          imageUrl: isImg ? rawSub : (def.imageUrl || ""),
           body: String(r.body_copy || "").trim(),
           ctaLabel: cleanCta,
           tab: routeToTab[String(r.hero_image_key || "").trim()] || def.tab || "services"
@@ -667,10 +846,102 @@
         });
       state.data.homeFrontEnd = {
         intro: mergeHomeBlock("home_block_intro", DEFAULT_HOME_FRONTEND.intro),
+        mixology: mergeHomeBlock("home_block_mixology", DEFAULT_HOME_FRONTEND.mixology),
         reviews: mergeHomeBlock("home_block_reviews", DEFAULT_HOME_FRONTEND.reviews),
         contact: mergeHomeBlock("home_block_contact", DEFAULT_HOME_FRONTEND.contact),
         customSections: customSections
       };
+
+      const nextInner = JSON.parse(JSON.stringify(DEFAULT_INNER_PAGES));
+      const rAbout = pageCfgByKey.page_cfg_about;
+      if (rAbout) {
+        const j = safeParseBodyJson(rAbout.body_copy) || {};
+        nextInner.about = Object.assign({}, nextInner.about, {
+          eyebrow: String(rAbout.eyebrow || "").trim(),
+          title: String(rAbout.headline || "").trim() || nextInner.about.title,
+          subtitle: String(rAbout.subheadline || "").trim(),
+          heroImageUrl: isSafeImageSrc(rAbout.hero_image_url) ? rAbout.hero_image_url : nextInner.about.heroImageUrl,
+          showBanner: j.showBanner !== false,
+          bannerBadge: j.bannerBadge !== undefined ? String(j.bannerBadge).trim() : nextInner.about.bannerBadge,
+          bannerTitle: (j.bannerTitle && String(j.bannerTitle).trim()) || nextInner.about.bannerTitle,
+          bannerBody: j.bannerBody !== undefined ? String(j.bannerBody).trim() : nextInner.about.bannerBody,
+          charterEyebrow: j.charterEyebrow !== undefined ? String(j.charterEyebrow).trim() : nextInner.about.charterEyebrow,
+          charterTitle: j.charterTitle !== undefined ? String(j.charterTitle).trim() : nextInner.about.charterTitle,
+          principles: Array.isArray(j.principles) ? j.principles : nextInner.about.principles,
+          coverageHeading: j.coverageHeading !== undefined ? String(j.coverageHeading).trim() : nextInner.about.coverageHeading,
+          regions: Array.isArray(j.regions) ? j.regions : nextInner.about.regions,
+          primaryCta: (j.primaryCta && String(j.primaryCta).trim()) || nextInner.about.primaryCta,
+          secondaryCta: (j.secondaryCta && String(j.secondaryCta).trim()) || nextInner.about.secondaryCta
+        });
+      }
+      const rSvc = pageCfgByKey.page_cfg_services;
+      if (rSvc) {
+        const j = safeParseBodyJson(rSvc.body_copy) || {};
+        nextInner.services = Object.assign({}, nextInner.services, {
+          eyebrow: String(rSvc.eyebrow || "").trim(),
+          title: String(rSvc.headline || "").trim() || nextInner.services.title,
+          subtitle: String(rSvc.subheadline || "").trim(),
+          showMixologySection: j.showMixologySection !== false,
+          mixologyEyebrow: j.mixologyEyebrow !== undefined ? String(j.mixologyEyebrow).trim() : nextInner.services.mixologyEyebrow,
+          mixologyTitle: (j.mixologyTitle && String(j.mixologyTitle).trim()) || nextInner.services.mixologyTitle,
+          mixologyImageUrl: isSafeImageSrc(rSvc.hero_image_url) ? rSvc.hero_image_url : nextInner.services.mixologyImageUrl,
+          mixologyHonors: Array.isArray(j.mixologyHonors) ? j.mixologyHonors : nextInner.services.mixologyHonors,
+          signaturesHeading: j.signaturesHeading !== undefined ? String(j.signaturesHeading).trim() : nextInner.services.signaturesHeading,
+          mixologyCta: String(rSvc.cta_label || "").trim() || nextInner.services.mixologyCta
+        });
+      }
+      const rInd = pageCfgByKey.page_cfg_industries;
+      if (rInd) {
+        const j = safeParseBodyJson(rInd.body_copy) || {};
+        nextInner.industries = Object.assign({}, nextInner.industries, {
+          eyebrow: String(rInd.eyebrow || "").trim(),
+          title: String(rInd.headline || "").trim() || nextInner.industries.title,
+          subtitle: String(rInd.subheadline || "").trim(),
+          cardCtaLabel: (j.cardCtaLabel && String(j.cardCtaLabel).trim()) || nextInner.industries.cardCtaLabel,
+          bottomCtaLabel: String(rInd.cta_label || "").trim(),
+          sectors: Array.isArray(j.sectors) ? j.sectors : nextInner.industries.sectors
+        });
+      }
+      const rExp = pageCfgByKey.page_cfg_expertise;
+      if (rExp) {
+        const j = safeParseBodyJson(rExp.body_copy) || {};
+        nextInner.expertise = Object.assign({}, nextInner.expertise, {
+          eyebrow: String(rExp.eyebrow || "").trim(),
+          title: String(rExp.headline || "").trim() || nextInner.expertise.title,
+          subtitle: String(rExp.subheadline || "").trim(),
+          disciplineCtaLabel: (j.disciplineCtaLabel && String(j.disciplineCtaLabel).trim()) || nextInner.expertise.disciplineCtaLabel,
+          pillars: Array.isArray(j.pillars) ? j.pillars : nextInner.expertise.pillars,
+          showMixologyBenchmarks: j.showMixologyBenchmarks !== false,
+          benchmarksHeading: j.benchmarksHeading !== undefined ? String(j.benchmarksHeading).trim() : nextInner.expertise.benchmarksHeading,
+          benchmarksImageUrl: isSafeImageSrc(rExp.hero_image_url) ? rExp.hero_image_url : nextInner.expertise.benchmarksImageUrl,
+          benchmarksCta: String(rExp.cta_label || "").trim() || nextInner.expertise.benchmarksCta,
+          signatures: Array.isArray(j.signatures) ? j.signatures : nextInner.expertise.signatures
+        });
+      }
+      const rPort = pageCfgByKey.page_cfg_portfolio;
+      if (rPort) {
+        nextInner.portfolio = Object.assign({}, nextInner.portfolio, {
+          eyebrow: String(rPort.eyebrow || "").trim(),
+          title: String(rPort.headline || "").trim() || nextInner.portfolio.title,
+          subtitle: String(rPort.subheadline || "").trim(),
+          commissionCtaLabel: String(rPort.cta_label || "").trim() || nextInner.portfolio.commissionCtaLabel
+        });
+      }
+      const rCar = pageCfgByKey.page_cfg_careers;
+      if (rCar) {
+        const j = safeParseBodyJson(rCar.body_copy) || {};
+        nextInner.careers = Object.assign({}, nextInner.careers, {
+          eyebrow: String(rCar.eyebrow || "").trim(),
+          title: String(rCar.headline || "").trim() || nextInner.careers.title,
+          subtitle: String(rCar.subheadline || "").trim(),
+          hubEyebrow: (j.hubEyebrow && String(j.hubEyebrow).trim()) || nextInner.careers.hubEyebrow,
+          primaryCta: String(rCar.cta_label || "").trim() || nextInner.careers.primaryCta,
+          secondaryCta: (j.secondaryCta && String(j.secondaryCta).trim()) || nextInner.careers.secondaryCta,
+          iosHubTitle: (j.iosHubTitle && String(j.iosHubTitle).trim()) || nextInner.careers.iosHubTitle,
+          iosHubBody: (j.iosHubBody && String(j.iosHubBody).trim()) || nextInner.careers.iosHubBody
+        });
+      }
+      state.data.innerPages = nextInner;
     }
 
     renderDrawer();
@@ -1064,23 +1335,7 @@
         el("div", { className: "eyebrow", text: "SIGNED IN VIA EMAIL OTP" }),
         el("div", { className: "serif", style: "font-size:20px;", text: state.user.fullName || "MILA Member" }),
         el("p", { className: "muted-copy", text: state.user.email }),
-        el("p", { className: "muted-copy", text: "Your session stays active automatically until you tap Sign Out." }),
-        el("div", { className: "btn-row", style: "margin-top:8px;" }, [
-          el("a", {
-            className: "btn btn-outline btn-sm",
-            href: "../legal/privacy-policy.html",
-            target: "_blank",
-            rel: "noopener noreferrer",
-            text: "Privacy Policy"
-          }),
-          el("a", {
-            className: "btn btn-outline btn-sm",
-            href: "../legal/delete-account.html",
-            target: "_blank",
-            rel: "noopener noreferrer",
-            text: "Delete Account"
-          })
-        ])
+        el("p", { className: "muted-copy", text: "Your session stays active automatically until you tap Sign Out." })
       ],
       [
         el("button", { className: "btn btn-outline", type: "button", text: "Close", onClick: closeSheet }),
@@ -1217,6 +1472,52 @@
       });
     }
 
+    // Featured Mixology & Beverage Spotlight Card (Live Editable Photo + Copy + Hide/Delete)
+    const mixCfg = frontEnd.mixology || DEFAULT_HOME_FRONTEND.mixology;
+    if (mixCfg.visible !== false) {
+      const mixImgSrc = mixCfg.imageUrl || "./mixology-bar.jpg";
+      const mixImgWrap = el("div", {
+        style: "position:relative;height:180px;overflow:hidden;border-radius:12px 12px 0 0;background:#191d1b;"
+      }, [
+        el("img", {
+          src: mixImgSrc,
+          alt: mixCfg.title || "Specialist Mixology & Beverage Lab",
+          style: "width:100%;height:100%;object-fit:cover;display:block;"
+        }),
+        el("div", {
+          style: "position:absolute;inset:0;background:linear-gradient(180deg, rgba(25,29,27,0.05) 0%, rgba(25,29,27,0.86) 100%);"
+        }),
+        mixCfg.eyebrow
+          ? el("div", {
+              style: "position:absolute;left:16px;right:16px;bottom:14px;font-size:11px;font-weight:700;letter-spacing:1.4px;text-transform:uppercase;color:#d6bd96;",
+              text: "🍸  " + mixCfg.eyebrow
+            })
+          : null
+      ]);
+      const mixBodyKids = [];
+      if (mixCfg.title) mixBodyKids.push(el("div", { className: "serif", style: "font-size:21px;color:#f5f2eb;", text: mixCfg.title }));
+      if (mixCfg.body) mixBodyKids.push(el("p", { className: "muted-copy", style: "margin:0;", text: mixCfg.body }));
+      if (mixCfg.ctaLabel) {
+        mixBodyKids.push(
+          el("div", { style: "color:#d6bd96;font-size:13.5px;font-weight:600;margin-top:4px;", text: mixCfg.ctaLabel + "  →" })
+        );
+      }
+      root.appendChild(
+        el(
+          "div",
+          {
+            className: "card card-elevated",
+            style: "padding:0;overflow:hidden;cursor:pointer;",
+            onClick: () => switchTab(mixCfg.tab || "services")
+          },
+          [
+            mixImgWrap,
+            el("div", { style: "padding:16px 18px;display:flex;flex-direction:column;gap:8px;" }, mixBodyKids)
+          ]
+        )
+      );
+    }
+
     // Live Partner Reviews & Voices of Trust
     const revCfg = frontEnd.reviews || DEFAULT_HOME_FRONTEND.reviews;
     if (revCfg.visible !== false) {
@@ -1287,11 +1588,12 @@
       state.selectedServiceSlug = null;
     }
 
+    const svcCfg = (state.data.innerPages && state.data.innerPages.services) || DEFAULT_INNER_PAGES.services;
     root.appendChild(
       el("div", { className: "section-heading" }, [
-        el("div", { className: "eyebrow", text: "MILA Consultancy • Live Catalogue" }),
-        el("h2", { className: "serif", text: "Specialized Hospitality Practices" }),
-        el("p", { className: "muted-copy", text: "Select any practice to view scope, owner benefits, deliverables, or submit an enquiry." })
+        svcCfg.eyebrow ? el("div", { className: "eyebrow", text: svcCfg.eyebrow }) : null,
+        el("h2", { className: "serif", text: svcCfg.title }),
+        svcCfg.subtitle ? el("p", { className: "muted-copy", text: svcCfg.subtitle }) : null
       ])
     );
 
@@ -1341,6 +1643,40 @@
         ])
       );
     });
+
+    if (svcCfg.showMixologySection !== false) {
+      const expCfg = (state.data.innerPages && state.data.innerPages.expertise) || DEFAULT_INNER_PAGES.expertise;
+      const sigs = Array.isArray(expCfg.signatures) ? expCfg.signatures : [];
+      const mixKids = [
+        svcCfg.mixologyEyebrow ? el("div", { className: "eyebrow", text: svcCfg.mixologyEyebrow }) : null,
+        el("div", { className: "serif", style: "font-size:21px;", text: svcCfg.mixologyTitle }),
+        el("img", { src: svcCfg.mixologyImageUrl || "./mixology-bar.jpg", alt: svcCfg.mixologyTitle, className: "service-cover" })
+      ];
+      if (Array.isArray(svcCfg.mixologyHonors) && svcCfg.mixologyHonors.length) {
+        mixKids.push(
+          el("ul", { className: "bullet-list" }, svcCfg.mixologyHonors.map((h) => el("li", null, [el("span", { className: "bullet-dot", text: "🍸" }), el("span", { text: h })])))
+        );
+      }
+      if (sigs.length) {
+        if (svcCfg.signaturesHeading) {
+          mixKids.push(el("div", { className: "eyebrow", style: "margin-top:8px;", text: svcCfg.signaturesHeading }));
+        }
+        sigs.forEach((sig) => {
+          mixKids.push(
+            el("div", { style: "background:#141816;border-radius:10px;padding:12px;border:1px solid rgba(212,175,122,0.16);" }, [
+              el("div", { style: "color:#d4af7a;font-weight:700;font-size:14px;", text: sig.name || "" }),
+              sig.inspiration ? el("div", { style: "font-size:11px;color:#989082;margin-top:2px;", text: sig.inspiration }) : null,
+              sig.tastingNotes ? el("p", { className: "muted-copy", style: "margin:4px 0 0;", text: sig.tastingNotes }) : null,
+              sig.glassAndGarnish ? el("div", { style: "font-size:11px;color:#f5f2eb;margin-top:4px;", text: sig.glassAndGarnish }) : null
+            ])
+          );
+        });
+      }
+      mixKids.push(
+        el("button", { className: "btn btn-gold btn-full", type: "button", text: svcCfg.mixologyCta || "Enquire About Bar & Beverage Consultancy", onClick: () => openEnquirySheet("BAR_BEVERAGE_CONSULTANCY", svcCfg.mixologyTitle) })
+      );
+      root.appendChild(el("div", { className: "card card-elevated" }, mixKids));
+    }
   }
 
   function renderServiceDetail(root, svc) {
@@ -1400,11 +1736,12 @@
 
   function renderPortfolio(root) {
     const items = state.data.portfolio || [];
+    const portCfg = (state.data.innerPages && state.data.innerPages.portfolio) || DEFAULT_INNER_PAGES.portfolio;
     root.appendChild(
       el("div", { className: "section-heading" }, [
-        el("div", { className: "eyebrow", text: "Our Portfolio" }),
-        el("h2", { className: "serif", text: "30+ Pre-Openings & 20+ Setups" }),
-        el("p", { className: "muted-copy", text: "Representative luxury hotels, heritage palaces, craft cocktail bars, and specialty cafés across India." })
+        portCfg.eyebrow ? el("div", { className: "eyebrow", text: portCfg.eyebrow }) : null,
+        el("h2", { className: "serif", text: portCfg.title }),
+        portCfg.subtitle ? el("p", { className: "muted-copy", text: portCfg.subtitle }) : null
       ])
     );
 
@@ -1424,7 +1761,7 @@
           outcomes.length
             ? el("ul", { className: "bullet-list" }, outcomes.map((o) => el("li", null, [el("span", { className: "bullet-dot", text: "✓" }), el("span", { text: o })])))
             : null,
-          el("button", { className: "btn btn-outline btn-full", type: "button", text: "Enquire About Similar Mandate", onClick: () => openEnquirySheet("HOSPITALITY_PRE_OPENING", p.property_name) })
+          el("button", { className: "btn btn-outline btn-full", type: "button", text: portCfg.commissionCtaLabel || "Enquire About Similar Mandate", onClick: () => openEnquirySheet("HOSPITALITY_PRE_OPENING", p.property_name) })
         ])
       );
     });
@@ -1432,20 +1769,21 @@
 
   function renderCareers(root) {
     const roles = state.data.vacancies || [];
+    const carCfg = (state.data.innerPages && state.data.innerPages.careers) || DEFAULT_INNER_PAGES.careers;
     root.appendChild(
       el("div", { className: "section-heading" }, [
-        el("div", { className: "eyebrow", text: "MILA Talent • Executive Search" }),
-        el("h2", { className: "serif", text: "Open Hospitality Careers" }),
-        el("p", { className: "muted-copy", text: "Tap your department to update your CV profile or apply directly to live hospitality roles." })
+        carCfg.eyebrow ? el("div", { className: "eyebrow", text: carCfg.eyebrow }) : null,
+        el("h2", { className: "serif", text: carCfg.title }),
+        carCfg.subtitle ? el("p", { className: "muted-copy", text: carCfg.subtitle }) : null
       ])
     );
 
     root.appendChild(
       el("div", { className: "card card-elevated" }, [
-        el("div", { className: "eyebrow", text: "CANDIDATE CV & DEPARTMENT" }),
-        el("div", { className: "serif", style: "font-size:18px;", text: "Update Your CV Profile in Seconds" }),
-        el("p", { className: "muted-copy", text: "Quickly tap Hostess, GRE, Bartender, Housekeeping, Driver, Store Keeper, Store Manager, Maintenance, or any hospitality department." }),
-        el("button", { className: "btn btn-outline btn-full", type: "button", text: "Update My CV / Department", onClick: openCandidateProfileSheet })
+        el("div", { className: "eyebrow", text: carCfg.hubEyebrow || "CANDIDATE CV & DEPARTMENT" }),
+        el("div", { className: "serif", style: "font-size:18px;", text: carCfg.iosHubTitle || "Update Your CV Profile in Seconds" }),
+        el("p", { className: "muted-copy", text: carCfg.iosHubBody || "Quickly tap your hospitality department." }),
+        el("button", { className: "btn btn-outline btn-full", type: "button", text: carCfg.secondaryCta || "Update My CV / Department", onClick: openCandidateProfileSheet })
       ])
     );
 
@@ -1468,6 +1806,144 @@
         ])
       );
     });
+  }
+
+  function renderAbout(root) {
+    const cfgA = (state.data.innerPages && state.data.innerPages.about) || DEFAULT_INNER_PAGES.about;
+    root.appendChild(
+      el("div", { className: "section-heading" }, [
+        cfgA.eyebrow ? el("div", { className: "eyebrow", text: cfgA.eyebrow }) : null,
+        el("h2", { className: "serif", text: cfgA.title }),
+        cfgA.subtitle ? el("p", { className: "muted-copy", text: cfgA.subtitle }) : null
+      ])
+    );
+    root.appendChild(el("img", { src: cfgA.heroImageUrl || "./hero-hotel.jpg", alt: cfgA.title, className: "service-cover", style: "height:200px;object-fit:cover;border-radius:16px;" }));
+
+    if (cfgA.showBanner !== false) {
+      root.appendChild(
+        el("div", { className: "card card-elevated" }, [
+          cfgA.bannerBadge ? el("span", { className: "pill pill-gold", text: cfgA.bannerBadge }) : null,
+          el("div", { className: "serif", style: "font-size:20px;", text: cfgA.bannerTitle }),
+          cfgA.bannerBody ? el("p", { className: "muted-copy", text: cfgA.bannerBody }) : null
+        ])
+      );
+    }
+
+    if (cfgA.charterEyebrow || cfgA.charterTitle) {
+      root.appendChild(
+        el("div", { className: "section-heading" }, [
+          cfgA.charterEyebrow ? el("div", { className: "eyebrow", text: cfgA.charterEyebrow }) : null,
+          cfgA.charterTitle ? el("h3", { className: "serif", style: "margin:0;", text: cfgA.charterTitle }) : null
+        ])
+      );
+    }
+
+    (cfgA.principles || []).forEach((p) => {
+      root.appendChild(
+        el("div", { className: "card" }, [
+          el("div", { style: "font-weight:700;color:#f5f2eb;font-size:15px;", text: p.title || "" }),
+          p.desc ? el("p", { className: "muted-copy", style: "margin:4px 0 0;", text: p.desc }) : null
+        ])
+      );
+    });
+
+    const regKids = [];
+    if (cfgA.coverageHeading) regKids.push(el("div", { className: "eyebrow", text: cfgA.coverageHeading }));
+    (cfgA.regions || []).forEach((r) => {
+      regKids.push(
+        el("div", { style: "border-top:1px solid rgba(212,175,122,0.16);padding-top:10px;" }, [
+          el("div", { style: "font-weight:700;font-size:14px;color:#f5f2eb;", text: r.region || "" }),
+          r.detail ? el("div", { style: "font-size:12px;color:#989082;margin-top:2px;", text: r.detail }) : null
+        ])
+      );
+    });
+    regKids.push(
+      el("div", { className: "btn-row", style: "margin-top:8px;" }, [
+        el("button", { className: "btn btn-gold", type: "button", text: cfgA.primaryCta || "Contact Us", onClick: () => switchTab("contact") }),
+        el("button", { className: "btn btn-outline", type: "button", text: cfgA.secondaryCta || "MILA Academy", onClick: () => switchTab("expertise") })
+      ])
+    );
+    root.appendChild(el("div", { className: "card card-deep" }, regKids));
+  }
+
+  function renderIndustries(root) {
+    const cfgI = (state.data.innerPages && state.data.innerPages.industries) || DEFAULT_INNER_PAGES.industries;
+    root.appendChild(
+      el("div", { className: "section-heading" }, [
+        cfgI.eyebrow ? el("div", { className: "eyebrow", text: cfgI.eyebrow }) : null,
+        el("h2", { className: "serif", text: cfgI.title }),
+        cfgI.subtitle ? el("p", { className: "muted-copy", text: cfgI.subtitle }) : null
+      ])
+    );
+
+    (cfgI.sectors || []).forEach((sec) => {
+      const imgSrc = isSafeImageSrc(sec.imageUrl) ? sec.imageUrl : (sec.imageKey === "mixology_bar" ? "./mixology-bar.jpg" : "./hero-hotel.jpg");
+      const focus = Array.isArray(sec.advisoryFocus) ? sec.advisoryFocus : [];
+      root.appendChild(
+        el("div", { className: "card" }, [
+          el("img", { src: imgSrc, alt: sec.name || "", className: "service-cover" }),
+          sec.regions ? el("div", { className: "eyebrow", text: sec.regions }) : null,
+          el("div", { className: "serif", style: "font-size:20px;", text: sec.name || "" }),
+          sec.overview ? el("p", { className: "muted-copy", text: sec.overview }) : null,
+          focus.length
+            ? el("ul", { className: "bullet-list" }, focus.map((f) => el("li", null, [el("span", { className: "bullet-dot", text: "✓" }), el("span", { text: f })])))
+            : null,
+          el("button", { className: "btn btn-gold btn-full", type: "button", text: cfgI.cardCtaLabel || "Request Sector Advisory", onClick: () => openEnquirySheet(sec.serviceType || "HOSPITALITY_PRE_OPENING", sec.name) })
+        ])
+      );
+    });
+
+    if (cfgI.bottomCtaLabel) {
+      root.appendChild(el("button", { className: "btn btn-outline btn-full", type: "button", text: cfgI.bottomCtaLabel, onClick: () => switchTab("portfolio") }));
+    }
+  }
+
+  function renderExpertise(root) {
+    const cfgE = (state.data.innerPages && state.data.innerPages.expertise) || DEFAULT_INNER_PAGES.expertise;
+    root.appendChild(
+      el("div", { className: "section-heading" }, [
+        cfgE.eyebrow ? el("div", { className: "eyebrow", text: cfgE.eyebrow }) : null,
+        el("h2", { className: "serif", text: cfgE.title }),
+        cfgE.subtitle ? el("p", { className: "muted-copy", text: cfgE.subtitle }) : null
+      ])
+    );
+
+    (cfgE.pillars || []).forEach((p) => {
+      const caps = Array.isArray(p.capabilities) ? p.capabilities : [];
+      root.appendChild(
+        el("div", { className: "card" }, [
+          el("div", { style: "display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;" }, [
+            el("div", { className: "eyebrow", text: "DISCIPLINE " + (p.code || "01") }),
+            p.headlineMetric ? el("span", { className: "pill pill-gold", text: p.headlineMetric }) : null
+          ]),
+          el("div", { className: "serif", style: "font-size:20px;", text: p.title || "" }),
+          p.summary ? el("p", { className: "muted-copy", text: p.summary }) : null,
+          caps.length
+            ? el("ul", { className: "bullet-list" }, caps.map((c) => el("li", null, [el("span", { className: "bullet-dot", text: "✓" }), el("span", { text: c })])))
+            : null,
+          el("button", { className: "btn btn-outline btn-full", type: "button", text: cfgE.disciplineCtaLabel || "Engage This Discipline", onClick: () => openEnquirySheet(p.serviceType || "HOSPITALITY_PRE_OPENING", p.title) })
+        ])
+      );
+    });
+
+    if (cfgE.showMixologyBenchmarks !== false) {
+      const bKids = [];
+      if (cfgE.benchmarksHeading) bKids.push(el("div", { className: "eyebrow", text: cfgE.benchmarksHeading }));
+      bKids.push(el("img", { src: cfgE.benchmarksImageUrl || "./mixology-bar.jpg", alt: cfgE.benchmarksHeading || "Mixology Lab", className: "service-cover" }));
+      (cfgE.signatures || []).forEach((sig) => {
+        bKids.push(
+          el("div", { style: "background:#141816;border-radius:10px;padding:12px;border:1px solid rgba(212,175,122,0.16);" }, [
+            el("div", { style: "color:#d4af7a;font-weight:700;font-size:14px;", text: "🍸  " + (sig.name || "") }),
+            sig.tastingNotes ? el("p", { className: "muted-copy", style: "margin:4px 0 0;", text: sig.tastingNotes }) : null,
+            sig.glassAndGarnish ? el("div", { style: "font-size:11px;color:#989082;margin-top:4px;", text: sig.glassAndGarnish }) : null
+          ])
+        );
+      });
+      bKids.push(
+        el("button", { className: "btn btn-gold btn-full", type: "button", text: cfgE.benchmarksCta || "Commission Beverage or Academy Training", onClick: () => openEnquirySheet("BAR_BEVERAGE_CONSULTANCY", "MILA Mixology & Academy") })
+      );
+      root.appendChild(el("div", { className: "card card-elevated" }, bKids));
+    }
   }
 
   function renderContact(root) {
@@ -1532,32 +2008,6 @@
       );
     });
     root.appendChild(regCard);
-
-    root.appendChild(
-      el("div", { className: "card" }, [
-        el("div", { className: "eyebrow", text: "PRIVACY & ACCOUNT DATA" }),
-        el("p", {
-          className: "muted-copy",
-          text: "Review how MILA Hospitality safeguards your personal details and resumes, or request permanent deletion of your account and data at any time."
-        }),
-        el("div", { className: "btn-row", style: "margin-top:6px;" }, [
-          el("a", {
-            className: "btn btn-outline",
-            href: "../legal/privacy-policy.html",
-            target: "_blank",
-            rel: "noopener noreferrer",
-            text: "Privacy Policy"
-          }),
-          el("a", {
-            className: "btn btn-outline",
-            href: "../legal/delete-account.html",
-            target: "_blank",
-            rel: "noopener noreferrer",
-            text: "Delete Account"
-          })
-        ])
-      ])
-    );
   }
 
   function renderScreen() {
@@ -1568,7 +2018,10 @@
     });
 
     if (state.activeTab === "home") renderHome(root);
+    else if (state.activeTab === "about") renderAbout(root);
     else if (state.activeTab === "services") renderServices(root);
+    else if (state.activeTab === "industries") renderIndustries(root);
+    else if (state.activeTab === "expertise") renderExpertise(root);
     else if (state.activeTab === "portfolio") renderPortfolio(root);
     else if (state.activeTab === "careers") renderCareers(root);
     else if (state.activeTab === "contact") renderContact(root);
@@ -1601,7 +2054,10 @@
 
     addGroup("MILA Overview");
     addLink("Home", () => switchTab("home"), state.activeTab === "home");
+    addLink("About Us", () => switchTab("about"), state.activeTab === "about");
     addLink("Our Services", () => switchTab("services"), state.activeTab === "services" && !state.selectedServiceSlug);
+    addLink("Industries We Serve", () => switchTab("industries"), state.activeTab === "industries");
+    addLink("Our Expertise", () => switchTab("expertise"), state.activeTab === "expertise");
     addLink("Our Portfolio", () => switchTab("portfolio"), state.activeTab === "portfolio");
     addLink("Careers (MILA Talent)", () => switchTab("careers"), state.activeTab === "careers");
     addLink("Contact Us", () => switchTab("contact"), state.activeTab === "contact");
@@ -1635,26 +2091,6 @@
         showAuthGate();
       }, false);
     }
-
-    addGroup("Legal & Privacy");
-    nav.appendChild(
-      el("a", {
-        className: "drawer-link",
-        href: "../legal/privacy-policy.html",
-        target: "_blank",
-        rel: "noopener noreferrer",
-        text: "Privacy Policy"
-      })
-    );
-    nav.appendChild(
-      el("a", {
-        className: "drawer-link",
-        href: "../legal/delete-account.html",
-        target: "_blank",
-        rel: "noopener noreferrer",
-        text: "Request Account & Data Deletion"
-      })
-    );
   }
 
   function openDrawer() {

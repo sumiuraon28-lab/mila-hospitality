@@ -366,12 +366,22 @@ fun MixologySpotlightCard(
                     .fillMaxWidth()
                     .height(170.dp)
             ) {
-                Image(
-                    painter = painterResource(id = R.drawable.img_mixology_bar_1795637233060),
-                    contentDescription = block.title.ifBlank { "Featured Hospitality Spotlight" },
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier.fillMaxSize()
-                )
+                val customBitmap = rememberRemoteOrDataBitmap(block.imageUrl)
+                if (customBitmap != null) {
+                    Image(
+                        bitmap = customBitmap,
+                        contentDescription = block.title.ifBlank { "Featured Mixology Spotlight" },
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize()
+                    )
+                } else {
+                    Image(
+                        painter = painterResource(id = R.drawable.img_mixology_bar_1795637233060),
+                        contentDescription = block.title.ifBlank { "Featured Hospitality Spotlight" },
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize()
+                    )
+                }
                 Box(
                     modifier = Modifier
                         .fillMaxSize()

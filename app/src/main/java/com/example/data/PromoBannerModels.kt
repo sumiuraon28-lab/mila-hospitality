@@ -202,7 +202,8 @@ data class HomeBlockContent(
     val body: String = "",
     val ctaLabel: String = "",
     val targetRoute: String = "about_us",
-    val visible: Boolean = true
+    val visible: Boolean = true,
+    val imageUrl: String? = null
 )
 
 data class CustomHomeSection(
@@ -293,19 +294,25 @@ fun parseHomeFrontEndConfig(items: List<SitePageContent>): HomeFrontEndConfig {
         val isHidden = row.ctaLabel.equals("HIDE_BLOCK", ignoreCase = true) ||
             row.heroImageKey.equals("HIDE_BLOCK", ignoreCase = true) ||
             !row.published
-        val cleanCta = if (row.ctaLabel.equals("HIDE_BLOCK", ignoreCase = true)) {
+        val rawCta = row.ctaLabel.trim()
+        val cleanCta = if (rawCta.equals("HIDE_BLOCK", ignoreCase = true) || rawCta.equals("SHOW_BLOCK", ignoreCase = true)) {
             defaultBlock.ctaLabel
         } else {
-            row.ctaLabel.trim().ifBlank { defaultBlock.ctaLabel }
+            rawCta
         }
+        val rawSub = row.subheadline.trim()
+        val isImagePayload = rawSub.startsWith("data:image/", ignoreCase = true) ||
+            rawSub.startsWith("https://", ignoreCase = true) ||
+            rawSub.startsWith("http://", ignoreCase = true)
         return HomeBlockContent(
             eyebrow = row.eyebrow.trim(),
             title = row.headline.trim(),
-            subtitle = row.subheadline.trim(),
+            subtitle = if (isImagePayload) "" else rawSub,
             body = row.bodyCopy.trim(),
             ctaLabel = cleanCta,
             targetRoute = validAppRoute(row.heroImageKey, defaultBlock.targetRoute),
-            visible = !isHidden
+            visible = !isHidden,
+            imageUrl = if (isImagePayload) rawSub else defaultBlock.imageUrl
         )
     }
 

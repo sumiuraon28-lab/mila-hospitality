@@ -55,6 +55,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.data.CareersPageConfig
 import com.example.data.ExperienceFilter
 import com.example.data.HospitalityRole
 import com.example.data.MilaCatalog
@@ -97,6 +98,7 @@ fun TalentScreen(
     roles: List<HospitalityRole> = MilaCatalog.openRoles,
     isRefreshing: Boolean = false,
     onRefreshRoles: () -> Unit = {},
+    pageConfig: CareersPageConfig = CareersPageConfig(),
     modifier: Modifier = Modifier
 ) {
     val listState = rememberLazyListState()
@@ -133,9 +135,9 @@ fun TalentScreen(
     ) {
         item {
             SectionHeading(
-                eyebrow = "MILA Talent • Hospitality Recruitment Portal",
-                title = "Executive Search & Open Hospitality Roles",
-                subtitle = "Confidential placements for luxury hotels, heritage resorts, craft cocktail bars, and multi-unit café groups across India."
+                eyebrow = pageConfig.eyebrow,
+                title = pageConfig.title,
+                subtitle = pageConfig.subtitle.takeIf { it.isNotBlank() }
             )
         }
 
@@ -156,7 +158,7 @@ fun TalentScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = "MILA TALENT • JOB SEEKER HUB",
+                            text = pageConfig.hubEyebrow.uppercase(),
                             style = MaterialTheme.typography.labelSmall.copy(
                                 color = MilaChampagneGold,
                                 letterSpacing = 1.4.sp
@@ -201,7 +203,7 @@ fun TalentScreen(
                     }
 
                     GoldFilledButton(
-                        text = "I AM LOOKING FOR A JOB",
+                        text = pageConfig.primaryCta,
                         onClick = {
                             scope.launch {
                                 listState.animateScrollToItem(index = 4)
@@ -212,7 +214,7 @@ fun TalentScreen(
                     )
 
                     GoldOutlineButton(
-                        text = "Upload CV & Update Experience",
+                        text = pageConfig.secondaryCta,
                         onClick = onOpenJobSeekerPortal,
                         testTag = "careers_job_seeker_portal_button",
                         modifier = Modifier.fillMaxWidth()
@@ -225,7 +227,7 @@ fun TalentScreen(
             OutlinedTextField(
                 value = searchQuery,
                 onValueChange = { searchQuery = it },
-                placeholder = { Text("Search roles, cities, or skills (e.g., Chef, Mixology, Udaipur)...", color = MilaWarmStone) },
+                placeholder = { Text(pageConfig.searchPlaceholder, color = MilaWarmStone) },
                 leadingIcon = {
                     Icon(
                         imageVector = Icons.Rounded.Search,

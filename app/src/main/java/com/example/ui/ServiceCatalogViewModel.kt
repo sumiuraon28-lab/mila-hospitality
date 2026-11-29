@@ -9,6 +9,7 @@ import com.example.data.DivisionsSection
 import com.example.data.HomeFrontEndConfig
 import com.example.data.HomeHeroContent
 import com.example.data.HospitalityRole
+import com.example.data.InnerPagesCmsConfig
 import com.example.data.MilaCatalog
 import com.example.data.PromoBanner
 import com.example.data.PublicCmsRepository
@@ -23,11 +24,13 @@ import com.example.data.isCustomHomeSection
 import com.example.data.isDivisionConfig
 import com.example.data.isHomeBlock
 import com.example.data.isHomeHero
+import com.example.data.isInnerPageConfig
 import com.example.data.isPromoBanner
 import com.example.data.isTrackMetric
 import com.example.data.isTrackRecordConfig
 import com.example.data.parseDivisionsSection
 import com.example.data.parseHomeFrontEndConfig
+import com.example.data.parseInnerPagesCmsConfig
 import com.example.data.toContactDetails
 import com.example.data.toHomeHeroContent
 import com.example.data.toImpactMetric
@@ -72,6 +75,8 @@ class ServiceCatalogViewModel(
     val trackRecord: StateFlow<TrackRecordSection> = _trackRecord.asStateFlow()
     private val _homeFrontEnd = MutableStateFlow(HomeFrontEndConfig())
     val homeFrontEnd: StateFlow<HomeFrontEndConfig> = _homeFrontEnd.asStateFlow()
+    private val _innerPages = MutableStateFlow(InnerPagesCmsConfig())
+    val innerPages: StateFlow<InnerPagesCmsConfig> = _innerPages.asStateFlow()
     private val shownAutoPopupIds = mutableSetOf<String>()
 
     init {
@@ -110,7 +115,7 @@ class ServiceCatalogViewModel(
             }
             supabaseDb.fetchPublishedWebsiteContent().onSuccess { list ->
                 _websiteContent.value = list.filterNot {
-                    it.isPromoBanner() || it.isContactDetails() || it.isHomeHero() || it.isBusinessDivision() || it.isDivisionConfig() || it.isTrackMetric() || it.isTrackRecordConfig() || it.isHomeBlock() || it.isCustomHomeSection()
+                    it.isPromoBanner() || it.isContactDetails() || it.isHomeHero() || it.isBusinessDivision() || it.isDivisionConfig() || it.isTrackMetric() || it.isTrackRecordConfig() || it.isHomeBlock() || it.isCustomHomeSection() || it.isInnerPageConfig()
                 }
                 _promoBanners.value = list.filter { it.isPromoBanner() }.map { it.toPromoBanner() }
                 list.firstOrNull { it.isContactDetails() }?.let { _contactDetails.value = it.toContactDetails() }
@@ -144,6 +149,7 @@ class ServiceCatalogViewModel(
                 } else {
                     _homeFrontEnd.value = HomeFrontEndConfig()
                 }
+                _innerPages.value = parseInnerPagesCmsConfig(list)
             }
         }
     }
@@ -222,6 +228,15 @@ class ServiceCatalogViewModel(
         viewModelScope.launch {
             supabaseDb.fetchPublishedHomeFrontEndConfig().onSuccess { managed ->
                 _homeFrontEnd.value = managed ?: HomeFrontEndConfig()
+            }
+        }
+    }
+
+    fun refreshInnerPages() {
+        if (!supabaseDb.isConfigured()) return
+        viewModelScope.launch {
+            supabaseDb.fetchPublishedInnerPagesConfig().onSuccess { config ->
+                _innerPages.value = config
             }
         }
     }

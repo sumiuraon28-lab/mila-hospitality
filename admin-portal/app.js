@@ -218,7 +218,15 @@
     { id: "home_hero", label: "Hero Headline", shortLabel: "Hero", icon: "sparkle", desc: "Main Home banner title & tagline", group: "Front-End & Home", roles: ["SUPER_ADMIN", "CONTENT_ADMIN", "REPORTING_ADMIN"], writeRoles: ["SUPER_ADMIN", "CONTENT_ADMIN"] },
     { id: "track_record", label: "Track Record & Stats", shortLabel: "Stats", icon: "chart", desc: "15+ Years headline & stat cards", group: "Front-End & Home", roles: ["SUPER_ADMIN", "CONTENT_ADMIN", "REPORTING_ADMIN"], writeRoles: ["SUPER_ADMIN", "CONTENT_ADMIN"] },
     { id: "divisions", label: "Business Divisions", shortLabel: "Divisions", icon: "building", desc: "Consultancy, Talent, Academy & custom", group: "Front-End & Home", roles: ["SUPER_ADMIN", "CONTENT_ADMIN", "REPORTING_ADMIN"], writeRoles: ["SUPER_ADMIN", "CONTENT_ADMIN"] },
+    { id: "mixology_spotlight", label: "Mixology & Cocktail Card", shortLabel: "Mixology", icon: "sparkle", desc: "Change cocktail photo, edit writing or delete card", group: "Front-End & Home", roles: ["SUPER_ADMIN", "CONTENT_ADMIN", "REPORTING_ADMIN"], writeRoles: ["SUPER_ADMIN", "CONTENT_ADMIN"] },
     { id: "contact_info", label: "Contact Email & Phone", shortLabel: "Contact", icon: "phone", desc: "Official phone, WhatsApp & email", group: "Front-End & Home", roles: ["SUPER_ADMIN", "CONTENT_ADMIN", "REPORTING_ADMIN"], writeRoles: ["SUPER_ADMIN", "CONTENT_ADMIN"] },
+
+    { id: "cms_about", label: "About Us", shortLabel: "About", icon: "building", desc: "Hero photo, banner, charter & regions", group: "App Pages (6 Sections)", roles: ["SUPER_ADMIN", "CONTENT_ADMIN", "REPORTING_ADMIN"], writeRoles: ["SUPER_ADMIN", "CONTENT_ADMIN"] },
+    { id: "cms_services_page", label: "Our Services Page", shortLabel: "Svc Page", icon: "briefcase", desc: "Header, Mixology Atelier & honors", group: "App Pages (6 Sections)", roles: ["SUPER_ADMIN", "CONTENT_ADMIN", "REPORTING_ADMIN"], writeRoles: ["SUPER_ADMIN", "CONTENT_ADMIN"] },
+    { id: "cms_industries", label: "Industries We Serve", shortLabel: "Industries", icon: "layers", desc: "Sectors, photos, regions & focus", group: "App Pages (6 Sections)", roles: ["SUPER_ADMIN", "CONTENT_ADMIN", "REPORTING_ADMIN"], writeRoles: ["SUPER_ADMIN", "CONTENT_ADMIN"] },
+    { id: "cms_expertise", label: "Our Expertise", shortLabel: "Expertise", icon: "sparkle", desc: "Disciplines, Lab photo & cocktails", group: "App Pages (6 Sections)", roles: ["SUPER_ADMIN", "CONTENT_ADMIN", "REPORTING_ADMIN"], writeRoles: ["SUPER_ADMIN", "CONTENT_ADMIN"] },
+    { id: "cms_portfolio_page", label: "Our Portfolio Page", shortLabel: "Port Page", icon: "book", desc: "Heading, filter tabs & project CTA", group: "App Pages (6 Sections)", roles: ["SUPER_ADMIN", "CONTENT_ADMIN", "REPORTING_ADMIN"], writeRoles: ["SUPER_ADMIN", "CONTENT_ADMIN"] },
+    { id: "cms_careers_page", label: "Careers Page", shortLabel: "Jobs Page", icon: "badge", desc: "Heading, Job Hub & CTA buttons", group: "App Pages (6 Sections)", roles: ["SUPER_ADMIN", "CONTENT_ADMIN", "REPORTING_ADMIN"], writeRoles: ["SUPER_ADMIN", "CONTENT_ADMIN"] },
 
     { id: "services", label: "Services", shortLabel: "Services", icon: "briefcase", desc: "Advisory offerings & timelines", group: "Catalog & Brand", roles: ["SUPER_ADMIN", "CONTENT_ADMIN", "REPORTING_ADMIN"], writeRoles: ["SUPER_ADMIN", "CONTENT_ADMIN"] },
     { id: "portfolio", label: "Portfolio Projects", shortLabel: "Portfolio", icon: "book", desc: "Case studies & pre-opening credentials", group: "Catalog & Brand", roles: ["SUPER_ADMIN", "CONTENT_ADMIN", "REPORTING_ADMIN"], writeRoles: ["SUPER_ADMIN", "CONTENT_ADMIN"] },
@@ -1543,7 +1551,7 @@
       case "portfolio": return d.portfolio.length;
       case "testimonials": return d.testimonials.length;
       case "team": return d.team.length;
-      case "pages": return pages.filter((p) => !isPromoBannerRow(p) && !isContactDetailsRow(p) && !isHomeHeroRow(p) && !isDivisionRow(p) && !isDivisionConfigRow(p) && !isTrackMetricRow(p) && !isTrackRecordConfigRow(p) && !isHomeBlockRow(p) && !isCustomHomeSectionRow(p)).length;
+      case "pages": return pages.filter((p) => !isPromoBannerRow(p) && !isContactDetailsRow(p) && !isHomeHeroRow(p) && !isDivisionRow(p) && !isDivisionConfigRow(p) && !isTrackMetricRow(p) && !isTrackRecordConfigRow(p) && !isHomeBlockRow(p) && !isCustomHomeSectionRow(p) && !isInnerPageConfigRow(p)).length;
       case "admins": return d.admins.length;
       case "logs": return d.logs.length;
       default: return null;
@@ -1855,7 +1863,12 @@
       {
         eyebrow: "Home Screen",
         title: "Front-End & Home Design",
-        ids: ["frontend_builder", "home_hero", "track_record", "divisions", "banners", "contact_info"]
+        ids: ["frontend_builder", "home_hero", "track_record", "divisions", "mixology_spotlight", "banners", "contact_info"]
+      },
+      {
+        eyebrow: "All 6 App Sections",
+        title: "App Pages (6 Sections)",
+        ids: ["cms_about", "cms_services_page", "cms_industries", "cms_expertise", "cms_portfolio_page", "cms_careers_page"]
       },
       {
         eyebrow: "Brand & Offerings",
@@ -4395,6 +4408,10 @@
     return Boolean(row && String(row.page_key || "").toLowerCase().startsWith("home_custom_"));
   }
 
+  function isInnerPageConfigRow(row) {
+    return Boolean(row && String(row.page_key || "").toLowerCase().startsWith("page_cfg_"));
+  }
+
   const FRONTEND_ROUTE_OPTIONS = [
     { value: "our_services", label: "Our Services" },
     { value: "careers", label: "Careers & Recruitment" },
@@ -4816,6 +4833,7 @@
           el("button", { type: "button", className: "btn btn-outline btn-sm", text: "Hero Banner", onClick: () => setModule("home_hero") }),
           el("button", { type: "button", className: "btn btn-outline btn-sm", text: "Track Record & Stats", onClick: () => setModule("track_record") }),
           el("button", { type: "button", className: "btn btn-outline btn-sm", text: "Business Divisions", onClick: () => setModule("divisions") }),
+          el("button", { type: "button", className: "btn btn-outline btn-sm", text: "Mixology & Cocktail Card", onClick: () => setModule("mixology_spotlight") }),
           el("button", { type: "button", className: "btn btn-outline btn-sm", text: "Top Promo Banners", onClick: () => setModule("banners") }),
           el("button", { type: "button", className: "btn btn-outline btn-sm", text: "Services", onClick: () => setModule("services") }),
           el("button", { type: "button", className: "btn btn-outline btn-sm", text: "Portfolio", onClick: () => setModule("portfolio") }),
@@ -4908,13 +4926,16 @@
       const row = blockByKey[spec.key] || null;
       const isVisible = !row || (String(row.cta_label || "").trim().toUpperCase() !== "HIDE_BLOCK" && row.published !== false);
       const previewTitle = row ? (String(row.headline || "").trim() || spec.defaults.headline) : spec.defaults.headline;
-      const previewBody = row ? (String(row.subheadline || row.body_copy || "").trim()) : (spec.defaults.subheadline || spec.defaults.body_copy);
+      const rawSubVal = row ? String(row.subheadline || "").trim() : "";
+      const subIsImage = /^data:image\//i.test(rawSubVal) || /^https?:\/\//i.test(rawSubVal);
+      const previewBody = row ? ((subIsImage ? "" : rawSubVal) || String(row.body_copy || "").trim()) : (spec.defaults.subheadline || spec.defaults.body_copy);
 
       const cardKids = [
         el("div", { className: "record-top" }, [
           el("div", { style: "display:flex;gap:8px;align-items:center;flex-wrap:wrap;" }, [
             pill(spec.label, "gold"),
             pill(isVisible ? "Visible on Home" : "Deleted / Hidden", isVisible ? "emerald" : "muted"),
+            subIsImage ? pill("Custom Photo", "gold") : null,
             row ? pill("Customized", "muted") : pill("Default", "muted")
           ])
         ]),
@@ -4928,8 +4949,14 @@
             el("button", {
               type: "button",
               className: "btn btn-outline btn-sm",
-              text: "Edit Content",
-              onClick: () => openBuiltinBlockEditor(spec, row)
+              text: spec.key === "home_block_mixology" ? "Edit Photo & Writing" : "Edit Content",
+              onClick: () => {
+                if (spec.key === "home_block_mixology") {
+                  setModule("mixology_spotlight");
+                } else {
+                  openBuiltinBlockEditor(spec, row);
+                }
+              }
             }),
             el("button", {
               type: "button",
@@ -4976,6 +5003,344 @@
       blocksList.appendChild(el("div", { className: "record-card" }, cardKids));
     });
     container.appendChild(blocksList);
+  }
+
+  function renderMixologySpotlightManager(container) {
+    const writable = canWrite("mixology_spotlight");
+    const spec = BUILTIN_FRONTEND_BLOCKS.find((b) => b.key === "home_block_mixology") || {
+      key: "home_block_mixology",
+      label: "Featured Mixology & Beverage Spotlight",
+      defaults: {
+        eyebrow: "AWARD-WINNING THREE-TIME CHAMPION MIXOLOGIST",
+        headline: "Specialist Mixology & Beverage Lab",
+        subheadline: "",
+        body_copy: "Bespoke cocktail programs, ergonomic speed-bar engineering, zero-waste botanical prep workflows, and hands-on bar-team mastery.",
+        cta_label: "Explore MILA Academy & Expertise",
+        hero_image_key: "our_expertise"
+      }
+    };
+    const row = (state.data.pages || []).find((p) => String(p.page_key || "").toLowerCase() === "home_block_mixology") || null;
+    const isVisible = !row || (String(row.cta_label || "").trim().toUpperCase() !== "HIDE_BLOCK" && row.published !== false);
+    const savedSub = row ? String(row.subheadline || "").trim() : "";
+    let photoDataOrUrl = (/^data:image\//i.test(savedSub) || /^https?:\/\//i.test(savedSub)) ? savedSub : "";
+
+    const curEyebrow = row ? String(row.eyebrow || "").trim() : spec.defaults.eyebrow;
+    const curHeadline = row ? String(row.headline || "").trim() : spec.defaults.headline;
+    const curBody = row ? String(row.body_copy || "").trim() : spec.defaults.body_copy;
+    const rawCta = row ? String(row.cta_label || "").trim() : spec.defaults.cta_label;
+    const curCta = (rawCta.toUpperCase() === "HIDE_BLOCK" || rawCta.toUpperCase() === "SHOW_BLOCK")
+      ? spec.defaults.cta_label
+      : rawCta;
+    const curRoute = row ? String(row.hero_image_key || spec.defaults.hero_image_key).trim() : spec.defaults.hero_image_key;
+
+    const headerActions = [];
+    if (writable) {
+      headerActions.push(
+        el("button", {
+          type: "button",
+          className: isVisible ? "btn btn-danger btn-sm" : "btn btn-gold btn-sm",
+          text: isVisible ? "Delete / Hide Card" : "Show Card Again",
+          onClick: () => {
+            const doToggle = async (show) => {
+              const payload = {
+                page_key: "home_block_mixology",
+                page_title: spec.label,
+                eyebrow: eyebrowInput.value.trim(),
+                headline: headlineInput.value.trim(),
+                subheadline: photoDataOrUrl,
+                body_copy: bodyInput.value.trim(),
+                cta_label: show ? (ctaInput.value.trim() || spec.defaults.cta_label) : "HIDE_BLOCK",
+                hero_image_key: routeSelect.value || spec.defaults.hero_image_key,
+                published: true
+              };
+              if (row && row.id) {
+                await mutateTable(
+                  "PATCH",
+                  "/rest/v1/website_content?id=eq." + encodeURIComponent(row.id),
+                  payload,
+                  { module: "WEBSITE_CONTENT_MANAGEMENT", action: "UPDATE", targetId: row.id, summary: (show ? "Shown" : "Deleted/hidden") + " Mixology Spotlight card" }
+                );
+              } else {
+                await mutateTable(
+                  "POST",
+                  "/rest/v1/website_content",
+                  payload,
+                  { module: "WEBSITE_CONTENT_MANAGEMENT", action: "CREATE", targetId: "home_block_mixology", summary: (show ? "Shown" : "Deleted/hidden") + " Mixology Spotlight card" }
+                );
+              }
+              showToast(show ? "Mixology card is live on Home again!" : "Mixology card removed from Home screen.");
+              await refreshAllData(false);
+            };
+            if (isVisible) {
+              confirmDelete(
+                "Delete / Hide Mixology Card?",
+                "This removes the entire Mixology & Cocktail Spotlight card from the Home screen on Android & iPhone. You can bring it back anytime in 1 tap.",
+                () => doToggle(false)
+              );
+            } else {
+              doToggle(true);
+            }
+          }
+        })
+      );
+      if (row) {
+        headerActions.push(
+          el("button", {
+            type: "button",
+            className: "btn btn-ghost btn-sm",
+            text: "Restore Default",
+            onClick: () =>
+              confirmDelete(
+                "Restore Default Mixology Photo & Writing?",
+                "Resets the cocktail photo and all writing back to the original MILA Mixology card and shows it on Home.",
+                async () => {
+                  await mutateTable(
+                    "DELETE",
+                    "/rest/v1/website_content?id=eq." + encodeURIComponent(row.id),
+                    null,
+                    { module: "WEBSITE_CONTENT_MANAGEMENT", action: "DELETE", targetId: row.id, summary: "Restored default Mixology Spotlight card" }
+                  );
+                  showToast("Restored default cocktail photo & writing!");
+                  await refreshAllData(false);
+                }
+              )
+          })
+        );
+      }
+    }
+
+    container.appendChild(
+      renderModuleHeader(
+        "Mixology & Cocktail Spotlight",
+        "Upload a new cocktail photo anytime from your phone gallery, edit every line of writing, or delete/hide the entire card from your MILA app Home screen.",
+        headerActions.length ? el("div", { style: "display:flex;gap:8px;flex-wrap:wrap;" }, headerActions) : null
+      )
+    );
+
+    // Live Visual Card Preview
+    const previewContainer = el("div", { style: "margin-bottom:18px;" });
+    const eyebrowInput = el("input", { type: "text", value: curEyebrow, placeholder: spec.defaults.eyebrow });
+    const headlineInput = el("input", { type: "text", value: curHeadline, placeholder: spec.defaults.headline });
+    const bodyInput = el("textarea", { value: curBody, placeholder: spec.defaults.body_copy });
+    const ctaInput = el("input", { type: "text", value: curCta, placeholder: spec.defaults.cta_label });
+    const routeSelect = el("select");
+    FRONTEND_ROUTE_OPTIONS.forEach((opt) => {
+      const o = el("option", { value: opt.value, text: opt.label });
+      if (curRoute === opt.value) o.selected = true;
+      routeSelect.appendChild(o);
+    });
+    const visibleCheck = el("input", { type: "checkbox", checked: isVisible });
+
+    const photoUrlInput = el("input", {
+      type: "url",
+      placeholder: "Or paste cocktail image URL (https://...)",
+      value: photoDataOrUrl.startsWith("http") ? photoDataOrUrl : ""
+    });
+    const photoStatus = el("div", {
+      className: "record-small",
+      text: photoDataOrUrl
+        ? (photoDataOrUrl.startsWith("data:image/") ? "Custom cocktail photo uploaded from gallery." : "Using custom cocktail image URL.")
+        : "Currently using MILA default cocktail photograph. Tap below to upload any photo from your phone."
+    });
+
+    function renderMixologyPreview() {
+      clearNode(previewContainer);
+      const imgSrc = photoDataOrUrl || "./mixology-bar.jpg";
+      const card = el(
+        "div",
+        {
+          style: "max-width:440px;border-radius:16px;overflow:hidden;border:1px solid rgba(214,189,150,0.45);background:#221f1a;box-shadow:0 12px 30px rgba(0,0,0,0.45);" + (!visibleCheck.checked ? "opacity:0.55;" : "")
+        },
+        [
+          el("div", { style: "position:relative;height:185px;background:#141816;overflow:hidden;" }, [
+            el("img", {
+              src: imgSrc,
+              alt: headlineInput.value.trim() || "Cocktail Photo Preview",
+              style: "width:100%;height:100%;object-fit:cover;display:block;"
+            }),
+            el("div", {
+              style: "position:absolute;inset:0;background:linear-gradient(180deg, rgba(25,29,27,0.05) 0%, rgba(25,29,27,0.86) 100%);"
+            }),
+            eyebrowInput.value.trim()
+              ? el("div", {
+                  style: "position:absolute;left:16px;right:16px;bottom:14px;font-size:11px;font-weight:700;letter-spacing:1.4px;text-transform:uppercase;color:#d6bd96;",
+                  text: "🍸  " + eyebrowInput.value.trim()
+                })
+              : null
+          ]),
+          el("div", { style: "padding:18px;display:flex;flex-direction:column;gap:8px;" }, [
+            el("div", { style: "display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:2px;" }, [
+              pill(visibleCheck.checked ? "Live on Home" : "Hidden / Deleted", visibleCheck.checked ? "emerald" : "alert"),
+              pill(photoDataOrUrl ? "Custom Cocktail Photo" : "Default Cocktail Photo", "gold")
+            ]),
+            headlineInput.value.trim()
+              ? el("div", { className: "serif", style: "font-size:21px;color:#f5f2eb;", text: headlineInput.value.trim() })
+              : null,
+            bodyInput.value.trim()
+              ? el("p", { style: "font-size:13.5px;color:#c8c1b4;margin:0;line-height:1.5;", text: bodyInput.value.trim() })
+              : null,
+            ctaInput.value.trim()
+              ? el("div", { style: "color:#d6bd96;font-size:13.5px;font-weight:600;margin-top:4px;", text: ctaInput.value.trim() + "  →" })
+              : null
+          ])
+        ]
+      );
+      previewContainer.appendChild(card);
+    }
+
+    [eyebrowInput, headlineInput, bodyInput, ctaInput].forEach((inp) => inp.addEventListener("input", renderMixologyPreview));
+    visibleCheck.addEventListener("change", renderMixologyPreview);
+
+    photoUrlInput.addEventListener("input", () => {
+      const val = photoUrlInput.value.trim();
+      if (val && /^https?:\/\//i.test(val)) {
+        photoDataOrUrl = val;
+        photoStatus.textContent = "Using custom cocktail image URL. Tap 'Save Mixology Card Live' below.";
+      } else if (!val && photoDataOrUrl.startsWith("http")) {
+        photoDataOrUrl = "";
+        photoStatus.textContent = "URL cleared — using default cocktail photo.";
+      }
+      renderMixologyPreview();
+    });
+
+    const fileInput = el("input", { type: "file", accept: "image/*", style: "display:none;" });
+    const uploadPhotoBtn = el("button", {
+      type: "button",
+      className: "btn btn-gold",
+      text: photoDataOrUrl ? "Change Cocktail Photo from Gallery" : "Upload Cocktail Photo from Gallery",
+      disabled: !writable,
+      onClick: () => fileInput.click()
+    });
+    fileInput.addEventListener("change", async () => {
+      const file = fileInput.files && fileInput.files[0];
+      if (!file) return;
+      uploadPhotoBtn.disabled = true;
+      uploadPhotoBtn.textContent = "Optimizing photo...";
+      photoStatus.textContent = "Compressing cocktail photo for fast mobile loading...";
+      try {
+        photoDataOrUrl = await compressBannerImageFile(file);
+        photoUrlInput.value = "";
+        const kb = Math.round((photoDataOrUrl.length * 0.75) / 1024);
+        photoStatus.textContent = "New cocktail photo ready (" + kb + " KB)! Tap 'Save Mixology Card Live' below to publish.";
+        renderMixologyPreview();
+      } catch (err) {
+        photoStatus.textContent = err.message || "Could not process photo.";
+        showToast(err.message || "Could not process photo.");
+      } finally {
+        uploadPhotoBtn.disabled = !writable;
+        uploadPhotoBtn.textContent = photoDataOrUrl ? "Change Cocktail Photo from Gallery" : "Upload Cocktail Photo from Gallery";
+      }
+    });
+
+    const resetPhotoBtn = el("button", {
+      type: "button",
+      className: "btn btn-outline btn-sm",
+      text: "Use Default Cocktail Photo",
+      disabled: !writable,
+      onClick: () => {
+        photoDataOrUrl = "";
+        photoUrlInput.value = "";
+        fileInput.value = "";
+        uploadPhotoBtn.textContent = "Upload Cocktail Photo from Gallery";
+        photoStatus.textContent = "Reset to MILA default cocktail photograph. Tap 'Save Mixology Card Live' below.";
+        renderMixologyPreview();
+      }
+    });
+
+    renderMixologyPreview();
+    container.appendChild(previewContainer);
+
+    // Photo & Full Writing Form Card
+    const saveBtn = el("button", {
+      type: "button",
+      className: "btn btn-gold",
+      text: "Save Mixology Card Live",
+      disabled: !writable,
+      onClick: async () => {
+        saveBtn.disabled = true;
+        saveBtn.textContent = "Saving Live...";
+        try {
+          const isVis = Boolean(visibleCheck.checked);
+          const payload = {
+            page_key: "home_block_mixology",
+            page_title: spec.label,
+            eyebrow: eyebrowInput.value.trim(),
+            headline: headlineInput.value.trim(),
+            subheadline: photoDataOrUrl,
+            body_copy: bodyInput.value.trim(),
+            cta_label: isVis ? ctaInput.value.trim() : "HIDE_BLOCK",
+            hero_image_key: routeSelect.value || spec.defaults.hero_image_key,
+            published: true
+          };
+          if (row && row.id) {
+            await mutateTable(
+              "PATCH",
+              "/rest/v1/website_content?id=eq." + encodeURIComponent(row.id),
+              payload,
+              { module: "WEBSITE_CONTENT_MANAGEMENT", action: "UPDATE", targetId: row.id, summary: "Updated Mixology Spotlight photo & writing" }
+            );
+          } else {
+            await mutateTable(
+              "POST",
+              "/rest/v1/website_content",
+              payload,
+              { module: "WEBSITE_CONTENT_MANAGEMENT", action: "CREATE", targetId: "home_block_mixology", summary: "Customized Mixology Spotlight photo & writing" }
+            );
+          }
+          showToast("Mixology photo & writing updated live on Android & iPhone!");
+          await refreshAllData(false);
+        } catch (err) {
+          showToast(err.message || "Could not save Mixology card.");
+        } finally {
+          saveBtn.disabled = !writable;
+          saveBtn.textContent = "Save Mixology Card Live";
+        }
+      }
+    });
+
+    container.appendChild(
+      el("div", { className: "record-card" }, [
+        el("div", { className: "record-top" }, [
+          el("div", { className: "record-title", text: "Cocktail Photo & Complete Writing Editor" }),
+          pill("Live Instant Sync", "gold")
+        ]),
+        el("div", { style: "display:flex;gap:8px;flex-wrap:wrap;align-items:center;" }, [
+          fileInput,
+          uploadPhotoBtn,
+          resetPhotoBtn
+        ]),
+        photoStatus,
+        el("div", { className: "field", style: "margin-top:6px;" }, [
+          el("label", { text: "Or Paste Cocktail Photo URL (optional)" }),
+          photoUrlInput
+        ]),
+        el("div", { className: "field" }, [
+          el("label", { text: "Photo Overlay Gold Badge / Eyebrow" }),
+          eyebrowInput
+        ]),
+        el("div", { className: "field" }, [
+          el("label", { text: "Main Card Headline" }),
+          headlineInput
+        ]),
+        el("div", { className: "field" }, [
+          el("label", { text: "Full Description / Writing" }),
+          bodyInput
+        ]),
+        el("div", { className: "field" }, [
+          el("label", { text: "Bottom Link Label (e.g. Explore MILA Academy & Expertise)" }),
+          ctaInput
+        ]),
+        el("div", { className: "field" }, [
+          el("label", { text: "Page Opened When Card Is Tapped" }),
+          routeSelect
+        ]),
+        el("label", { className: "checkbox-row" }, [
+          visibleCheck,
+          el("span", { text: "Show Mixology & Cocktail Card on Home screen (uncheck to hide/remove)" })
+        ]),
+        writable ? el("div", { className: "record-actions" }, [saveBtn]) : null
+      ])
+    );
   }
 
   const DEFAULT_TRACK_RECORD_HEADING = {
@@ -6961,8 +7326,36 @@
       case "divisions":
         renderDivisionsManager(container);
         break;
+      case "mixology_spotlight":
+        renderMixologySpotlightManager(container);
+        break;
       case "contact_info":
         renderContactInfoManager(container);
+        break;
+      case "cms_about":
+      case "cms_services_page":
+      case "cms_industries":
+      case "cms_expertise":
+      case "cms_portfolio_page":
+      case "cms_careers_page":
+        if (window.MilaInnerPagesCms && typeof window.MilaInnerPagesCms.render === "function") {
+          window.MilaInnerPagesCms.render(mod.id, container, {
+            state,
+            el,
+            pill,
+            clearNode,
+            renderModuleHeader,
+            openModal,
+            closeModal,
+            showToast,
+            apiFetch,
+            logAudit,
+            refreshAllData,
+            compressBannerImageFile,
+            canWrite,
+            setModule
+          });
+        }
         break;
       case "pages":
         renderCmsTable(container, {
@@ -6973,7 +7366,7 @@
           subtitle: "Edit headlines, copy, and call-to-action labels",
           singular: "Page Content",
           addLabel: "Add Page",
-          items: (state.data.pages || []).filter((p) => !isPromoBannerRow(p) && !isContactDetailsRow(p) && !isHomeHeroRow(p) && !isDivisionRow(p) && !isDivisionConfigRow(p) && !isTrackMetricRow(p) && !isTrackRecordConfigRow(p) && !isHomeBlockRow(p) && !isCustomHomeSectionRow(p)),
+          items: (state.data.pages || []).filter((p) => !isPromoBannerRow(p) && !isContactDetailsRow(p) && !isHomeHeroRow(p) && !isDivisionRow(p) && !isDivisionConfigRow(p) && !isTrackMetricRow(p) && !isTrackRecordConfigRow(p) && !isHomeBlockRow(p) && !isCustomHomeSectionRow(p) && !isInnerPageConfigRow(p)),
           getTitle: (p) => (p.page_title || "") + " (" + (p.page_key || "") + ")",
           getBadge: (p) => p.eyebrow || "",
           getBody: (p) => p.headline || p.body_copy || "",

@@ -112,6 +112,7 @@ import com.example.data.ContactDetails
 import com.example.data.EnquiryConfirmation
 import com.example.data.HomeHeroContent
 import com.example.data.HospitalityRole
+import com.example.data.InnerPagesCmsConfig
 import com.example.data.MilaCatalog
 import com.example.data.MilaRepository
 import com.example.data.PromoBanner
@@ -313,6 +314,7 @@ fun MilaAppRoot() {
     val divisionsSection by catalogViewModel.divisionsSection.collectAsStateWithLifecycle()
     val trackRecord by catalogViewModel.trackRecord.collectAsStateWithLifecycle()
     val homeFrontEnd by catalogViewModel.homeFrontEnd.collectAsStateWithLifecycle()
+    val innerPages by catalogViewModel.innerPages.collectAsStateWithLifecycle()
 
     DisposableEffect(lifecycleOwner, catalogViewModel) {
         val observer = LifecycleEventObserver { _, event ->
@@ -325,6 +327,7 @@ fun MilaAppRoot() {
                 catalogViewModel.refreshDivisions()
                 catalogViewModel.refreshTrackRecord()
                 catalogViewModel.refreshHomeFrontEnd()
+                catalogViewModel.refreshInnerPages()
                 catalogViewModel.refreshContactDetails()
             }
         }
@@ -424,6 +427,8 @@ fun MilaAppRoot() {
                     onRefreshTrackRecord = { catalogViewModel.refreshTrackRecord() },
                     homeFrontEnd = homeFrontEnd,
                     onRefreshHomeFrontEnd = { catalogViewModel.refreshHomeFrontEnd() },
+                    innerPages = innerPages,
+                    onRefreshInnerPages = { catalogViewModel.refreshInnerPages() },
                     shouldShowAutoPopup = { id -> catalogViewModel.shouldShowAutoPopup(id) },
                     onAutoPopupShown = { id -> catalogViewModel.markAutoPopupShown(id) },
                     onSignOut = handleMemberSignOut,
@@ -461,6 +466,8 @@ fun MilaAppRoot() {
                 onRefreshTrackRecord = { catalogViewModel.refreshTrackRecord() },
                 homeFrontEnd = homeFrontEnd,
                 onRefreshHomeFrontEnd = { catalogViewModel.refreshHomeFrontEnd() },
+                innerPages = innerPages,
+                onRefreshInnerPages = { catalogViewModel.refreshInnerPages() },
                 shouldShowAutoPopup = { id -> catalogViewModel.shouldShowAutoPopup(id) },
                 onAutoPopupShown = { id -> catalogViewModel.markAutoPopupShown(id) },
                 onSignOut = handleMemberSignOut,
@@ -508,6 +515,8 @@ private fun MilaAppShell(
     onRefreshTrackRecord: () -> Unit,
     homeFrontEnd: HomeFrontEndConfig,
     onRefreshHomeFrontEnd: () -> Unit,
+    innerPages: InnerPagesCmsConfig,
+    onRefreshInnerPages: () -> Unit,
     shouldShowAutoPopup: (String) -> Boolean,
     onAutoPopupShown: (String) -> Unit,
     onSignOut: () -> Unit,
@@ -831,16 +840,19 @@ private fun MilaAppShell(
                             composable(ROUTE_ABOUT) {
                                 LaunchedEffect(Unit) {
                                     onRefreshTrackRecord()
+                                    onRefreshInnerPages()
                                 }
                                 AboutUsScreen(
                                     onContactUs = { navigateToRoute(ROUTE_CONTACT) },
                                     onViewExpertise = { navigateToRoute(ROUTE_EXPERTISE) },
-                                    impactMetrics = trackRecord.metrics
+                                    impactMetrics = trackRecord.metrics,
+                                    pageConfig = innerPages.about
                                 )
                             }
                             composable(ROUTE_SERVICES) {
                                 LaunchedEffect(Unit) {
                                     onRefreshServices()
+                                    onRefreshInnerPages()
                                 }
                                 AdvisoryScreen(
                                     services = services,
@@ -849,7 +861,9 @@ private fun MilaAppShell(
                                     },
                                     onRequestMandate = { serviceType ->
                                         consultationSheetType = serviceType
-                                    }
+                                    },
+                                    pageConfig = innerPages.services,
+                                    mixologySignatures = innerPages.expertise.signatures
                                 )
                             }
                             composable(ROUTE_SERVICE_DETAIL) { backStackEntry ->
@@ -871,34 +885,45 @@ private fun MilaAppShell(
                                 )
                             }
                             composable(ROUTE_INDUSTRIES) {
+                                LaunchedEffect(Unit) {
+                                    onRefreshInnerPages()
+                                }
                                 IndustriesWeServeScreen(
                                     onRequestMandate = { serviceType ->
                                         consultationSheetType = serviceType
                                     },
-                                    onViewPortfolio = { navigateToRoute(ROUTE_PORTFOLIO) }
+                                    onViewPortfolio = { navigateToRoute(ROUTE_PORTFOLIO) },
+                                    pageConfig = innerPages.industries
                                 )
                             }
                             composable(ROUTE_EXPERTISE) {
+                                LaunchedEffect(Unit) {
+                                    onRefreshInnerPages()
+                                }
                                 OurExpertiseScreen(
                                     onRequestMandate = { serviceType ->
                                         consultationSheetType = serviceType
-                                    }
+                                    },
+                                    pageConfig = innerPages.expertise
                                 )
                             }
                             composable(ROUTE_PORTFOLIO) {
                                 LaunchedEffect(Unit) {
                                     onRefreshPortfolio()
+                                    onRefreshInnerPages()
                                 }
                                 OurPortfolioScreen(
                                     caseStudies = portfolio,
                                     onCommissionSimilar = { serviceType ->
                                         consultationSheetType = serviceType
-                                    }
+                                    },
+                                    pageConfig = innerPages.portfolio
                                 )
                             }
                             composable(ROUTE_CAREERS) {
                                 LaunchedEffect(Unit) {
                                     onRefreshVacancies()
+                                    onRefreshInnerPages()
                                 }
                                 TalentScreen(
                                     savedRoleIds = savedRoleIds,
@@ -944,7 +969,8 @@ private fun MilaAppShell(
                                     jobAlertsEnabled = (candidateProfile ?: supabaseCandidateSession?.profile)?.jobAlertsEnabled == true,
                                     roles = vacancies,
                                     isRefreshing = isRefreshingVacancies,
-                                    onRefreshRoles = onRefreshVacancies
+                                    onRefreshRoles = onRefreshVacancies,
+                                    pageConfig = innerPages.careers
                                 )
                             }
                             composable(ROUTE_CONTACT) {

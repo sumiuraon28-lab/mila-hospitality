@@ -756,6 +756,30 @@ class SupabaseDatabaseClient(
             }
     }
 
+    suspend fun fetchPublishedInnerPagesConfig(): Result<InnerPagesCmsConfig> = withContext(Dispatchers.IO) {
+        if (!isConfigured()) return@withContext Result.success(InnerPagesCmsConfig())
+        executeGetArray("/rest/v1/website_content?page_key=like.${PAGE_CFG_KEY_PREFIX}*&published=eq.true", null)
+            .map { arr ->
+                val items = List(arr.length()) { idx ->
+                    val o = arr.getJSONObject(idx)
+                    SitePageContent(
+                        id = o.optString("id"),
+                        pageKey = o.optString("page_key"),
+                        pageTitle = o.optString("page_title"),
+                        eyebrow = o.optString("eyebrow"),
+                        headline = o.optString("headline"),
+                        subheadline = o.optString("subheadline"),
+                        bodyCopy = o.optString("body_copy"),
+                        heroImageKey = o.optString("hero_image_key", ""),
+                        heroImageUrl = o.optString("hero_image_url").takeIf { it.isNotBlank() && it != "null" },
+                        ctaLabel = o.optString("cta_label", ""),
+                        published = o.optBoolean("published", true)
+                    )
+                }
+                parseInnerPagesCmsConfig(items)
+            }
+    }
+
     // =========================================================================
     // 5. SERVER-SIDE ADMIN ROLE VERIFICATION (POST /rest/v1/rpc/verify_admin_session)
     // =========================================================================
