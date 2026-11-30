@@ -1,0 +1,4 @@
+{
+  "buildCommand": "node scripts/build-web-dist.mjs",
+  "outputDirectory": "_pages_dist"
+}

@@ -2,76 +2,924 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta name="theme-color" content="#141816" />
-  <meta http-equiv="refresh" content="0; url=./ios-app/" />
-  <title>MILA Hospitality Consultant</title>
-  <link rel="apple-touch-icon" sizes="180x180" href="./ios-app/apple-touch-icon.png" />
-  <style>
-    body {
-      margin: 0;
-      min-height: 100dvh;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      background: #141816;
-      color: #f5f2eb;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      padding: 24px;
-      text-align: center;
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MILA Hospitality Consultant | Pre-Openings, SOP Systems, Mixology &amp; Hospitality Talent</title>
+  <meta
+    name="description"
+    content="MILA Hospitality Consultant brings 15+ years of luxury hospitality leadership across India — hotel pre-openings, restaurant & café setups, champion mixology labs, SOP systems, and executive recruitment."
+  />
+  <link rel="canonical" href="https://sumiuraon28-lab.github.io/mila-hospitality/" />
+  <meta property="og:title" content="MILA Hospitality Consultant — Elevating Standards Across Hospitality" />
+  <meta
+    property="og:description"
+    content="30+ hotel pre-openings, 20+ restaurant & café setups, 3× champion mixology lab, and pan-India hospitality recruitment."
+  />
+  <meta property="og:url" content="https://sumiuraon28-lab.github.io/mila-hospitality/" />
+  <meta property="og:type" content="website" />
+  <meta property="og:image" content="https://sumiuraon28-lab.github.io/mila-hospitality/assets/hero-hotel.jpg" />
+  <meta name="theme-color" content="#090807" />
+  <link rel="icon" type="image/jpeg" href="./assets/mila-crest.jpg" />
+  <link rel="apple-touch-icon" href="./assets/mila-crest.jpg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="./website/styles.css" />
+  <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "ProfessionalService",
+      "name": "MILA Hospitality Consultant",
+      "url": "https://sumiuraon28-lab.github.io/mila-hospitality/",
+      "description": "Luxury hospitality pre-opening consultancy, restaurant & café development, bar & beverage mixology labs, SOP systems, and hospitality recruitment across India.",
+      "areaServed": "India",
+      "telephone": "+916363262421",
+      "email": "info@milahospitalityconsultant.in"
     }
-    .card {
-      max-width: 380px;
-      width: 100%;
-      background: #1b201d;
-      border: 1px solid rgba(212, 175, 122, 0.3);
-      border-radius: 20px;
-      padding: 28px 22px;
-    }
-    img {
-      width: 68px;
-      height: 68px;
-      border-radius: 16px;
-      border: 1px solid #d4af7a;
-      margin-bottom: 12px;
-    }
-    h1 {
-      margin: 0 0 8px;
-      font-family: Georgia, serif;
-      font-size: 22px;
-      color: #f5f2eb;
-    }
-    p {
-      margin: 0 0 20px;
-      font-size: 14px;
-      color: #c8c1b4;
-    }
-    a.btn {
-      display: block;
-      padding: 13px 16px;
-      border-radius: 12px;
-      text-decoration: none;
-      font-weight: 700;
-      font-size: 14px;
-      margin-bottom: 10px;
-    }
-    a.gold {
-      background: #d4af7a;
-      color: #141816;
-    }
-    a.outline {
-      border: 1px solid rgba(212, 175, 122, 0.45);
-      color: #d4af7a;
-    }
-  </style>
+  </script>
 </head>
 <body>
-  <div class="card">
-    <img src="./ios-app/apple-touch-icon.png" alt="MILA Hospitality" />
-    <h1>MILA Hospitality Consultant</h1>
-    <p>Opening the MILA iPhone &amp; Web App...</p>
-    <a class="btn gold" href="./ios-app/">Open MILA App (iPhone / Web)</a>
-    <a class="btn outline" href="./admin-portal/">Open Admin Panel</a>
+  <div class="scroll-progress" id="scroll-progress" aria-hidden="true"></div>
+
+  <header class="site-header" id="site-header">
+    <div class="container nav-inner">
+      <a href="#top" class="brand-lockup" aria-label="MILA Hospitality Consultant Home">
+        <img src="./assets/mila-crest.jpg" alt="MILA Hospitality Crest" class="brand-crest" />
+        <span class="brand-text">
+          <span class="brand-name">MILA</span>
+          <span class="brand-sub">Hospitality Consultant</span>
+        </span>
+      </a>
+
+      <nav class="nav-links" aria-label="Primary Navigation">
+        <a href="#about">About</a>
+        <a href="#blueprint">Methodology</a>
+        <a href="#divisions">Divisions</a>
+        <a href="#services">Services</a>
+        <a href="#mixology">Mixology Lab</a>
+        <a href="#portfolio">Portfolio</a>
+        <a href="#careers">Careers</a>
+        <a href="#contact">Contact</a>
+      </nav>
+
+      <div class="nav-actions">
+        <a href="./ios-app/" class="btn btn-outline btn-sm">Client Portal</a>
+        <a href="#contact" class="btn btn-gold btn-sm">Book Consultation</a>
+      </div>
+
+      <button
+        type="button"
+        id="menu-toggle"
+        class="menu-toggle"
+        aria-label="Open navigation menu"
+        aria-expanded="false"
+      >
+        <span></span>
+      </button>
+    </div>
+  </header>
+
+  <nav class="mobile-drawer" id="mobile-drawer" aria-label="Mobile Navigation">
+    <a href="#about" class="drawer-link">About MILA</a>
+    <a href="#blueprint" class="drawer-link">Mandate Blueprint</a>
+    <a href="#divisions" class="drawer-link">Core Divisions</a>
+    <a href="#services" class="drawer-link">Consultancy Services</a>
+    <a href="#mixology" class="drawer-link">Champion Mixology Lab</a>
+    <a href="#industries" class="drawer-link">Industries We Serve</a>
+    <a href="#portfolio" class="drawer-link">Portfolio</a>
+    <a href="#careers" class="drawer-link">Hospitality Careers</a>
+    <a href="#faq" class="drawer-link">Owner FAQs</a>
+    <a href="#apps" class="drawer-link">Digital Ecosystem</a>
+    <a href="#contact" class="drawer-link">Partner Desk &amp; Contact</a>
+    <div class="drawer-cta-group">
+      <a href="#contact" class="btn btn-gold">Book a Consultation</a>
+      <a href="./ios-app/" class="btn btn-outline">Open MILA Web / iOS App</a>
+      <a
+        href="https://github.com/sumiuraon28-lab/mila-hospitality/releases/download/latest-apk/Mila-Hospitality.apk"
+        class="btn btn-ghost"
+      >
+        Download Android APK
+      </a>
+    </div>
+  </nav>
+
+  <main id="top">
+    <!-- Cinematic Hero -->
+    <section class="hero">
+      <div class="hero-bg" aria-hidden="true">
+        <img src="./assets/hero-hotel.jpg" alt="" />
+      </div>
+      <div class="hero-grid-overlay" aria-hidden="true"></div>
+      <div class="container">
+        <div class="hero-shell">
+          <div class="hero-content">
+            <div class="eyebrow" id="hero-badge">PRE-OPENINGS • SOP SYSTEMS • HOSPITALITY TALENT</div>
+            <h1 class="hero-title" id="hero-title">Elevating Standards Across Hospitality</h1>
+            <p class="hero-subtitle" id="hero-subtitle">
+              Complete hotel pre-opening governance, restaurant &amp; café architecture, award-winning three-time
+              champion mixology labs, operational SOPs, and executive hospitality recruitment across India.
+            </p>
+            <div class="hero-cta-row">
+              <a href="#contact" class="btn btn-gold">Book a Partner Consultation</a>
+              <a href="#services" class="btn btn-outline">Explore Our Practices</a>
+            </div>
+            <div class="hero-quick-links">
+              <span>Direct Platforms:</span>
+              <a href="https://github.com/sumiuraon28-lab/mila-hospitality/releases/download/latest-apk/Mila-Hospitality.apk">
+                Download Android App (.apk) &rarr;
+              </a>
+              <a href="./ios-app/">Open iPhone / Web App &rarr;</a>
+              <a href="./admin-portal/">Admin Portal &rarr;</a>
+            </div>
+          </div>
+
+          <aside class="hero-dossier" aria-label="MILA Advisory Credentials">
+            <div class="dossier-crest-row">
+              <img src="./assets/mila-crest.jpg" alt="MILA Crest" class="dossier-crest" />
+              <div>
+                <span class="dossier-kicker">Pan-India Advisory Practice</span>
+                <strong class="dossier-domain">milahospitalityconsultant.in</strong>
+              </div>
+            </div>
+            <p class="dossier-lead">
+              From heritage palace openings in Rajasthan to high-margin cocktail lounges in Mumbai and multi-unit
+              specialty cafés in Bengaluru.
+            </p>
+            <ul class="dossier-points">
+              <li>Turnkey Pre-Opening Critical Path &amp; OS&amp;E Control</li>
+              <li>3&times; Champion Mixologist Beverage Architecture</li>
+              <li>Vetted GMs, Executive Chefs &amp; Opening Brigades</li>
+            </ul>
+            <a href="#blueprint" class="dossier-link">Inspect Our 4-Stage Mandate Blueprint &rarr;</a>
+          </aside>
+        </div>
+      </div>
+    </section>
+
+    <!-- Track Record Strip (Live from Supabase track_metric_*) -->
+    <section class="metrics-strip" aria-label="MILA Track Record">
+      <div class="container">
+        <div class="metrics-grid" id="metrics-grid">
+          <div class="metric-card">
+            <div class="metric-figure">15+</div>
+            <div class="metric-label">Years Experience</div>
+            <div class="metric-detail">Indian &amp; International Hospitality</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-figure">30+</div>
+            <div class="metric-label">Pre-Opening Projects</div>
+            <div class="metric-detail">Hotels, Resorts &amp; Heritage Properties</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-figure">20+</div>
+            <div class="metric-label">Café &amp; Restaurant Setups</div>
+            <div class="metric-detail">Fine Dining, Roasteries &amp; Lounges</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-figure">3&times;</div>
+            <div class="metric-label">Champion Mixologist</div>
+            <div class="metric-detail">Award-Winning Beverage Leadership</div>
+          </div>
+        </div>
+
+        <div class="announcement-bar" id="live-announcement" hidden>
+          <div>
+            <div class="announcement-tag" id="announcement-tag">ANNOUNCEMENT</div>
+            <h2 class="announcement-title" id="announcement-title"></h2>
+            <p class="announcement-copy" id="announcement-copy"></p>
+          </div>
+          <a href="#contact" class="btn btn-gold btn-sm" id="announcement-cta">Connect With Partner Desk</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- About Us -->
+    <section class="section" id="about">
+      <div class="container about-grid">
+        <div class="about-media reveal">
+          <img src="./assets/palace-resort.jpg" alt="Luxury heritage hospitality property advised by MILA" loading="lazy" />
+          <div class="about-badge-card">
+            <strong>Three Integrated Divisions • One Advisory Standard</strong>
+            <p>Uniting pre-opening discipline, specialist mixology, and executive talent across India.</p>
+          </div>
+        </div>
+
+        <div class="reveal">
+          <div class="eyebrow">About MILA Hospitality Consultant</div>
+          <h2 class="section-title">International Consulting Rigor Tailored for Indian Hospitality</h2>
+          <p class="section-desc">
+            Built on 15+ years of operational leadership, MILA partners with hotel owners, heritage palace trusts,
+            restaurateurs, and hospitality investors from initial concept blueprint to profitable daily execution.
+          </p>
+
+          <div class="principles-list">
+            <div class="principle-item">
+              <h4>01 • Owner-Centric Commercial Discipline</h4>
+              <p>Every concept, staffing model, and menu architecture is engineered for resilient margins and ROI.</p>
+            </div>
+            <div class="principle-item">
+              <h4>02 • Pre-Opening Critical Path Execution</h4>
+              <p>Structured OS&amp;E procurement, departmental SOP manuals, and live trial runs before Day 1.</p>
+            </div>
+            <div class="principle-item">
+              <h4>03 • Specialist Mixology &amp; Culinary Pedigree</h4>
+              <p>Guided by a three-time champion mixologist uniting signature guest theater with strict pour controls.</p>
+            </div>
+          </div>
+
+          <a href="#contact" class="btn btn-gold">Speak With a Senior Partner</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- The MILA Mandate Blueprint (4-Stage Delivery Process) -->
+    <section class="section section-alt" id="blueprint">
+      <div class="container">
+        <div class="section-header-row reveal">
+          <div class="section-header">
+            <div class="eyebrow">How We Deliver</div>
+            <h2 class="section-title">The MILA 4-Stage Mandate Blueprint</h2>
+            <p class="section-desc">
+              A transparent, milestone-governed framework that protects owner capital and eliminates opening chaos.
+            </p>
+          </div>
+          <a href="#contact" class="btn btn-outline">Schedule Discovery Call</a>
+        </div>
+
+        <div class="blueprint-grid">
+          <article class="blueprint-step reveal">
+            <div class="step-num">Phase 01</div>
+            <h3>Concept &amp; Commercial Feasibility</h3>
+            <p>
+              Market positioning, guest avatar definition, CAPEX / OS&amp;E budget guardrails, and target F&amp;B
+              margin modeling before construction commits capital.
+            </p>
+            <span class="step-tag">Weeks 1 – 3</span>
+          </article>
+
+          <article class="blueprint-step reveal">
+            <div class="step-num">Phase 02</div>
+            <h3>Space Flow, Menu &amp; SOP Architecture</h3>
+            <p>
+              Ergonomic kitchen and speed-bar layouts, standardized recipe costing, departmental SOP binders, and
+              approved vendor shortlists across every outlet.
+            </p>
+            <span class="step-tag">Weeks 4 – 8</span>
+          </article>
+
+          <article class="blueprint-step reveal">
+            <div class="step-num">Phase 03</div>
+            <h3>Brigade Search &amp; Academy Mastery</h3>
+            <p>
+              Competency-vetted GMs, Executive Chefs, and Head Mixologists hired alongside intensive on-property
+              service choreography and beverage bootcamps.
+            </p>
+            <span class="step-tag">Weeks 9 – 14</span>
+          </article>
+
+          <article class="blueprint-step reveal">
+            <div class="step-num">Phase 04</div>
+            <h3>Dry Runs, Soft Launch &amp; KPI Governance</h3>
+            <p>
+              Live stress-test services, mystery-guest calibration, opening night command, and 90-day post-launch
+              food, beverage, and labor cost audits.
+            </p>
+            <span class="step-tag">Launch &amp; Beyond</span>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Core Divisions -->
+    <section class="section" id="divisions">
+      <div class="container">
+        <div class="section-header reveal">
+          <div class="eyebrow">Core Business Divisions</div>
+          <h2 class="section-title">Consultancy, Talent &amp; Academy</h2>
+          <p class="section-desc">
+            Three specialized practices working in unison so hospitality owners never juggle fragmented vendors.
+          </p>
+        </div>
+
+        <div class="grid-3">
+          <article class="division-card reveal">
+            <div class="card-media">
+              <img src="./assets/management-solutions.jpg" alt="MILA Consultancy" loading="lazy" />
+              <span class="card-pill">Division 01</span>
+            </div>
+            <div class="card-body">
+              <div class="division-code">01</div>
+              <h3 class="card-title">MILA Consultancy</h3>
+              <p class="card-subtitle">Pre-Openings, Café Setups &amp; Turnkey Advisory</p>
+              <p class="card-text">
+                End-to-end advisory for hotel pre-openings, restaurant &amp; café launches, SOP architecture, and
+                operational profitability turnarounds.
+              </p>
+              <div class="card-footer">
+                <span class="meta-chip">30+ Pre-Openings</span>
+                <a href="#services" class="btn btn-ghost btn-sm">Explore Services</a>
+              </div>
+            </div>
+          </article>
+
+          <article class="division-card reveal">
+            <div class="card-media">
+              <img src="./assets/executive-recruitment.jpg" alt="MILA Talent" loading="lazy" />
+              <span class="card-pill">Division 02</span>
+            </div>
+            <div class="card-body">
+              <div class="division-code">02</div>
+              <h3 class="card-title">MILA Talent</h3>
+              <p class="card-subtitle">Executive Search &amp; Hospitality Recruitment</p>
+              <p class="card-text">
+                Connecting India's luxury hotels, resorts, and restaurant groups with vetted General Managers,
+                Executive Chefs, Mixologists, and full launch brigades.
+              </p>
+              <div class="card-footer">
+                <span class="meta-chip">Pan-India Hiring</span>
+                <a href="#careers" class="btn btn-ghost btn-sm">View Open Roles</a>
+              </div>
+            </div>
+          </article>
+
+          <article class="division-card reveal">
+            <div class="card-media">
+              <img src="./assets/hospitality-training.jpg" alt="MILA Academy &amp; Expertise" loading="lazy" />
+              <span class="card-pill">Division 03</span>
+            </div>
+            <div class="card-body">
+              <div class="division-code">03</div>
+              <h3 class="card-title">MILA Academy &amp; Expertise</h3>
+              <p class="card-subtitle">Champion Mixology, Training &amp; Service Mastery</p>
+              <p class="card-text">
+                Led by our three-time champion mixologist — delivering signature beverage labs, ergonomic bar design,
+                and luxury guest-service academies.
+              </p>
+              <div class="card-footer">
+                <span class="meta-chip">3&times; Champion Lab</span>
+                <a href="#mixology" class="btn btn-ghost btn-sm">Explore Lab</a>
+              </div>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Services Catalogue (Live from Supabase with Division Filter Tabs) -->
+    <section class="section section-alt" id="services">
+      <div class="container">
+        <div class="section-header-row reveal">
+          <div class="section-header">
+            <div class="eyebrow">MILA Consultancy • Complete Service Catalogue</div>
+            <h2 class="section-title">Specialized Hospitality Practices</h2>
+            <p class="section-desc">
+              Filter by division or tap any practice to inspect included scope, owner benefits, deliverables, and
+              timelines.
+            </p>
+          </div>
+          <a href="#contact" class="btn btn-outline">Request Custom Proposal</a>
+        </div>
+
+        <div class="filter-bar" id="service-filters" role="tablist" aria-label="Filter consultancy practices">
+          <button type="button" class="filter-pill active" data-filter="all" role="tab" aria-selected="true">
+            All Practices
+          </button>
+          <button type="button" class="filter-pill" data-filter="consultancy" role="tab" aria-selected="false">
+            MILA Consultancy
+          </button>
+          <button type="button" class="filter-pill" data-filter="talent" role="tab" aria-selected="false">
+            MILA Talent
+          </button>
+          <button type="button" class="filter-pill" data-filter="academy" role="tab" aria-selected="false">
+            MILA Academy &amp; Lab
+          </button>
+        </div>
+
+        <div class="grid-3" id="services-grid"></div>
+      </div>
+    </section>
+
+    <!-- Champion Mixology Showcase -->
+    <section class="section" id="mixology">
+      <div class="container">
+        <div class="mixology-showcase reveal">
+          <div class="mixology-photo">
+            <img src="./assets/mixology-bar.jpg" alt="MILA Specialist Mixology &amp; Beverage Lab" loading="lazy" />
+            <div class="mixology-ribbon">3&times; National Champion Mixologist</div>
+          </div>
+
+          <div>
+            <div class="eyebrow">Award-Winning Beverage Leadership</div>
+            <h2 class="section-title">Specialist Mixology &amp; Beverage Lab</h2>
+            <p class="section-desc">
+              Bespoke cocktail architecture, ergonomic speed-bar engineering, zero-waste Indian botanical prep
+              workflows, and disciplined pour-cost governance that turn your bar into a destination profit engine.
+            </p>
+
+            <div class="signature-grid">
+              <div class="signature-item">
+                <strong>Saffron &amp; Smoked Vetiver Coupe</strong>
+                <span>Warm spice infusion, delicate saffron cordial, subtle vetiver smoke, balanced dry finish.</span>
+                <small>Crystal Coupe • Aromatic Mist &amp; Citrus Expression</small>
+              </div>
+              <div class="signature-item">
+                <strong>Coastal Kokum &amp; Black Peppercorn</strong>
+                <span>Botanical spirit base, fermented Western Ghats kokum aperitif, toasted peppercorn warmth.</span>
+                <small>Rocks Glass • Hand-Cut Clear Ice Block</small>
+              </div>
+              <div class="signature-item">
+                <strong>First Flush Tea &amp; Citrus Highball</strong>
+                <span>Clarified single-origin Darjeeling tea distillate, aromatic lime oleo, crisp effervescent lift.</span>
+                <small>Fluted Highball • Fresh Citrus Coin</small>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              class="btn btn-gold"
+              data-prefill-service="Bar & Beverage Consultancy"
+            >
+              Commission Bar &amp; Beverage Consultancy
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Industries We Serve -->
+    <section class="section section-alt" id="industries">
+      <div class="container">
+        <div class="section-header reveal">
+          <div class="eyebrow">Industries We Serve</div>
+          <h2 class="section-title">Sector-Specific Hospitality Mastery</h2>
+          <p class="section-desc">
+            Tailored operational playbooks for India's flagship hotels, destination retreats, fine dining rooms, and
+            specialty café brands.
+          </p>
+        </div>
+
+        <div class="grid-2">
+          <article class="sector-card reveal">
+            <div class="card-media">
+              <img src="./assets/hero-hotel.jpg" alt="Luxury Hotels &amp; Heritage Resorts" loading="lazy" />
+              <span class="card-pill">Rajasthan • Mumbai • New Delhi NCR</span>
+            </div>
+            <div class="card-body">
+              <h3 class="card-title">Luxury Hotels &amp; Heritage Resorts</h3>
+              <p class="card-text">
+                Pre-opening governance, rooms &amp; fine-dining choreography, and GM / HOD executive search for
+                flagship urban hotels and palace retreats.
+              </p>
+              <button
+                type="button"
+                class="btn btn-ghost btn-sm"
+                data-prefill-service="Hospitality Pre-Opening Consultancy"
+              >
+                Request Hotel Advisory
+              </button>
+            </div>
+          </article>
+
+          <article class="sector-card reveal">
+            <div class="card-media">
+              <img src="./assets/fine-dining.jpg" alt="Fine-Dining Restaurants &amp; Cocktail Lounges" loading="lazy" />
+              <span class="card-pill">Mumbai • Delhi NCR • Bengaluru • Hyderabad</span>
+            </div>
+            <div class="card-body">
+              <h3 class="card-title">Fine-Dining Restaurants &amp; Cocktail Lounges</h3>
+              <p class="card-text">
+                High-margin culinary and bar concepts pairing three-time champion mixology with disciplined kitchen
+                ergonomics and cellar curation.
+              </p>
+              <button
+                type="button"
+                class="btn btn-ghost btn-sm"
+                data-prefill-service="Bar & Beverage Consultancy"
+              >
+                Request Restaurant &amp; Bar Advisory
+              </button>
+            </div>
+          </article>
+
+          <article class="sector-card reveal">
+            <div class="card-media">
+              <img src="./assets/concept-design.jpg" alt="Specialty Cafés, Roasteries &amp; Bakeries" loading="lazy" />
+              <span class="card-pill">Mumbai • Pune • Bengaluru • Metro High-Streets</span>
+            </div>
+            <div class="card-body">
+              <h3 class="card-title">Specialty Cafés, Roasteries &amp; Bakeries</h3>
+              <p class="card-text">
+                20+ café and all-day dining launches engineered for high daily throughput, espresso consistency, and
+                scalable multi-unit SOP systems.
+              </p>
+              <button
+                type="button"
+                class="btn btn-ghost btn-sm"
+                data-prefill-service="Restaurant & Café Development"
+              >
+                Request Café Setup Advisory
+              </button>
+            </div>
+          </article>
+
+          <article class="sector-card reveal">
+            <div class="card-media">
+              <img src="./assets/palace-resort.jpg" alt="Boutique &amp; Destination Wellness Retreats" loading="lazy" />
+              <span class="card-pill">Goa • Kerala • Hill &amp; Coastal Destinations</span>
+            </div>
+            <div class="card-body">
+              <h3 class="card-title">Boutique &amp; Destination Wellness Retreats</h3>
+              <p class="card-text">
+                Destination positioning, seasonal staffing frameworks, botanical dining curation, and bespoke villa
+                operations built for luxury leisure guests.
+              </p>
+              <button
+                type="button"
+                class="btn btn-ghost btn-sm"
+                data-prefill-service="Hospitality Pre-Opening Consultancy"
+              >
+                Request Resort Advisory
+              </button>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Portfolio (Live from Supabase) -->
+    <section class="section" id="portfolio">
+      <div class="container">
+        <div class="section-header-row reveal">
+          <div class="section-header">
+            <div class="eyebrow">Our Portfolio</div>
+            <h2 class="section-title">30+ Pre-Openings &amp; 20+ Venue Setups</h2>
+            <p class="section-desc">
+              Representative hotels, heritage resorts, cocktail lounges, and culinary launches delivered across India.
+            </p>
+          </div>
+          <a href="#contact" class="btn btn-gold">Discuss Your Project</a>
+        </div>
+
+        <div class="grid-2" id="portfolio-grid"></div>
+      </div>
+    </section>
+
+    <!-- Hospitality Careers (Live from Supabase) -->
+    <section class="section section-alt" id="careers">
+      <div class="container">
+        <div class="section-header-row reveal">
+          <div class="section-header">
+            <div class="eyebrow">MILA Talent • Executive Search</div>
+            <h2 class="section-title">Open Hospitality Careers</h2>
+            <p class="section-desc">
+              Live hospitality leadership and brigade mandates across India. Apply or upload your CV in the MILA App.
+            </p>
+          </div>
+          <a href="./ios-app/" class="btn btn-gold">Upload CV &amp; Apply Online</a>
+        </div>
+
+        <div class="grid-3" id="careers-grid"></div>
+      </div>
+    </section>
+
+    <!-- Client Testimonials (Live from Supabase) -->
+    <section class="section" id="testimonials">
+      <div class="container">
+        <div class="section-header reveal">
+          <div class="eyebrow">Partner Perspectives</div>
+          <h2 class="section-title">Voices of Trust</h2>
+          <p class="section-desc">
+            Feedback from hotel owners, restaurateurs, and hospitality directors across our India engagements.
+          </p>
+        </div>
+
+        <div class="grid-3" id="testimonials-grid"></div>
+      </div>
+    </section>
+
+    <!-- Owner & Investor FAQs -->
+    <section class="section section-alt" id="faq">
+      <div class="container faq-layout">
+        <div class="reveal">
+          <div class="eyebrow">Owner &amp; Investor FAQs</div>
+          <h2 class="section-title">Clarity Before Every Mandate</h2>
+          <p class="section-desc">
+            Key questions hotel promoters, restaurateurs, and hospitality leaders ask before partnering with MILA.
+          </p>
+          <div style="margin-top:24px;">
+            <a href="#contact" class="btn btn-outline">Ask a Specific Question</a>
+          </div>
+        </div>
+
+        <div class="faq-list reveal" id="faq-list">
+          <details class="faq-item" open>
+            <summary>Which cities and states does MILA Hospitality Consultant cover?</summary>
+            <p>
+              We execute on-site mandates across India — including Mumbai, New Delhi NCR, Bengaluru, Hyderabad, Pune,
+              Goa, Jaipur, Udaipur, Kerala, and emerging leisure corridors — with dedicated pre-opening specialists
+              deployed directly to your property.
+            </p>
+          </details>
+          <details class="faq-item">
+            <summary>When should we bring MILA in for a hotel, restaurant, or café pre-opening?</summary>
+            <p>
+              Ideally 4 to 9 months ahead of hotel launch (or 2 to 4 months for standalone restaurants, bars, and
+              cafés) — early enough to optimize kitchen/bar ergonomics, prevent CAPEX rework, recruit leadership, and
+              run stress-tested trial services.
+            </p>
+          </details>
+          <details class="faq-item">
+            <summary>Can we commission only the Bar &amp; Mixology Lab or Recruitment separately?</summary>
+            <p>
+              Yes. While many owners engage MILA end-to-end across Consultancy, Talent, and Academy, each practice can
+              be commissioned independently — from standalone cocktail menu &amp; bar station builds to GM/Executive
+              Chef hiring or 90-day SOP turnarounds.
+            </p>
+          </details>
+          <details class="faq-item">
+            <summary>How does MILA vet hospitality candidates and opening brigades?</summary>
+            <p>
+              Beyond CV screening, our specialists conduct live culinary tastings, speed-bar mixology tests, service
+              etiquette roleplays, and leadership reference checks so your opening brigade performs from Day 1 with
+              dramatically lower attrition.
+            </p>
+          </details>
+          <details class="faq-item">
+            <summary>How do we track our enquiry or apply for open hospitality roles?</summary>
+            <p>
+              You can dispatch a consultation brief directly to our Partner Desk via WhatsApp or Email below, or sign
+              in through the MILA Android App or iOS / Web Portal to track live enquiry statuses and submit CVs.
+            </p>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <!-- Mobile Apps & Admin Ecosystem -->
+    <section class="section" id="apps">
+      <div class="container">
+        <div class="section-header reveal">
+          <div class="eyebrow">MILA Digital Ecosystem</div>
+          <h2 class="section-title">Access MILA on Android, iPhone &amp; Web</h2>
+          <p class="section-desc">
+            Track consultancy enquiries, explore live hospitality careers, upload CVs, or manage live content from
+            anywhere.
+          </p>
+        </div>
+
+        <div class="ecosystem-grid">
+          <div class="platform-card reveal">
+            <span class="platform-badge">Android App</span>
+            <h3>MILA Android App</h3>
+            <p>
+              Native Android experience with Email OTP &amp; Google Sign-In, live service catalogue, instant mandate
+              enquiries, and hospitality job applications.
+            </p>
+            <a
+              href="https://github.com/sumiuraon28-lab/mila-hospitality/releases/download/latest-apk/Mila-Hospitality.apk"
+              class="btn btn-gold"
+            >
+              Download Latest APK
+            </a>
+          </div>
+
+          <div class="platform-card reveal">
+            <span class="platform-badge">iPhone &amp; Web App</span>
+            <h3>MILA iOS / Web Portal</h3>
+            <p>
+              Installable web experience for iPhone, iPad, and desktop browsers — submit proposals, apply for roles,
+              and track your profile live.
+            </p>
+            <a href="./ios-app/" class="btn btn-outline">Open iOS / Web App</a>
+          </div>
+
+          <div class="platform-card reveal">
+            <span class="platform-badge">Partner Console</span>
+            <h3>MILA Admin Portal</h3>
+            <p>
+              Manage live website content, services, job vacancies, client enquiries, candidate CVs, and testimonials
+              in real time.
+            </p>
+            <a href="./admin-portal/" class="btn btn-ghost">Open Admin Dashboard</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Contact & Consultation Brief -->
+    <section class="section section-alt" id="contact">
+      <div class="container">
+        <div class="section-header reveal">
+          <div class="eyebrow">Partner Desk • Pan-India Advisory</div>
+          <h2 class="section-title">Start a Conversation With MILA</h2>
+          <p class="section-desc" id="contact-desk-note">
+            Connect directly with our partner desk for luxury hotel pre-openings, restaurant &amp; café setups,
+            champion mixology labs, or executive hospitality recruitment.
+          </p>
+        </div>
+
+        <div class="contact-grid">
+          <div class="contact-panel reveal">
+            <div class="eyebrow">Direct Partner Desk</div>
+            <div class="contact-methods">
+              <div class="contact-item" id="contact-phone-item">
+                <span>Telephone &amp; WhatsApp</span>
+                <a id="contact-phone-link" href="tel:+916363262421">+91 63632 62421</a>
+              </div>
+              <div class="contact-item" id="contact-email-item">
+                <span>Partner Email</span>
+                <a id="contact-email-link" href="mailto:info@milahospitalityconsultant.in">info@milahospitalityconsultant.in</a>
+              </div>
+              <div class="contact-item">
+                <span>Availability</span>
+                <strong id="contact-response-window" style="font-size:0.9rem;color:#f6f1e8;">
+                  Partner Response Window: Within 1 Business Day (IST)
+                </strong>
+              </div>
+            </div>
+
+            <div class="eyebrow" id="regions-heading">Regional Coverage &amp; Enquiry Desk</div>
+            <div class="regions-list" id="regions-list">
+              <div class="region-row">
+                <strong>Mumbai &amp; Western India</strong>
+                <span>Luxury urban hotels, fine dining, craft cocktail lounges, and café launches.</span>
+              </div>
+              <div class="region-row">
+                <strong>New Delhi &amp; NCR</strong>
+                <span>Upper-upscale hospitality advisory, banqueting, and executive search.</span>
+              </div>
+              <div class="region-row">
+                <strong>Bengaluru &amp; South India</strong>
+                <span>Specialty coffee concepts, roasteries, business hotels, and multi-unit F&amp;B.</span>
+              </div>
+              <div class="region-row">
+                <strong>Rajasthan, Goa &amp; Leisure Corridors</strong>
+                <span>Heritage resort pre-openings, destination retreats, and seasonal brigades.</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="enquiry-form-card reveal">
+            <div class="eyebrow">Consultation Brief</div>
+            <h3 class="card-title" style="margin-bottom:6px;">Tell Us About Your Property or Mandate</h3>
+            <p class="section-desc" style="margin-bottom:22px;font-size:0.88rem;">
+              Fill in your project details below to dispatch directly via WhatsApp or Email, or sign in via the MILA
+              Client Portal to track your enquiry online.
+            </p>
+
+            <form id="consultation-form" onsubmit="return false;">
+              <div class="form-grid">
+                <div class="field">
+                  <label for="enquiry-name">Your Name *</label>
+                  <input id="enquiry-name" type="text" placeholder="e.g., Arjun Malhotra" required />
+                </div>
+                <div class="field">
+                  <label for="enquiry-phone">Mobile / WhatsApp *</label>
+                  <input id="enquiry-phone" type="tel" placeholder="+91 98200 00000" required />
+                </div>
+                <div class="field">
+                  <label for="enquiry-email">Business Email</label>
+                  <input id="enquiry-email" type="email" placeholder="you@company.com" />
+                </div>
+                <div class="field">
+                  <label for="enquiry-city">City / Region</label>
+                  <input id="enquiry-city" type="text" placeholder="Mumbai, Goa, Bengaluru..." />
+                </div>
+                <div class="field">
+                  <label for="enquiry-property">Hotel / Restaurant / Brand Name</label>
+                  <input id="enquiry-property" type="text" placeholder="Property or upcoming venture" />
+                </div>
+                <div class="field">
+                  <label for="enquiry-service">Practice Area</label>
+                  <select id="enquiry-service">
+                    <option value="Hospitality Pre-Opening Consultancy">Hospitality Pre-Opening Consultancy</option>
+                    <option value="Restaurant & Café Development">Restaurant &amp; Café Development</option>
+                    <option value="Bar & Beverage Consultancy">Bar &amp; Beverage Consultancy (Mixology)</option>
+                    <option value="SOP Systems & Turnaround Advisory">SOP Systems &amp; Turnaround Advisory</option>
+                    <option value="Hospitality Recruitment & Executive Search">Hospitality Recruitment &amp; Executive Search</option>
+                    <option value="Hospitality Training & Service Academy">Hospitality Training &amp; Service Academy</option>
+                  </select>
+                </div>
+                <div class="field full">
+                  <label for="enquiry-notes">Project Scope &amp; Target Launch Timeline</label>
+                  <textarea
+                    id="enquiry-notes"
+                    placeholder="Share keys/covers count, current stage, target launch quarter, or hiring requirements..."
+                  ></textarea>
+                </div>
+              </div>
+
+              <div class="form-actions">
+                <button type="button" id="btn-send-whatsapp" class="btn btn-gold">
+                  Send Brief via WhatsApp
+                </button>
+                <button type="button" id="btn-send-email" class="btn btn-outline">
+                  Send via Email
+                </button>
+                <a href="./ios-app/" class="btn btn-ghost">Submit in Client Portal</a>
+              </div>
+              <div class="form-feedback" id="enquiry-feedback" role="status" aria-live="polite"></div>
+            </form>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Floating Quick Concierge Button -->
+  <a
+    href="https://wa.me/916363262421?text=Hello%20MILA%20Hospitality%20Consultant%2C%20I%20would%20like%20to%20discuss%20a%20hospitality%20mandate."
+    target="_blank"
+    rel="noopener noreferrer"
+    class="floating-concierge"
+    id="floating-concierge"
+    aria-label="Message MILA Partner Desk on WhatsApp"
+  >
+    <span class="concierge-dot" aria-hidden="true"></span>
+    <span>WhatsApp Partner Desk</span>
+  </a>
+
+  <!-- Service Detail Modal -->
+  <div class="modal-backdrop" id="service-modal" hidden role="dialog" aria-modal="true" aria-labelledby="modal-service-title">
+    <div class="modal-card">
+      <div class="modal-top">
+        <div>
+          <div class="eyebrow">Practice Scope</div>
+          <h3 class="card-title" id="modal-service-title" style="margin-top:8px;"></h3>
+          <p class="card-subtitle" id="modal-service-subtitle"></p>
+        </div>
+        <button type="button" class="modal-close" id="modal-close-btn" aria-label="Close modal">&times;</button>
+      </div>
+      <div id="modal-service-body"></div>
+    </div>
   </div>
+
+  <!-- Footer -->
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div>
+          <div class="brand-lockup" style="margin-bottom:14px;">
+            <img src="./assets/mila-crest.jpg" alt="MILA Crest" class="brand-crest" />
+            <span class="brand-text">
+              <span class="brand-name">MILA</span>
+              <span class="brand-sub">Hospitality Consultant</span>
+            </span>
+          </div>
+          <p class="section-desc" style="font-size:0.88rem;max-width:340px;">
+            Luxury hospitality pre-opening consultancy, restaurant &amp; café architecture, champion mixology labs,
+            and executive recruitment across India.
+          </p>
+        </div>
+
+        <div>
+          <h4 class="footer-heading">Explore</h4>
+          <ul class="footer-links">
+            <li><a href="#about">About MILA</a></li>
+            <li><a href="#blueprint">Mandate Blueprint</a></li>
+            <li><a href="#divisions">Core Divisions</a></li>
+            <li><a href="#services">Our Services</a></li>
+            <li><a href="#mixology">Mixology Lab</a></li>
+            <li><a href="#portfolio">Portfolio</a></li>
+            <li><a href="#careers">Careers</a></li>
+          </ul>
+        </div>
+
+        <div>
+          <h4 class="footer-heading">Platforms</h4>
+          <ul class="footer-links">
+            <li>
+              <a href="https://github.com/sumiuraon28-lab/mila-hospitality/releases/download/latest-apk/Mila-Hospitality.apk">
+                Android App (.apk)
+              </a>
+            </li>
+            <li><a href="./ios-app/">iOS / Web Client App</a></li>
+            <li><a href="./admin-portal/">Admin Portal</a></li>
+            <li><a href="./legal/privacy-policy.html">Privacy Policy</a></li>
+          </ul>
+        </div>
+
+        <div>
+          <h4 class="footer-heading">Partner Desk</h4>
+          <ul class="footer-links">
+            <li id="footer-phone-row"><a id="footer-phone-link" href="tel:+916363262421">+91 63632 62421</a></li>
+            <li id="footer-email-row"><a id="footer-email-link" href="mailto:info@milahospitalityconsultant.in">info@milahospitalityconsultant.in</a></li>
+            <li>milahospitalityconsultant.in</li>
+            <li>Mumbai • Delhi NCR • Bengaluru • Rajasthan • Goa</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="footer-bottom">
+        <span>&copy; <span id="footer-year">2026</span> MILA Hospitality Consultant. All rights reserved.</span>
+        <span>Crafted for luxury hospitality owners, operators &amp; talent across India.</span>
+      </div>
+    </div>
+  </footer>
+
+  <script src="./website/config.js"></script>
+  <script src="./website/app.js"></script>
 </body>
 </html>

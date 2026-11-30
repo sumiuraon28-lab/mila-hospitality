@@ -1,0 +1,1061 @@
+(() => {
+  "use strict";
+
+  const FALLBACK_CONFIG = {
+    supabaseUrl: "",
+    supabaseAnonKey: ""
+  };
+
+  const DEFAULT_CONTACT = {
+    email: "info@milahospitalityconsultant.in",
+    phone: "+916363262421",
+    responseWindow: "Partner Response Window: Within 1 Business Day (IST)",
+    deskNote:
+      "Connect directly with our partner desk for luxury hotel pre-openings, restaurant & café setups, champion mixology labs, or executive hospitality recruitment."
+  };
+
+  const DEFAULT_METRICS = [
+    { figure: "15+", label: "Years Experience", detail: "Indian & International Hospitality" },
+    { figure: "30+", label: "Pre-Opening Projects", detail: "Hotels, Resorts & Heritage Properties" },
+    { figure: "20+", label: "Café & Restaurant Setups", detail: "Fine Dining, Roasteries & Lounges" },
+    { figure: "3×", label: "Champion Mixologist", detail: "Award-Winning Beverage Leadership" }
+  ];
+
+  const DEFAULT_REGIONS = [
+    {
+      region: "Mumbai & Western India",
+      detail: "Luxury urban hotels, fine dining, craft cocktail lounges, and café launches."
+    },
+    {
+      region: "New Delhi & NCR",
+      detail: "Upper-upscale hospitality advisory, banqueting, and executive search."
+    },
+    {
+      region: "Bengaluru & South India",
+      detail: "Specialty coffee concepts, roasteries, business hotels, and multi-unit F&B."
+    },
+    {
+      region: "Rajasthan, Goa & Leisure Corridors",
+      detail: "Heritage resort pre-openings, destination retreats, and seasonal brigades."
+    }
+  ];
+
+  const DEFAULT_SERVICES = [
+    {
+      id: "pre-opening",
+      service_type: "HOSPITALITY_PRE_OPENING",
+      division_name: "MILA Consultancy",
+      title: "Hospitality Pre-Opening Consultancy",
+      subtitle: "Turnkey Critical Path & Opening Governance",
+      summary:
+        "Complete pre-opening orchestration for luxury hotels, heritage properties, and destination resorts across India.",
+      detailed_description:
+        "Drawing on 30+ hospitality pre-opening mandates across India, MILA stewards every phase from architectural handover and OS&E procurement to staffing, trial runs, and commercial launch.",
+      services_included: [
+        "Master pre-opening critical path & budget control",
+        "OS&E / FF&E specification & vendor audits",
+        "Departmental SOP creation & dry-run commissioning"
+      ],
+      owner_benefits: [
+        "Eliminate costly launch delays and CAPEX overruns",
+        "Achieve brand-standard guest readiness from Day 1"
+      ],
+      deliverables: [
+        "Master Pre-Opening Critical Path Tracker",
+        "Complete Departmental SOP & Quality Manual",
+        "Opening Readiness & Trial-Run Audit Report"
+      ],
+      typical_timeline: "4 – 12 Months",
+      image: "./assets/palace-resort.jpg"
+    },
+    {
+      id: "restaurant-cafe",
+      service_type: "RESTAURANT_CAFE_DEVELOPMENT",
+      division_name: "MILA Consultancy",
+      title: "Restaurant & Café Development",
+      subtitle: "Culinary Architecture, Kitchen Flow & Launch",
+      summary:
+        "Commercial restaurant, specialty coffee, and dining setups built for repeatable margins and guest retention.",
+      detailed_description:
+        "Across 20+ café and restaurant setups, MILA bridges culinary creativity with back-of-house ergonomics, recipe costing, vendor sourcing, and launch execution.",
+      services_included: [
+        "Kitchen & café bar ergonomic workflow planning",
+        "Recipe standardization & food-cost engineering",
+        "Vendor onboarding & opening brigade training"
+      ],
+      owner_benefits: [
+        "Disciplined food-cost ratios from opening month",
+        "Faster table turns without compromising luxury service"
+      ],
+      deliverables: [
+        "BOH & FOH Space Allocation Blueprint",
+        "Standardized Recipe & Margin Matrix",
+        "Launch Playbook & Opening Checklist"
+      ],
+      typical_timeline: "2 – 6 Months",
+      image: "./assets/fine-dining.jpg"
+    },
+    {
+      id: "bar-beverage",
+      service_type: "BAR_BEVERAGE_CONSULTANCY",
+      division_name: "MILA Academy & Expertise",
+      title: "Bar & Beverage Consultancy",
+      subtitle: "Award-Winning Three-Time Champion Mixology",
+      summary:
+        "Signature craft cocktail programs, ergonomic speed-bar design, and high-margin beverage curation.",
+      detailed_description:
+        "Led by our three-time champion mixologist, MILA designs bespoke beverage identities, zero-waste prep laboratories, glassware standards, and profitable pour-cost controls.",
+      services_included: [
+        "Signature cocktail & zero-proof menu engineering",
+        "Speed-bar station design & ice program setup",
+        "Pour-cost control, inventory & bartender mastery"
+      ],
+      owner_benefits: [
+        "Higher beverage check averages and repeat destination traffic",
+        "Consistent execution across shifts with reduced wastage"
+      ],
+      deliverables: [
+        "Signature Beverage Bible & Spec Cards",
+        "Ergonomic Bar Station Layout Plan",
+        "Beverage Costing & Inventory SOPs"
+      ],
+      typical_timeline: "6 – 12 Weeks",
+      image: "./assets/mixology-bar.jpg"
+    },
+    {
+      id: "sop-management",
+      service_type: "MANAGEMENT_SOLUTIONS",
+      division_name: "MILA Consultancy",
+      title: "SOP Systems & Turnaround Advisory",
+      subtitle: "Operational Excellence & Margin Discipline",
+      summary:
+        "Comprehensive SOP architecture, mystery audits, cost engineering, and operational turnaround for existing venues.",
+      detailed_description:
+        "We diagnose revenue leakage, guest-experience friction, and labor inefficiencies to install measurable departmental standards across rooms, culinary, and service.",
+      services_included: [
+        "End-to-end FOH, BOH & Rooms SOP manuals",
+        "Food, beverage & labor P&L turnaround audits",
+        "Monthly KPI dashboards & leadership coaching"
+      ],
+      owner_benefits: [
+        "Immediate visibility into cost leakage and wastage",
+        "Repeatable brand quality across multi-unit outlets"
+      ],
+      deliverables: [
+        "Diagnostic Operational Audit Report",
+        "Departmental SOP Binder & Training Deck",
+        "90-Day Margin Recovery Roadmap"
+      ],
+      typical_timeline: "6 – 10 Weeks",
+      image: "./assets/management-solutions.jpg"
+    },
+    {
+      id: "recruitment",
+      service_type: "RECRUITMENT_TALENT_ACQUISITION",
+      division_name: "MILA Talent",
+      title: "Hospitality Recruitment & Executive Search",
+      subtitle: "Vetted Leadership & Pre-Opening Brigades",
+      summary:
+        "Competency-tested General Managers, Executive Chefs, Head Mixologists, and complete launch teams across India.",
+      detailed_description:
+        "Our hospitality specialists assess candidates through live culinary tastings, mixology evaluations, and leadership panels—delivering teams that stay and perform.",
+      services_included: [
+        "C-suite, GM, Executive Chef & HOD executive search",
+        "Bulk pre-opening brigade hiring across all departments",
+        "Practical skill assessments & reference verification"
+      ],
+      owner_benefits: [
+        "Dramatically lower attrition during critical launch quarters",
+        "Pre-vetted hospitality specialists ready to deploy pan-India"
+      ],
+      deliverables: [
+        "Shortlisted Candidate Dossiers & Assessment Scores",
+        "Organizational Chart & Payroll Benchmarking",
+        "Structured 30-60-90 Day Onboarding Plan"
+      ],
+      typical_timeline: "3 – 8 Weeks",
+      image: "./assets/executive-recruitment.jpg"
+    },
+    {
+      id: "academy-training",
+      service_type: "HOSPITALITY_TRAINING",
+      division_name: "MILA Academy & Expertise",
+      title: "Hospitality Training & Service Academy",
+      subtitle: "Luxury Etiquette, Upselling & Bar Mastery",
+      summary:
+        "Hands-on workshops that elevate guest protocol, wine & cocktail service, and supervisory leadership.",
+      detailed_description:
+        "Custom on-property bootcamps built around your exact menu, service sequence, and guest profile—turning frontline staff into confident hospitality ambassadors.",
+      services_included: [
+        "Luxury guest choreography & table-side etiquette",
+        "Hands-on mixology, coffee & beverage mastery",
+        "Supervisor coaching & shift-briefing discipline"
+      ],
+      owner_benefits: [
+        "Higher guest review scores and organic repeat visits",
+        "Measurable uplift in beverage & dessert check averages"
+      ],
+      deliverables: [
+        "Custom Property Training Curriculum",
+        "Practical Assessment Scorecards per Associate",
+        "Post-Training Mystery Audit Check-in"
+      ],
+      typical_timeline: "2 – 6 Weeks",
+      image: "./assets/hospitality-training.jpg"
+    }
+  ];
+
+  const DEFAULT_PORTFOLIO = [
+    {
+      title: "Heritage Palace Resort Pre-Opening",
+      category: "Luxury Resort • Rajasthan",
+      location: "Udaipur & Jaipur Corridor",
+      summary:
+        "Full pre-opening governance, rooms & F&B SOP architecture, executive recruitment, and destination dining launch for a flagship heritage retreat.",
+      outcome: "Delivered guest-ready launch on schedule with 4.9★ opening guest rating.",
+      image: "./assets/palace-resort.jpg"
+    },
+    {
+      title: "Signature Botanical Cocktail Lounge",
+      category: "Bar & Mixology • Mumbai",
+      location: "Mumbai",
+      summary:
+        "Zero-waste botanical beverage lab, ergonomic speed-bar design, and bespoke cocktail program architected by our three-time champion mixologist.",
+      outcome: "+34% beverage check uplift and 19% pour-cost discipline in Quarter 1.",
+      image: "./assets/mixology-bar.jpg"
+    },
+    {
+      title: "All-Day Fine Dining & Specialty Café Group",
+      category: "Restaurant & Café Setup • Bengaluru",
+      location: "Bengaluru & Pune",
+      summary:
+        "Concept positioning, kitchen & espresso bar workflow blueprints, standardized recipe costing, and complete opening brigade mobilization.",
+      outcome: "Scaled smoothly to multi-unit operations with turnkey SOP consistency.",
+      image: "./assets/fine-dining.jpg"
+    },
+    {
+      title: "Boutique Business Hotel Turnaround",
+      category: "SOPs & Recruitment • New Delhi NCR",
+      location: "New Delhi NCR",
+      summary:
+        "Operational audit, departmental SOP overhaul, leadership placements, and frontline luxury service academy across rooms and banqueting.",
+      outcome: "Reduced staff attrition by 42% and lifted banquet revenues within 90 days.",
+      image: "./assets/concept-design.jpg"
+    }
+  ];
+
+  const DEFAULT_TESTIMONIALS = [
+    {
+      quote:
+        "MILA brought disciplined international pre-opening governance to our heritage property. Every SOP, vendor audit, and leadership placement ran like clockwork.",
+      author_name: "Vikramaditya Singh",
+      author_role: "Managing Director, Heritage Luxury Resort • Rajasthan",
+      rating: 5
+    },
+    {
+      quote:
+        "Our bar program became the city's talking point within weeks of opening. Their champion mixology team engineered both theater and razor-sharp pour costs.",
+      author_name: "Ananya Deshmukh",
+      author_role: "Founder, Craft Cocktail Lounge & Dining • Mumbai",
+      rating: 5
+    },
+    {
+      quote:
+        "From kitchen ergonomics to hiring our Executive Chef and café supervisors, MILA saved us months of trial and error on our multi-city café launch.",
+      author_name: "Rohan Mehta",
+      author_role: "Co-Founder, Specialty Roastery & Bistro • Bengaluru",
+      rating: 5
+    }
+  ];
+
+  const state = {
+    contact: { ...DEFAULT_CONTACT, hasCmsOverride: false },
+    metrics: [...DEFAULT_METRICS],
+    regionsHeading: "Regional Coverage & Enquiry Desk",
+    regions: [...DEFAULT_REGIONS],
+    serviceFilter: "all",
+    services: [...DEFAULT_SERVICES],
+    portfolio: [...DEFAULT_PORTFOLIO],
+    vacancies: [],
+    testimonials: [...DEFAULT_TESTIMONIALS]
+  };
+
+  function el(tag, attrs, children) {
+    const node = document.createElement(tag);
+    if (attrs) {
+      Object.entries(attrs).forEach(([k, v]) => {
+        if (v === undefined || v === null) return;
+        if (k === "className") {
+          node.className = String(v);
+        } else if (k === "text") {
+          node.textContent = String(v);
+        } else if (k.startsWith("on") && typeof v === "function") {
+          node.addEventListener(k.slice(2).toLowerCase(), v);
+        } else {
+          node.setAttribute(k, String(v));
+        }
+      });
+    }
+    if (Array.isArray(children)) {
+      children.forEach((child) => {
+        if (child) node.appendChild(child);
+      });
+    }
+    return node;
+  }
+
+  function clear(node) {
+    while (node && node.firstChild) {
+      node.removeChild(node.firstChild);
+    }
+  }
+
+  function isSafeImage(url) {
+    const val = String(url || "").trim();
+    if (!val) return false;
+    if (val.startsWith("./") || val.startsWith("assets/")) return true;
+    try {
+      const parsed = new URL(val);
+      return parsed.protocol === "https:";
+    } catch {
+      return false;
+    }
+  }
+
+  function serviceImageFor(svc, idx) {
+    if (isSafeImage(svc.image_url)) return svc.image_url;
+    if (isSafeImage(svc.image)) return svc.image;
+    const type = String(svc.service_type || "").toUpperCase();
+    if (type.includes("BAR") || type.includes("BEVERAGE")) return "./assets/mixology-bar.jpg";
+    if (type.includes("RESTAURANT") || type.includes("CAFE")) return "./assets/fine-dining.jpg";
+    if (type.includes("RECRUIT") || type.includes("TALENT")) return "./assets/executive-recruitment.jpg";
+    if (type.includes("TRAIN") || type.includes("ACADEMY")) return "./assets/hospitality-training.jpg";
+    if (type.includes("CONCEPT")) return "./assets/concept-design.jpg";
+    if (type.includes("MANAGE") || type.includes("SOP")) return "./assets/management-solutions.jpg";
+    const pool = [
+      "./assets/palace-resort.jpg",
+      "./assets/fine-dining.jpg",
+      "./assets/mixology-bar.jpg",
+      "./assets/management-solutions.jpg",
+      "./assets/executive-recruitment.jpg",
+      "./assets/hospitality-training.jpg"
+    ];
+    return pool[idx % pool.length];
+  }
+
+  function portfolioImageFor(item, idx) {
+    if (isSafeImage(item.image_url)) return item.image_url;
+    if (isSafeImage(item.image)) return item.image;
+    const pool = [
+      "./assets/palace-resort.jpg",
+      "./assets/mixology-bar.jpg",
+      "./assets/fine-dining.jpg",
+      "./assets/concept-design.jpg"
+    ];
+    return pool[idx % pool.length];
+  }
+
+  function loadConfig() {
+    const cfg = window.MILA_SITE_CONFIG || FALLBACK_CONFIG;
+    const url = String(cfg.supabaseUrl || "").trim().replace(/\/+$/, "");
+    const key = String(cfg.supabaseAnonKey || "").trim();
+    return { url, key };
+  }
+
+  async function supaGet(path) {
+    const { url, key } = loadConfig();
+    if (!url || !key) return null;
+    const res = await fetch(url + path, {
+      headers: {
+        apikey: key,
+        Authorization: "Bearer " + key
+      }
+    });
+    if (!res.ok) return null;
+    return res.json();
+  }
+
+  function renderMetrics() {
+    const grid = document.getElementById("metrics-grid");
+    if (!grid) return;
+    const list = state.metrics.length ? state.metrics : DEFAULT_METRICS;
+    clear(grid);
+    list.slice(0, 4).forEach((m) => {
+      grid.appendChild(
+        el("div", { className: "metric-card" }, [
+          el("div", { className: "metric-figure", text: m.figure || "" }),
+          el("div", { className: "metric-label", text: m.label || "" }),
+          el("div", { className: "metric-detail", text: m.detail || "" })
+        ])
+      );
+    });
+  }
+
+  function renderRegions() {
+    const headingEl = document.getElementById("regions-heading");
+    const listEl = document.getElementById("regions-list");
+    if (headingEl && state.regionsHeading) {
+      headingEl.textContent = state.regionsHeading;
+    }
+    if (!listEl) return;
+    clear(listEl);
+    const list = state.regions.length ? state.regions : DEFAULT_REGIONS;
+    list.forEach((r) => {
+      if (!r.region && !r.detail) return;
+      listEl.appendChild(
+        el("div", { className: "region-row" }, [
+          el("strong", { text: r.region || "India" }),
+          el("span", { text: r.detail || "" })
+        ])
+      );
+    });
+  }
+
+  function renderContact() {
+    const phoneItem = document.getElementById("contact-phone-item");
+    const emailItem = document.getElementById("contact-email-item");
+    const phoneDisplay = document.getElementById("contact-phone-link");
+    const emailDisplay = document.getElementById("contact-email-link");
+    const responseEl = document.getElementById("contact-response-window");
+    const deskNoteEl = document.getElementById("contact-desk-note");
+    const footerPhoneRow = document.getElementById("footer-phone-row");
+    const footerEmailRow = document.getElementById("footer-email-row");
+    const footerPhone = document.getElementById("footer-phone-link");
+    const footerEmail = document.getElementById("footer-email-link");
+    const floatingWa = document.getElementById("floating-concierge");
+
+    const cleanPhone = state.contact.hasCmsOverride
+      ? String(state.contact.phone || "").trim()
+      : String(state.contact.phone || DEFAULT_CONTACT.phone).trim();
+    const cleanEmail = state.contact.hasCmsOverride
+      ? String(state.contact.email || "").trim()
+      : String(state.contact.email || DEFAULT_CONTACT.email).trim();
+
+    if (phoneItem) phoneItem.hidden = !cleanPhone;
+    if (emailItem) emailItem.hidden = !cleanEmail;
+    if (footerPhoneRow) footerPhoneRow.hidden = !cleanPhone;
+    if (footerEmailRow) footerEmailRow.hidden = !cleanEmail;
+
+    if (phoneDisplay && cleanPhone) {
+      phoneDisplay.textContent = cleanPhone;
+      phoneDisplay.href = "tel:" + cleanPhone.replace(/\s+/g, "");
+    }
+    if (emailDisplay && cleanEmail) {
+      emailDisplay.textContent = cleanEmail;
+      emailDisplay.href = "mailto:" + cleanEmail;
+    }
+    if (responseEl) {
+      responseEl.textContent = state.contact.responseWindow || DEFAULT_CONTACT.responseWindow;
+    }
+    if (deskNoteEl) {
+      deskNoteEl.textContent = state.contact.deskNote || DEFAULT_CONTACT.deskNote;
+    }
+    if (footerPhone && cleanPhone) {
+      footerPhone.textContent = cleanPhone;
+      footerPhone.href = "tel:" + cleanPhone.replace(/\s+/g, "");
+    }
+    if (footerEmail && cleanEmail) {
+      footerEmail.textContent = cleanEmail;
+      footerEmail.href = "mailto:" + cleanEmail;
+    }
+    if (floatingWa) {
+      const digits = cleanPhone.replace(/[^\d]/g, "");
+      if (digits.length >= 7) {
+        floatingWa.hidden = false;
+        floatingWa.href =
+          "https://wa.me/" +
+          digits +
+          "?text=" +
+          encodeURIComponent("Hello MILA Hospitality Consultant, I would like to discuss a hospitality mandate.");
+      } else {
+        floatingWa.hidden = true;
+      }
+    }
+  }
+
+  function openServiceModal(svc) {
+    const backdrop = document.getElementById("service-modal");
+    const titleEl = document.getElementById("modal-service-title");
+    const subEl = document.getElementById("modal-service-subtitle");
+    const bodyEl = document.getElementById("modal-service-body");
+    if (!backdrop || !titleEl || !subEl || !bodyEl) return;
+
+    titleEl.textContent = svc.title || "Consultancy Practice";
+    subEl.textContent =
+      (svc.division_name ? svc.division_name + " • " : "") +
+      (svc.typical_timeline ? "Typical Timeline: " + svc.typical_timeline : svc.subtitle || "");
+
+    clear(bodyEl);
+    bodyEl.appendChild(
+      el("p", {
+        className: "section-desc",
+        text: svc.detailed_description || svc.summary || ""
+      })
+    );
+
+    const sections = [
+      { label: "Services Included", items: svc.services_included },
+      { label: "Owner Benefits", items: svc.owner_benefits },
+      { label: "Key Deliverables", items: svc.deliverables }
+    ];
+
+    sections.forEach((sec) => {
+      if (!Array.isArray(sec.items) || !sec.items.length) return;
+      bodyEl.appendChild(el("div", { className: "modal-section-label", text: sec.label }));
+      const ul = el("ul", { className: "bullet-list" });
+      sec.items.forEach((item) => {
+        ul.appendChild(el("li", { text: String(item) }));
+      });
+      bodyEl.appendChild(ul);
+    });
+
+    const ctaBtn = el("button", {
+      type: "button",
+      className: "btn btn-gold",
+      text: "Request Proposal for This Practice",
+      onClick: () => {
+        closeServiceModal();
+        prefillConsultation(svc.title || svc.service_type || "Hospitality Pre-Opening Consultancy");
+      }
+    });
+    bodyEl.appendChild(el("div", { className: "form-actions" }, [ctaBtn]));
+
+    backdrop.hidden = false;
+    document.body.style.overflow = "hidden";
+  }
+
+  function closeServiceModal() {
+    const backdrop = document.getElementById("service-modal");
+    if (!backdrop) return;
+    backdrop.hidden = true;
+    document.body.style.overflow = "";
+  }
+
+  function prefillConsultation(serviceLabel) {
+    const select = document.getElementById("enquiry-service");
+    const contactSec = document.getElementById("contact");
+    if (select && serviceLabel) {
+      const match = Array.from(select.options).find(
+        (opt) =>
+          opt.value.toLowerCase() === serviceLabel.toLowerCase() ||
+          opt.textContent.toLowerCase().includes(serviceLabel.toLowerCase())
+      );
+      if (match) {
+        select.value = match.value;
+      } else {
+        const customOpt = el("option", { value: serviceLabel, text: serviceLabel });
+        select.appendChild(customOpt);
+        select.value = serviceLabel;
+      }
+    }
+    if (contactSec) {
+      contactSec.scrollIntoView({ behavior: "smooth" });
+    }
+  }
+
+  function matchesDivisionFilter(svc, filterKey) {
+    if (filterKey === "all") return true;
+    const hay = (
+      String(svc.division_name || "") +
+      " " +
+      String(svc.service_type || "") +
+      " " +
+      String(svc.title || "")
+    ).toLowerCase();
+    if (filterKey === "talent") return hay.includes("talent") || hay.includes("recruit");
+    if (filterKey === "academy") {
+      return hay.includes("academy") || hay.includes("train") || hay.includes("bar") || hay.includes("mixolog") || hay.includes("beverage");
+    }
+    if (filterKey === "consultancy") {
+      return !hay.includes("talent") && !hay.includes("recruit") && !hay.includes("academy");
+    }
+    return true;
+  }
+
+  function renderServices() {
+    const grid = document.getElementById("services-grid");
+    if (!grid) return;
+    clear(grid);
+
+    const source = state.services.length ? state.services : DEFAULT_SERVICES;
+    const filtered = source.filter((svc) => matchesDivisionFilter(svc, state.serviceFilter));
+    const list = filtered.length ? filtered : source;
+
+    list.forEach((svc, idx) => {
+      const img = el("img", {
+        src: serviceImageFor(svc, idx),
+        alt: svc.title || "MILA Hospitality Service",
+        loading: "lazy"
+      });
+      const pill = el("span", {
+        className: "card-pill",
+        text: svc.division_name || "MILA Consultancy"
+      });
+      const media = el("div", { className: "card-media" }, [img, pill]);
+
+      const highlights = Array.isArray(svc.services_included) ? svc.services_included.slice(0, 3) : [];
+      const ul = highlights.length
+        ? el(
+            "ul",
+            { className: "bullet-list" },
+            highlights.map((h) => el("li", { text: String(h) }))
+          )
+        : null;
+
+      const footer = el("div", { className: "card-footer" }, [
+        el("span", { className: "meta-chip", text: svc.typical_timeline || "Tailored Mandate" }),
+        el("button", {
+          type: "button",
+          className: "btn btn-ghost btn-sm",
+          text: "View Scope",
+          onClick: () => openServiceModal(svc)
+        })
+      ]);
+
+      const body = el("div", { className: "card-body" }, [
+        el("h3", { className: "card-title", text: svc.title || "Advisory Practice" }),
+        svc.subtitle ? el("p", { className: "card-subtitle", text: svc.subtitle }) : null,
+        el("p", { className: "card-text", text: svc.summary || svc.detailed_description || "" }),
+        ul,
+        footer
+      ]);
+
+      grid.appendChild(el("article", { className: "service-card" }, [media, body]));
+    });
+  }
+
+  function renderPortfolio() {
+    const grid = document.getElementById("portfolio-grid");
+    if (!grid) return;
+    clear(grid);
+
+    const list = state.portfolio.length ? state.portfolio : DEFAULT_PORTFOLIO;
+    list.slice(0, 6).forEach((item, idx) => {
+      const media = el("div", { className: "card-media" }, [
+        el("img", {
+          src: portfolioImageFor(item, idx),
+          alt: item.title || "MILA Portfolio Engagement",
+          loading: "lazy"
+        }),
+        el("span", {
+          className: "card-pill",
+          text: item.category || item.sector || item.location || "India Mandate"
+        })
+      ]);
+
+      const footer = el("div", { className: "card-footer" }, [
+        el("span", {
+          className: "meta-chip",
+          text: item.location || item.city || "Pan-India"
+        }),
+        el("button", {
+          type: "button",
+          className: "btn btn-ghost btn-sm",
+          text: "Similar Mandate",
+          onClick: () => prefillConsultation(item.title || "Hospitality Pre-Opening Consultancy")
+        })
+      ]);
+
+      const body = el("div", { className: "card-body" }, [
+        el("h3", { className: "card-title", text: item.title || "Hospitality Engagement" }),
+        el("p", { className: "card-text", text: item.summary || item.description || "" }),
+        item.outcome || item.impact_metric
+          ? el("p", {
+              className: "card-subtitle",
+              text: item.outcome || item.impact_metric
+            })
+          : null,
+        footer
+      ]);
+
+      grid.appendChild(el("article", { className: "portfolio-card" }, [media, body]));
+    });
+  }
+
+  function renderVacancies() {
+    const grid = document.getElementById("careers-grid");
+    if (!grid) return;
+    clear(grid);
+
+    const list = state.vacancies.length
+      ? state.vacancies.slice(0, 6)
+      : [
+          {
+            title: "Pre-Opening General Manager",
+            property_tier: "Luxury Heritage Resort",
+            location: "Rajasthan",
+            compensation: "Competitive Leadership Package",
+            summary:
+              "Lead full pre-opening commissioning, departmental SOP rollout, and commercial launch for a flagship luxury resort."
+          },
+          {
+            title: "Head Mixologist & Beverage Manager",
+            property_tier: "Craft Cocktail Lounge & Fine Dining",
+            location: "Mumbai",
+            compensation: "Industry-Leading + Incentives",
+            summary:
+              "Spearhead bespoke cocktail R&D, bar lab inventory discipline, and high-touch guest beverage theatre."
+          },
+          {
+            title: "Executive Chef — All-Day Dining & Roastery",
+            property_tier: "Multi-Unit Specialty Café Group",
+            location: "Bengaluru",
+            compensation: "Competitive Executive Package",
+            summary:
+              "Oversee central culinary standards, seasonal menu engineering, food-cost governance, and brigade mentorship."
+          }
+        ];
+
+    list.forEach((job) => {
+      const metaRow = el("div", { className: "job-meta-row" }, [
+        job.location ? el("span", { className: "meta-chip", text: job.location }) : null,
+        job.property_tier ? el("span", { className: "meta-chip", text: job.property_tier }) : null,
+        job.experience_required
+          ? el("span", { className: "meta-chip", text: job.experience_required })
+          : null
+      ]);
+
+      const footer = el("div", { className: "card-footer" }, [
+        el("span", {
+          style: "font-size:0.82rem;color:#c8bfb2;",
+          text: job.compensation || "Confidential Executive Band"
+        }),
+        el("a", {
+          href: "./ios-app/",
+          className: "btn btn-gold btn-sm",
+          text: "Apply Now"
+        })
+      ]);
+
+      const body = el("div", { className: "card-body" }, [
+        metaRow,
+        el("h3", { className: "card-title", text: job.title || "Hospitality Leadership Role" }),
+        el("p", {
+          className: "card-text",
+          text: job.summary || "Submit your CV and department profile via the MILA Talent portal."
+        }),
+        footer
+      ]);
+
+      grid.appendChild(el("article", { className: "job-card" }, [body]));
+    });
+  }
+
+  function renderTestimonials() {
+    const grid = document.getElementById("testimonials-grid");
+    if (!grid) return;
+    clear(grid);
+
+    const list = state.testimonials.length ? state.testimonials : DEFAULT_TESTIMONIALS;
+    list.slice(0, 6).forEach((rev) => {
+      const starsCount = Math.max(1, Math.min(5, Number(rev.rating || 5)));
+      const body = el("div", { className: "card-body" }, [
+        el("div", { className: "review-stars", text: "★".repeat(starsCount) }),
+        el("blockquote", {
+          className: "review-quote",
+          text: "“" + String(rev.quote || rev.testimonial_text || "").trim() + "”"
+        }),
+        el("div", {
+          className: "review-author",
+          text: rev.author_name || rev.client_name || "Hospitality Partner"
+        }),
+        el("div", {
+          className: "review-role",
+          text: rev.author_role || rev.company_context || "MILA Client"
+        })
+      ]);
+
+      grid.appendChild(el("article", { className: "review-card" }, [body]));
+    });
+  }
+
+  function applyLiveWebsiteContent(pages) {
+    if (!Array.isArray(pages)) return;
+
+    const heroRow = pages.find((p) => String(p.page_key || "").toLowerCase() === "home_hero");
+    if (heroRow) {
+      const badgeEl = document.getElementById("hero-badge");
+      const titleEl = document.getElementById("hero-title");
+      const subEl = document.getElementById("hero-subtitle");
+      if (badgeEl && heroRow.eyebrow) badgeEl.textContent = String(heroRow.eyebrow).trim();
+      if (titleEl && heroRow.headline) titleEl.textContent = String(heroRow.headline).trim();
+      if (subEl && heroRow.subheadline) subEl.textContent = String(heroRow.subheadline).trim();
+    }
+
+    const metricRows = pages
+      .filter((p) => String(p.page_key || "").toLowerCase().startsWith("track_metric_"))
+      .sort((a, b) =>
+        String(a.eyebrow || "99")
+          .trim()
+          .padStart(3, "0")
+          .localeCompare(String(b.eyebrow || "99").trim().padStart(3, "0"))
+      );
+    if (metricRows.length) {
+      state.metrics = metricRows.map((r) => ({
+        figure: String(r.page_title || "").trim(),
+        label: String(r.headline || "").trim(),
+        detail: String(r.subheadline || "").trim()
+      }));
+      renderMetrics();
+    }
+
+    const contactRow = pages.find((p) => String(p.page_key || "").toLowerCase() === "contact_details");
+    if (contactRow) {
+      state.contact = {
+        hasCmsOverride: true,
+        email: String(contactRow.eyebrow || "").trim(),
+        phone: String(contactRow.headline || "").trim(),
+        responseWindow: String(contactRow.subheadline || "").trim() || DEFAULT_CONTACT.responseWindow,
+        deskNote: String(contactRow.body_copy || "").trim() || DEFAULT_CONTACT.deskNote
+      };
+      renderContact();
+    }
+
+    const contactCfgRow = pages.find((p) => String(p.page_key || "").toLowerCase() === "page_cfg_contact");
+    if (contactCfgRow) {
+      if (contactCfgRow.eyebrow) {
+        state.regionsHeading = String(contactCfgRow.eyebrow).trim();
+      }
+      if (typeof contactCfgRow.body_copy === "string" && contactCfgRow.body_copy.trim().startsWith("{")) {
+        try {
+          const parsed = JSON.parse(contactCfgRow.body_copy);
+          if (Array.isArray(parsed.regions) && parsed.regions.length) {
+            state.regions = parsed.regions.map((r) => ({
+              region: String(r.region || "").trim(),
+              detail: String(r.detail || "").trim()
+            }));
+          }
+        } catch {
+          // Keep default regions on malformed JSON
+        }
+      }
+      renderRegions();
+    }
+
+    const bannerRow = pages.find((p) => String(p.page_key || "").toLowerCase().startsWith("banner_"));
+    if (bannerRow) {
+      const bar = document.getElementById("live-announcement");
+      const tag = document.getElementById("announcement-tag");
+      const title = document.getElementById("announcement-title");
+      const copy = document.getElementById("announcement-copy");
+      const cta = document.getElementById("announcement-cta");
+      if (bar && title) {
+        if (tag) tag.textContent = String(bannerRow.eyebrow || bannerRow.page_title || "UPDATE").trim();
+        title.textContent = String(bannerRow.headline || bannerRow.page_title || "").trim();
+        if (copy) copy.textContent = String(bannerRow.subheadline || bannerRow.body_copy || "").trim();
+        if (cta && bannerRow.cta_label) cta.textContent = String(bannerRow.cta_label).trim();
+        if (title.textContent) bar.hidden = false;
+      }
+    }
+  }
+
+  async function hydrateLiveCms() {
+    const [svcs, port, vacs, revs, pages] = await Promise.all([
+      supaGet("/rest/v1/services?published=eq.true&order=sort_order.asc").catch(() => null),
+      supaGet("/rest/v1/portfolio_projects?published=eq.true&order=sort_order.asc").catch(() => null),
+      supaGet("/rest/v1/job_vacancies?published=eq.true&order=created_at.desc").catch(() => null),
+      supaGet("/rest/v1/testimonials?published=eq.true&order=sort_order.asc,created_at.desc").catch(() => null),
+      supaGet("/rest/v1/website_content?published=eq.true&order=updated_at.desc").catch(() => null)
+    ]);
+
+    if (Array.isArray(svcs) && svcs.length) {
+      state.services = svcs;
+      renderServices();
+    }
+    if (Array.isArray(port) && port.length) {
+      state.portfolio = port;
+      renderPortfolio();
+    }
+    if (Array.isArray(vacs) && vacs.length) {
+      state.vacancies = vacs;
+      renderVacancies();
+    }
+    if (Array.isArray(revs) && revs.length) {
+      state.testimonials = revs;
+      renderTestimonials();
+    }
+    if (Array.isArray(pages) && pages.length) {
+      applyLiveWebsiteContent(pages);
+    }
+  }
+
+  function buildBriefText() {
+    const name = (document.getElementById("enquiry-name")?.value || "").trim();
+    const phone = (document.getElementById("enquiry-phone")?.value || "").trim();
+    const email = (document.getElementById("enquiry-email")?.value || "").trim();
+    const property = (document.getElementById("enquiry-property")?.value || "").trim();
+    const city = (document.getElementById("enquiry-city")?.value || "").trim();
+    const service = (document.getElementById("enquiry-service")?.value || "").trim();
+    const notes = (document.getElementById("enquiry-notes")?.value || "").trim();
+
+    if (name.length < 2 || phone.length < 7) {
+      return { error: "Please enter your name and mobile number so our partner desk can reach you." };
+    }
+
+    const lines = [
+      "MILA Hospitality Consultation Request",
+      "-------------------------------------",
+      "Name: " + name,
+      "Mobile: " + phone,
+      email ? "Email: " + email : null,
+      property ? "Property / Brand: " + property : null,
+      city ? "City / Region: " + city : null,
+      service ? "Practice Area: " + service : null,
+      notes ? "Project Brief: " + notes : null
+    ].filter(Boolean);
+
+    return {
+      subject: "MILA Consultation Brief — " + (property || service || name),
+      body: lines.join("\n")
+    };
+  }
+
+  function wireScrollReveal() {
+    const nodes = document.querySelectorAll(".reveal");
+    if (!nodes.length) return;
+    if (!("IntersectionObserver" in window)) {
+      nodes.forEach((n) => n.classList.add("visible"));
+      return;
+    }
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add("visible");
+            observer.unobserve(entry.target);
+          }
+        });
+      },
+      { threshold: 0.12, rootMargin: "0px 0px -30px 0px" }
+    );
+    nodes.forEach((n) => observer.observe(n));
+  }
+
+  function wireInteractions() {
+    const header = document.getElementById("site-header");
+    const progressEl = document.getElementById("scroll-progress");
+    const onScroll = () => {
+      if (header) {
+        header.classList.toggle("scrolled", window.scrollY > 24);
+      }
+      if (progressEl) {
+        const doc = document.documentElement;
+        const max = Math.max(1, doc.scrollHeight - window.innerHeight);
+        const pct = Math.min(100, Math.max(0, (window.scrollY / max) * 100));
+        progressEl.style.width = pct.toFixed(2) + "%";
+      }
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    onScroll();
+
+    const menuBtn = document.getElementById("menu-toggle");
+    const drawer = document.getElementById("mobile-drawer");
+    if (menuBtn && drawer) {
+      menuBtn.addEventListener("click", () => {
+        const nextOpen = !drawer.classList.contains("open");
+        drawer.classList.toggle("open", nextOpen);
+        menuBtn.setAttribute("aria-expanded", String(nextOpen));
+      });
+      drawer.querySelectorAll("a").forEach((link) => {
+        link.addEventListener("click", () => {
+          drawer.classList.remove("open");
+          menuBtn.setAttribute("aria-expanded", "false");
+        });
+      });
+    }
+
+    const filterBtns = document.querySelectorAll("#service-filters .filter-pill");
+    filterBtns.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const nextFilter = btn.getAttribute("data-filter") || "all";
+        state.serviceFilter = nextFilter;
+        filterBtns.forEach((b) => {
+          const active = b === btn;
+          b.classList.toggle("active", active);
+          b.setAttribute("aria-selected", String(active));
+        });
+        renderServices();
+      });
+    });
+
+    const modalClose = document.getElementById("modal-close-btn");
+    const modalBackdrop = document.getElementById("service-modal");
+    if (modalClose) modalClose.addEventListener("click", closeServiceModal);
+    if (modalBackdrop) {
+      modalBackdrop.addEventListener("click", (e) => {
+        if (e.target === modalBackdrop) closeServiceModal();
+      });
+    }
+    window.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") closeServiceModal();
+    });
+
+    const whatsappBtn = document.getElementById("btn-send-whatsapp");
+    const emailBtn = document.getElementById("btn-send-email");
+    const feedback = document.getElementById("enquiry-feedback");
+
+    if (whatsappBtn) {
+      whatsappBtn.addEventListener("click", () => {
+        const built = buildBriefText();
+        if (built.error) {
+          if (feedback) feedback.textContent = built.error;
+          return;
+        }
+        const digits = String(state.contact.phone || DEFAULT_CONTACT.phone).replace(/[^\d]/g, "");
+        if (digits.length < 7) {
+          if (feedback) feedback.textContent = "WhatsApp desk number is currently unavailable. Please submit in Client Portal.";
+          return;
+        }
+        const waUrl = "https://wa.me/" + digits + "?text=" + encodeURIComponent(built.body);
+        if (feedback) feedback.textContent = "Opening WhatsApp with your consultation brief...";
+        window.open(waUrl, "_blank", "noopener,noreferrer");
+      });
+    }
+
+    if (emailBtn) {
+      emailBtn.addEventListener("click", () => {
+        const built = buildBriefText();
+        if (built.error) {
+          if (feedback) feedback.textContent = built.error;
+          return;
+        }
+        const to = String(state.contact.email || DEFAULT_CONTACT.email).trim();
+        if (!to) {
+          if (feedback) feedback.textContent = "Partner email is currently hidden. Please use WhatsApp or the Client Portal.";
+          return;
+        }
+        const mailUrl =
+          "mailto:" +
+          encodeURIComponent(to) +
+          "?subject=" +
+          encodeURIComponent(built.subject) +
+          "&body=" +
+          encodeURIComponent(built.body);
+        if (feedback) feedback.textContent = "Opening your email app with your consultation brief...";
+        window.location.href = mailUrl;
+      });
+    }
+
+    document.querySelectorAll("[data-prefill-service]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        prefillConsultation(btn.getAttribute("data-prefill-service") || "");
+      });
+    });
+
+    const yearEl = document.getElementById("footer-year");
+    if (yearEl) yearEl.textContent = String(new Date().getFullYear());
+  }
+
+  document.addEventListener("DOMContentLoaded", () => {
+    renderMetrics();
+    renderRegions();
+    renderContact();
+    renderServices();
+    renderPortfolio();
+    renderVacancies();
+    renderTestimonials();
+    wireInteractions();
+    wireScrollReveal();
+    hydrateLiveCms();
+  });
+})();
