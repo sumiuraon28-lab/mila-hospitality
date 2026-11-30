@@ -2079,8 +2079,10 @@ body.is-offline .live-micro-pill .live-dot {
 .mila-p-status.st-DRAFT { background: #f3f1ec; color: #5f584d; border-color: #d6cfc2; }
 .mila-p-status.st-SENT { background: #edf5fd; color: #245c96; border-color: #b7d4f2; }
 .mila-p-status.st-PARTIAL { background: #fdf5e7; color: #8c5c12; border-color: #ead09c; }
-.mila-p-status.st-PAID { background: #eaf8f1; color: #1b6f47; border-color: #9dd8ba; }
-.mila-p-status.st-OVERDUE { background: #fdf0ee; color: #a33827; border-color: #e9aca2; }
+.mila-p-status.st-PAID,
+.mila-p-status.st-APPROVED { background: #eaf8f1; color: #1b6f47; border-color: #9dd8ba; }
+.mila-p-status.st-OVERDUE,
+.mila-p-status.st-DECLINED { background: #fdf0ee; color: #a33827; border-color: #e9aca2; }
 
 .mila-p-meta-rows {
   width: 100%;

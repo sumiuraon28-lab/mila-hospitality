@@ -255,7 +255,8 @@
 
   const MODULES = [
     { id: "overview", label: "Dashboard Overview", shortLabel: "Home", icon: "grid", desc: "Live KPIs, shortcuts & activity", group: "Executive", roles: ["SUPER_ADMIN", "CONSULTANT", "RECRUITMENT_ADMIN", "CONTENT_ADMIN", "REPORTING_ADMIN"] },
-    { id: "invoices", label: "Client Invoices (PDF)", shortLabel: "Invoices", icon: "file", desc: "Edit, save, download & share client PDFs", group: "Executive", roles: ["SUPER_ADMIN", "CONSULTANT", "RECRUITMENT_ADMIN", "CONTENT_ADMIN", "REPORTING_ADMIN"], writeRoles: ["SUPER_ADMIN", "CONSULTANT", "RECRUITMENT_ADMIN", "CONTENT_ADMIN", "REPORTING_ADMIN"] },
+    { id: "invoices", label: "Client Invoices (PDF)", shortLabel: "Invoices", icon: "file", desc: "Edit, save, delete & share invoice PDFs", group: "Executive", roles: ["SUPER_ADMIN", "CONSULTANT", "RECRUITMENT_ADMIN", "CONTENT_ADMIN", "REPORTING_ADMIN"], writeRoles: ["SUPER_ADMIN", "CONSULTANT", "RECRUITMENT_ADMIN", "CONTENT_ADMIN", "REPORTING_ADMIN"] },
+    { id: "quotations", label: "Client Quotations (PDF)", shortLabel: "Quotes", icon: "clipboard", desc: "Create, edit, delete & share service quotes", group: "Executive", roles: ["SUPER_ADMIN", "CONSULTANT", "RECRUITMENT_ADMIN", "CONTENT_ADMIN", "REPORTING_ADMIN"], writeRoles: ["SUPER_ADMIN", "CONSULTANT", "RECRUITMENT_ADMIN", "CONTENT_ADMIN", "REPORTING_ADMIN"] },
 
     { id: "frontend_builder", label: "Page Builder & Sections", shortLabel: "Front-End", icon: "layers", desc: "Edit, hide, add & sort any Home block", group: "Front-End & Home", roles: ["SUPER_ADMIN", "CONTENT_ADMIN", "REPORTING_ADMIN"], writeRoles: ["SUPER_ADMIN", "CONTENT_ADMIN"] },
     { id: "banners", label: "Top Banners & Popups", shortLabel: "Banners", icon: "megaphone", desc: "Opening alerts, posters & promo popups", group: "Front-End & Home", roles: ["SUPER_ADMIN", "CONTENT_ADMIN", "REPORTING_ADMIN"], writeRoles: ["SUPER_ADMIN", "CONTENT_ADMIN"] },
@@ -1747,12 +1748,12 @@
       allowedIds.has("invoices")
         ? { id: "invoices", label: "Invoices", icon: "file", badge: null }
         : null,
-      allowedIds.has("frontend_builder")
-        ? { id: "frontend_builder", label: "Front-End", icon: "layers", badge: null }
-        : (allowedIds.has("services") ? { id: "services", label: "Services", icon: "briefcase", badge: null } : null),
+      allowedIds.has("quotations")
+        ? { id: "quotations", label: "Quotes", icon: "clipboard", badge: null }
+        : null,
       allowedIds.has("enquiries")
         ? { id: "enquiries", label: "Leads", icon: "inbox", badge: state.data.enquiries.length || null }
-        : (allowedIds.has("users") ? { id: "users", label: "Users", icon: "userCheck", badge: buildAppUsersDirectory().length || null } : null),
+        : (allowedIds.has("frontend_builder") ? { id: "frontend_builder", label: "Front-End", icon: "layers", badge: null } : null),
       { id: "__menu__", label: "All Menu", icon: "menu", badge: null }
     ].filter(Boolean);
 
@@ -1953,6 +1954,16 @@
         })
       );
     }
+    if (allowedIds.has("quotations")) {
+      quickButtons.push(
+        el("button", {
+          className: "btn btn-gold",
+          type: "button",
+          text: "Client Quotations (PDF)",
+          onClick: () => setModule("quotations")
+        })
+      );
+    }
     if (canManageContent && allowedIds.has("frontend_builder")) {
       quickButtons.push(
         el("button", {
@@ -2067,8 +2078,8 @@
       },
       {
         eyebrow: "Daily Operations",
-        title: "Invoices, Clients, Leads & Talent",
-        ids: ["invoices", "enquiries", "users", "vacancies", "applications", "candidates", "cvs"]
+        title: "Invoices, Quotations, Clients & Leads",
+        ids: ["invoices", "quotations", "enquiries", "users", "vacancies", "applications", "candidates", "cvs"]
       }
     ];
 
@@ -8042,6 +8053,7 @@
   function renderClientInvoicesLauncher(container) {
     if (window.MilaInvoiceStudio && typeof window.MilaInvoiceStudio.render === "function") {
       window.MilaInvoiceStudio.render(container, {
+        mode: "invoice",
         showToast,
         defaultLogoPath: "./icon-192.png",
         adminClients: state.data.clients || [],
@@ -8056,6 +8068,25 @@
     );
   }
 
+  function renderClientQuotationsLauncher(container) {
+    if (window.MilaInvoiceStudio && typeof window.MilaInvoiceStudio.render === "function") {
+      window.MilaInvoiceStudio.render(container, {
+        mode: "quotation",
+        showToast,
+        defaultLogoPath: "./icon-192.png",
+        adminClients: state.data.clients || [],
+        adminEnquiries: state.data.enquiries || [],
+        onOpenInvoice: () => setModule("invoices")
+      });
+      return;
+    }
+    renderModuleHeader(
+      container,
+      "MILA Client Quotations",
+      "Reload this page to load the MILA Quotation PDF Studio."
+    );
+  }
+
   function renderActiveModule() {
     const mod = MODULES.find((m) => m.id === state.activeModule) || MODULES[0];
     const groupEl = document.getElementById("topbarGroupLabel");
@@ -8067,6 +8098,7 @@
     switch (mod.id) {
       case "overview": renderOverview(container); break;
       case "invoices": renderClientInvoicesLauncher(container); break;
+      case "quotations": renderClientQuotationsLauncher(container); break;
       case "users": renderAppUsers(container); break;
       case "clients": renderClients(container); break;
       case "enquiries": renderEnquiries(container); break;

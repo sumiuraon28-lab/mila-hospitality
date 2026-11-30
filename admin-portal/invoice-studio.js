@@ -4,17 +4,25 @@
   const STORAGE_KEYS = {
     BUSINESS: "mila_invoice_business_v1",
     INVOICES: "mila_invoice_records_v1",
+    QUOTATIONS: "mila_quotation_records_v1",
     CLIENTS: "mila_invoice_clients_v1",
     SEQ: "mila_invoice_seq_v1",
-    ACTIVE_DRAFT: "mila_invoice_active_draft_v1"
+    QUOTE_SEQ: "mila_quotation_seq_v1",
+    ACTIVE_DRAFT: "mila_invoice_active_draft_v1",
+    ACTIVE_QUOTE_DRAFT: "mila_quotation_active_draft_v1"
   };
 
   const DOC_TYPES = [
     { id: "TAX_INVOICE", label: "TAX INVOICE" },
     { id: "PROFORMA", label: "PROFORMA INVOICE" },
-    { id: "QUOTATION", label: "QUOTATION" },
+    { id: "QUOTATION", label: "SERVICE QUOTATION" },
+    { id: "PROPOSAL_QUOTE", label: "PROPOSAL & QUOTATION" },
+    { id: "ESTIMATE", label: "COST ESTIMATE" },
     { id: "RECEIPT", label: "PAYMENT RECEIPT" }
   ];
+
+  const INVOICE_DOC_TYPES = DOC_TYPES.filter((d) => ["TAX_INVOICE", "PROFORMA", "RECEIPT", "QUOTATION"].includes(d.id));
+  const QUOTATION_DOC_TYPES = DOC_TYPES.filter((d) => ["QUOTATION", "PROPOSAL_QUOTE", "ESTIMATE", "PROFORMA"].includes(d.id));
 
   const STATUS_OPTIONS = [
     { id: "DRAFT", label: "Draft" },
@@ -23,6 +31,29 @@
     { id: "PAID", label: "Paid" },
     { id: "OVERDUE", label: "Overdue" }
   ];
+
+  const QUOTATION_STATUS_OPTIONS = [
+    { id: "DRAFT", label: "Draft" },
+    { id: "SENT", label: "Sent to Client" },
+    { id: "REVISED", label: "Revised" },
+    { id: "APPROVED", label: "Approved" },
+    { id: "DECLINED", label: "Declined" }
+  ];
+
+  const DEFAULT_QUOTATION_TERMS =
+    "1. This quotation is valid for 15 days from the quotation date unless extended in writing.\n" +
+    "2. 50% advance upon confirmation of scope; balance payable as per agreed project milestones.\n" +
+    "3. Applicable GST and out-of-station travel/accommodation (if any) will be billed as per actuals.";
+
+  function isQuotationDoc(doc) {
+    return Boolean(doc && (doc.recordKind === "quotation" || ["QUOTATION", "PROPOSAL_QUOTE", "ESTIMATE"].includes(doc.docType)));
+  }
+
+  function getStatusLabel(doc) {
+    const list = isQuotationDoc(doc) ? QUOTATION_STATUS_OPTIONS : STATUS_OPTIONS;
+    const found = list.find((s) => s.id === (doc && doc.status)) || STATUS_OPTIONS.find((s) => s.id === (doc && doc.status));
+    return found ? found.label : "Draft";
+  }
 
   const CURRENCIES = [
     { code: "INR", symbol: "₹", pdfSymbol: "Rs. ", locale: "en-IN", major: "Rupees", minor: "Paise" },
@@ -554,12 +585,15 @@
     rightY += 32;
 
     // Status pill
-    const statusText = (STATUS_OPTIONS.find((s) => s.id === inv.status) || STATUS_OPTIONS[0]).label.toUpperCase();
+    const isQuote = isQuotationDoc(inv);
+    const statusText = getStatusLabel(inv).toUpperCase();
     ctx.font = "bold 15px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
     const pillW = ctx.measureText(statusText).width + 28;
-    const pillBg = inv.status === "PAID" ? "#eaf8f1" : (inv.status === "OVERDUE" ? "#fdf0ee" : "#faf6ed");
-    const pillBorder = inv.status === "PAID" ? "#9dd8ba" : (inv.status === "OVERDUE" ? "#e9aca2" : "#d5c4a1");
-    const pillInk = inv.status === "PAID" ? "#1b6f47" : (inv.status === "OVERDUE" ? "#a33827" : "#7c5e2b");
+    const isPositive = inv.status === "PAID" || inv.status === "APPROVED";
+    const isNegative = inv.status === "OVERDUE" || inv.status === "DECLINED";
+    const pillBg = isPositive ? "#eaf8f1" : (isNegative ? "#fdf0ee" : "#faf6ed");
+    const pillBorder = isPositive ? "#9dd8ba" : (isNegative ? "#e9aca2" : "#d5c4a1");
+    const pillInk = isPositive ? "#1b6f47" : (isNegative ? "#a33827" : "#7c5e2b");
     drawRoundedRect(ctx, rightX - pillW, rightY - 19, pillW, 28, 14);
     ctx.fillStyle = pillBg;
     ctx.fill();
@@ -571,9 +605,9 @@
     rightY += 32;
 
     const metaPairs = [
-      ["Invoice No:", inv.invoiceNumber || "—"],
-      ["Issue Date:", formatDisplayDate(inv.issueDate)],
-      inv.dueDate ? ["Due Date:", formatDisplayDate(inv.dueDate)] : null
+      [isQuote ? "Quotation No:" : "Invoice No:", inv.invoiceNumber || "—"],
+      [isQuote ? "Quote Date:" : "Issue Date:", formatDisplayDate(inv.issueDate)],
+      inv.dueDate ? [isQuote ? "Valid Until:" : "Due Date:", formatDisplayDate(inv.dueDate)] : null
     ].filter(Boolean);
 
     metaPairs.forEach(([k, v]) => {
@@ -594,13 +628,13 @@
     ctx.lineTo(W - M, y);
     ctx.stroke();
 
-    // ---- BILLED TO & SUMMARY BOX ----
+    // ---- BILLED TO / PREPARED FOR & SUMMARY BOX ----
     y += 30;
     const partyStartY = y;
     ctx.textAlign = "left";
     ctx.fillStyle = "#8f6f39";
     ctx.font = "bold 16px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
-    ctx.fillText("BILLED TO", M, y);
+    ctx.fillText(isQuote ? "PREPARED FOR" : "BILLED TO", M, y);
     y += 30;
 
     ctx.fillStyle = "#171410";
@@ -635,18 +669,28 @@
 
     ctx.fillStyle = "#8f6f39";
     ctx.font = "bold 15px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
-    const payableTitle = inv.status === "PAID" ? "AMOUNT PAID" : (t.amountPaid > 0 ? "BALANCE DUE" : "TOTAL PAYABLE");
+    const payableTitle = isQuote
+      ? (inv.status === "APPROVED" ? "APPROVED ESTIMATE" : "ESTIMATED TOTAL")
+      : (inv.status === "PAID" ? "AMOUNT PAID" : (t.amountPaid > 0 ? "BALANCE DUE" : "TOTAL PAYABLE"));
     ctx.fillText(payableTitle, boxX + 22, partyStartY + 18);
 
     ctx.fillStyle = "#171410";
     ctx.font = "bold 36px Georgia, serif";
-    ctx.fillText(formatMoney(inv.status === "PAID" ? t.grandTotal : t.balanceDue, inv.currency), boxX + 22, partyStartY + 62);
+    ctx.fillText(
+      formatMoney(isQuote || inv.status === "PAID" ? t.grandTotal : t.balanceDue, inv.currency),
+      boxX + 22,
+      partyStartY + 62
+    );
 
     ctx.fillStyle = "#6e6558";
     ctx.font = "17px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
-    const dueCaption = inv.status === "PAID"
-      ? "Settled in full — Thank you"
-      : (inv.dueDate ? `Payable by ${formatDisplayDate(inv.dueDate)}` : "Payable upon receipt");
+    const dueCaption = isQuote
+      ? (inv.status === "APPROVED"
+          ? "Approved by client — Ready to proceed"
+          : (inv.dueDate ? `Valid until ${formatDisplayDate(inv.dueDate)}` : "Subject to MILA consultancy terms"))
+      : (inv.status === "PAID"
+          ? "Settled in full — Thank you"
+          : (inv.dueDate ? `Payable by ${formatDisplayDate(inv.dueDate)}` : "Payable upon receipt"));
     ctx.fillText(dueCaption, boxX + 22, partyStartY + 88);
 
     if (inv.projectTitle) {
@@ -996,22 +1040,25 @@
 
   function buildShareMessage(inv, biz) {
     const t = calculateTotals(inv);
+    const isQuote = isQuotationDoc(inv);
     const client = inv.clientCompany || inv.clientName || "Valued Client";
     const lines = [
       `Greetings from *${biz.name}*,`,
       "",
-      `Please find your *${getDocLabel(inv.docType)}* details:`,
-      `• Document No: *${inv.invoiceNumber}*`,
+      isQuote
+        ? `Please find your tailored *${getDocLabel(inv.docType)}* proposal:`
+        : `Please find your *${getDocLabel(inv.docType)}* details:`,
+      `• ${isQuote ? "Quotation No" : "Document No"}: *${inv.invoiceNumber}*`,
       `• Client: ${client}`,
       inv.projectTitle ? `• Project: ${inv.projectTitle}` : "",
       `• Date: ${formatDisplayDate(inv.issueDate)}`,
-      inv.dueDate ? `• Due Date: ${formatDisplayDate(inv.dueDate)}` : "",
-      `• Grand Total: *${formatMoney(t.grandTotal, inv.currency)}*`,
-      t.amountPaid > 0 ? `• Paid / Advance: ${formatMoney(t.amountPaid, inv.currency)}` : "",
-      t.balanceDue > 0 ? `• Balance Due: *${formatMoney(t.balanceDue, inv.currency)}*` : "• Status: *PAID IN FULL*",
+      inv.dueDate ? `• ${isQuote ? "Valid Until" : "Due Date"}: ${formatDisplayDate(inv.dueDate)}` : "",
+      `• ${isQuote ? "Estimated Total" : "Grand Total"}: *${formatMoney(t.grandTotal, inv.currency)}*`,
+      !isQuote && t.amountPaid > 0 ? `• Paid / Advance: ${formatMoney(t.amountPaid, inv.currency)}` : "",
+      !isQuote ? (t.balanceDue > 0 ? `• Balance Due: *${formatMoney(t.balanceDue, inv.currency)}*` : "• Status: *PAID IN FULL*") : `• Status: *${getStatusLabel(inv).toUpperCase()}*`,
       ""
     ];
-    if (biz.upiId || biz.accountNumber) {
+    if (!isQuote && (biz.upiId || biz.accountNumber)) {
       lines.push("*Payment Details:*");
       if (biz.accountName) lines.push(`Account Name: ${biz.accountName}`);
       if (biz.bankName) lines.push(`Bank: ${biz.bankName}`);
@@ -1019,6 +1066,9 @@
       if (biz.ifsc) lines.push(`IFSC: ${biz.ifsc}`);
       if (biz.upiId) lines.push(`UPI ID: ${biz.upiId}`);
       lines.push("");
+    }
+    if (isQuote) {
+      lines.push("Let us know if you would like any adjustments to the scope or services.");
     }
     lines.push(`Contact: ${biz.phone || biz.email}`);
     lines.push(`— ${biz.name}`);
@@ -1030,26 +1080,38 @@
   // =========================================================================
   function createStudioController(container, options) {
     const opts = options || {};
+    const mode = opts.mode === "quotation" ? "quotation" : "invoice";
+    const isQuoteMode = mode === "quotation";
     const notify = typeof opts.showToast === "function" ? opts.showToast : () => {};
     const defaultLogoPath = opts.defaultLogoPath || "./icon-192.png";
     const adminClients = Array.isArray(opts.adminClients) ? opts.adminClients : [];
     const adminEnquiries = Array.isArray(opts.adminEnquiries) ? opts.adminEnquiries : [];
+    const onOpenInvoice = typeof opts.onOpenInvoice === "function" ? opts.onOpenInvoice : null;
+
+    const RECORDS_KEY = isQuoteMode ? STORAGE_KEYS.QUOTATIONS : STORAGE_KEYS.INVOICES;
+    const SEQ_KEY = isQuoteMode ? STORAGE_KEYS.QUOTE_SEQ : STORAGE_KEYS.SEQ;
+    const DRAFT_KEY = isQuoteMode ? STORAGE_KEYS.ACTIVE_QUOTE_DRAFT : STORAGE_KEYS.ACTIVE_DRAFT;
+    const SINGULAR = isQuoteMode ? "Quotation" : "Invoice";
+    const PLURAL = isQuoteMode ? "Quotations" : "Invoices";
+    const DOC_LIST = isQuoteMode ? QUOTATION_DOC_TYPES : INVOICE_DOC_TYPES;
+    const STATUS_LIST = isQuoteMode ? QUOTATION_STATUS_OPTIONS : STATUS_OPTIONS;
 
     const state = {
       view: "sheet", // "sheet" | "saved"
       cleanPreview: false,
       business: Object.assign({}, DEFAULT_BUSINESS, loadJson(STORAGE_KEYS.BUSINESS, {})),
-      invoices: loadJson(STORAGE_KEYS.INVOICES, []),
+      records: loadJson(RECORDS_KEY, []),
       clients: loadJson(STORAGE_KEYS.CLIENTS, []),
-      seq: Number(loadJson(STORAGE_KEYS.SEQ, 1)) || 1,
+      seq: Number(loadJson(SEQ_KEY, 1)) || 1,
       searchQuery: "",
       statusFilter: "ALL",
       draft: null
     };
 
-    function nextInvoiceNumber() {
+    function nextDocNumber() {
       const prefix = (state.business.invoicePrefix || "MILA").trim().toUpperCase().replace(/[^A-Z0-9/-]/g, "") || "MILA";
-      return `${prefix}-${new Date().getFullYear()}-${String(state.seq).padStart(3, "0")}`;
+      const mid = isQuoteMode ? "QT-" : "";
+      return `${prefix}-${mid}${new Date().getFullYear()}-${String(state.seq).padStart(3, "0")}`;
     }
 
     function createBlankDraft(prefill) {
@@ -1057,11 +1119,12 @@
       const issue = todayIso();
       return {
         id: null,
-        docType: p.docType || "TAX_INVOICE",
-        invoiceNumber: nextInvoiceNumber(),
+        recordKind: mode,
+        docType: p.docType || (isQuoteMode ? "QUOTATION" : "TAX_INVOICE"),
+        invoiceNumber: nextDocNumber(),
         status: "DRAFT",
         issueDate: issue,
-        dueDate: addDaysIso(issue, 7),
+        dueDate: addDaysIso(issue, isQuoteMode ? 15 : 7),
         currency: state.business.defaultCurrency || "INR",
         clientCompany: p.clientCompany || "",
         clientName: p.clientName || "",
@@ -1085,8 +1148,12 @@
         taxMode: state.business.defaultTaxMode || "NONE",
         taxRate: Number(state.business.defaultTaxRate) || 18,
         amountPaid: 0,
-        notes: "Thank you for partnering with MILA Hospitality Consultant.",
-        terms: state.business.defaultTerms || DEFAULT_BUSINESS.defaultTerms
+        notes: isQuoteMode
+          ? "We look forward to crafting a bespoke hospitality solution tailored to your vision."
+          : "Thank you for partnering with MILA Hospitality Consultant.",
+        terms: isQuoteMode
+          ? (state.business.defaultQuotationTerms || DEFAULT_QUOTATION_TERMS)
+          : (state.business.defaultTerms || DEFAULT_BUSINESS.defaultTerms)
       };
     }
 
@@ -1095,7 +1162,7 @@
     }
 
     function persistDraft() {
-      if (state.draft) saveJson(STORAGE_KEYS.ACTIVE_DRAFT, state.draft);
+      if (state.draft) saveJson(DRAFT_KEY, state.draft);
     }
 
     function persistBusiness() {
@@ -1152,46 +1219,83 @@
       return list;
     }
 
-    function saveCurrentInvoice(silent) {
+    function saveCurrentRecord(silent) {
       const d = state.draft;
       if (!d) return null;
       if (!(d.clientCompany || d.clientName).trim()) {
-        if (!silent) notify("Enter the Client or Hotel Name in 'Billed To' before saving.");
+        if (!silent) notify(`Enter the Client or Hotel Name in '${isQuoteMode ? "Prepared For" : "Billed To"}' before saving.`);
         return null;
       }
-      if (!String(d.invoiceNumber || "").trim()) d.invoiceNumber = nextInvoiceNumber();
+      d.recordKind = mode;
+      if (!String(d.invoiceNumber || "").trim()) d.invoiceNumber = nextDocNumber();
 
-      const t = calculateTotals(d);
-      if (t.grandTotal > 0 && t.balanceDue <= 0.009 && d.status !== "PAID") d.status = "PAID";
-      else if (t.amountPaid > 0 && t.balanceDue > 0.009 && d.status === "DRAFT") d.status = "PARTIAL";
+      if (!isQuoteMode) {
+        const t = calculateTotals(d);
+        if (t.grandTotal > 0 && t.balanceDue <= 0.009 && d.status !== "PAID") d.status = "PAID";
+        else if (t.amountPaid > 0 && t.balanceDue > 0.009 && d.status === "DRAFT") d.status = "PARTIAL";
+      }
 
       const now = new Date().toISOString();
       let saved;
       if (d.id) {
-        const idx = state.invoices.findIndex((x) => x.id === d.id);
+        const idx = state.records.findIndex((x) => x.id === d.id);
         saved = Object.assign({}, JSON.parse(JSON.stringify(d)), { updatedAt: now });
-        if (idx >= 0) state.invoices[idx] = saved;
-        else state.invoices.unshift(saved);
+        if (idx >= 0) state.records[idx] = saved;
+        else state.records.unshift(saved);
       } else {
         d.id = uid();
         saved = Object.assign({}, JSON.parse(JSON.stringify(d)), { createdAt: now, updatedAt: now });
-        state.invoices.unshift(saved);
+        state.records.unshift(saved);
         state.seq += 1;
-        saveJson(STORAGE_KEYS.SEQ, state.seq);
+        saveJson(SEQ_KEY, state.seq);
       }
 
-      saveJson(STORAGE_KEYS.INVOICES, state.invoices);
+      saveJson(RECORDS_KEY, state.records);
       persistDraft();
       upsertLocalClient(saved);
-      if (!silent) notify(`Saved ${saved.invoiceNumber}! You can download, share, or edit anytime.`);
+      if (!silent) notify(`Saved ${saved.invoiceNumber}! You can edit, delete, download, or share anytime.`);
       return saved;
+    }
+
+    function deleteRecordById(recId, recNum) {
+      if (!window.confirm(`Delete ${SINGULAR} ${recNum || ""}? This cannot be undone.`)) return false;
+      state.records = state.records.filter((x) => x.id !== recId);
+      saveJson(RECORDS_KEY, state.records);
+      if (state.draft && state.draft.id === recId) {
+        state.draft = createBlankDraft();
+        persistDraft();
+      }
+      notify(`${SINGULAR} deleted.`);
+      render();
+      return true;
+    }
+
+    function convertQuotationToInvoice(quoteRec) {
+      const invSeq = Number(loadJson(STORAGE_KEYS.SEQ, 1)) || 1;
+      const prefix = (state.business.invoicePrefix || "MILA").trim().toUpperCase().replace(/[^A-Z0-9/-]/g, "") || "MILA";
+      const invNumber = `${prefix}-${new Date().getFullYear()}-${String(invSeq).padStart(3, "0")}`;
+      const issue = todayIso();
+      const converted = JSON.parse(JSON.stringify(quoteRec));
+      converted.id = null;
+      converted.recordKind = "invoice";
+      converted.docType = "TAX_INVOICE";
+      converted.invoiceNumber = invNumber;
+      converted.status = "DRAFT";
+      converted.issueDate = issue;
+      converted.dueDate = addDaysIso(issue, 7);
+      converted.amountPaid = 0;
+      converted.notes = `Converted from Quotation ${quoteRec.invoiceNumber}. Thank you for partnering with MILA Hospitality Consultant.`;
+      converted.terms = state.business.defaultTerms || DEFAULT_BUSINESS.defaultTerms;
+      saveJson(STORAGE_KEYS.ACTIVE_DRAFT, converted);
+      notify(`Converted ${quoteRec.invoiceNumber} to Invoice ${invNumber}!`);
+      if (onOpenInvoice) onOpenInvoice();
     }
 
     async function downloadPdf(inv) {
       try {
-        notify("Generating A4 PDF...");
+        notify(`Generating ${SINGULAR} A4 PDF...`);
         if (inv === state.draft && (inv.clientCompany || inv.clientName).trim()) {
-          saveCurrentInvoice(true);
+          saveCurrentRecord(true);
         }
         const blob = await generateInvoicePdfBlob(inv, state.business, defaultLogoPath);
         const fileName = safePdfFileName(inv);
@@ -1204,9 +1308,9 @@
 
     async function sharePdfWithClient(inv) {
       try {
-        notify("Preparing PDF to share...");
+        notify(`Preparing ${SINGULAR} PDF to share...`);
         if (inv === state.draft && (inv.clientCompany || inv.clientName).trim()) {
-          saveCurrentInvoice(true);
+          saveCurrentRecord(true);
         }
         const blob = await generateInvoicePdfBlob(inv, state.business, defaultLogoPath);
         const fileName = safePdfFileName(inv);
@@ -1219,7 +1323,7 @@
             title: `${getDocLabel(inv.docType)} ${inv.invoiceNumber}`,
             text: summary
           });
-          notify("Invoice PDF shared!");
+          notify(`${SINGULAR} PDF shared!`);
           return;
         }
         // Fallback: download the PDF AND open WhatsApp with the billing summary
@@ -1256,8 +1360,8 @@
       const topBar = el("div", { className: "mila-inv-bar" }, [
         el("div", { className: "mila-inv-bar-top" }, [
           el("div", {}, [
-            el("div", { className: "mila-inv-kicker", text: "MILA Hospitality Billing" }),
-            el("h2", { className: "serif mila-inv-heading", text: "Client Invoice PDF Studio" })
+            el("div", { className: "mila-inv-kicker", text: isQuoteMode ? "MILA Hospitality Proposals" : "MILA Hospitality Billing" }),
+            el("h2", { className: "serif mila-inv-heading", text: isQuoteMode ? "Client Quotation PDF Studio" : "Client Invoice PDF Studio" })
           ]),
           el("div", { className: "mila-inv-tabs" }, [
             el("button", {
@@ -1269,7 +1373,7 @@
             el("button", {
               type: "button",
               className: "mila-inv-tab" + (state.view === "saved" ? " active" : ""),
-              text: `Saved (${state.invoices.length})`,
+              text: `Saved (${state.records.length})`,
               onClick: () => { state.view = "saved"; render(); }
             })
           ])
@@ -1279,9 +1383,9 @@
               el("button", {
                 type: "button",
                 className: "mila-inv-btn mila-inv-btn-emerald",
-                text: "Save Invoice",
+                text: `Save ${SINGULAR}`,
                 onClick: () => {
-                  const saved = saveCurrentInvoice(false);
+                  const saved = saveCurrentRecord(false);
                   if (saved) render();
                 }
               }),
@@ -1318,15 +1422,23 @@
               el("button", {
                 type: "button",
                 className: "mila-inv-btn mila-inv-btn-outline",
-                text: "+ New",
+                text: `+ New ${SINGULAR}`,
                 onClick: () => {
                   state.draft = createBlankDraft();
                   persistDraft();
                   state.cleanPreview = false;
                   render();
-                  notify(`Started new invoice ${state.draft.invoiceNumber}`);
+                  notify(`Started new ${SINGULAR.toLowerCase()} ${state.draft.invoiceNumber}`);
                 }
-              })
+              }),
+              state.draft && state.draft.id
+                ? el("button", {
+                    type: "button",
+                    className: "mila-inv-btn mila-inv-btn-danger",
+                    text: `Delete ${SINGULAR}`,
+                    onClick: () => deleteRecordById(state.draft.id, state.draft.invoiceNumber)
+                  })
+                : null
             ])
           : null
       ]);
@@ -1347,7 +1459,11 @@
       if (!state.cleanPreview) {
         wrap.appendChild(
           el("div", { className: "mila-inv-hint" }, [
-            el("span", { text: "Tap anywhere on the white invoice page to edit text, logo, client, rates, GST, bank/UPI, or signature. Save, Download PDF, or Share directly to WhatsApp!" }),
+            el("span", {
+              text: isQuoteMode
+                ? "Tap anywhere on the white quotation page to customize services, rates, validity, GST, notes, or signature for your client. Save, Edit, Delete, Download PDF, or Share directly!"
+                : "Tap anywhere on the white invoice page to edit text, logo, client, rates, GST, bank/UPI, or signature. Save, Download PDF, or Share directly to WhatsApp!"
+            }),
             el("strong", { text: d.id ? `Editing: ${d.invoiceNumber}` : "Auto-Saved Draft" })
           ])
         );
@@ -1362,9 +1478,15 @@
 
       function refreshLive() {
         const t = calculateTotals(d);
-        if (live.summaryLabel) live.summaryLabel.textContent = d.status === "PAID" ? "Amount Paid" : (t.amountPaid > 0 ? "Balance Due" : "Total Payable");
-        if (live.summaryBig) live.summaryBig.textContent = formatMoney(d.status === "PAID" ? t.grandTotal : t.balanceDue, d.currency);
-        if (live.summarySub) live.summarySub.textContent = d.status === "PAID" ? "Settled in full — Thank you" : (d.dueDate ? `Payable by ${formatDisplayDate(d.dueDate)}` : "Payable upon receipt");
+        if (isQuoteMode) {
+          if (live.summaryLabel) live.summaryLabel.textContent = d.status === "APPROVED" ? "Approved Estimate" : "Estimated Total";
+          if (live.summaryBig) live.summaryBig.textContent = formatMoney(t.grandTotal, d.currency);
+          if (live.summarySub) live.summarySub.textContent = d.status === "APPROVED" ? "Approved by client — Ready to proceed" : (d.dueDate ? `Valid until ${formatDisplayDate(d.dueDate)}` : "Subject to MILA consultancy terms");
+        } else {
+          if (live.summaryLabel) live.summaryLabel.textContent = d.status === "PAID" ? "Amount Paid" : (t.amountPaid > 0 ? "Balance Due" : "Total Payable");
+          if (live.summaryBig) live.summaryBig.textContent = formatMoney(d.status === "PAID" ? t.grandTotal : t.balanceDue, d.currency);
+          if (live.summarySub) live.summarySub.textContent = d.status === "PAID" ? "Settled in full — Thank you" : (d.dueDate ? `Payable by ${formatDisplayDate(d.dueDate)}` : "Payable upon receipt");
+        }
         if (live.wordsText) live.wordsText.textContent = numberToWords(t.grandTotal, d.currency);
         if (live.colophon) live.colophon.textContent = [b.name, b.email, b.phone, b.website].filter(Boolean).join("  •  ");
         renderTotals(t);
@@ -1438,7 +1560,7 @@
             className: "mila-p-select mila-p-doctype",
             value: d.docType,
             onChange: (e) => { d.docType = e.target.value; persistDraft(); }
-          }, DOC_TYPES.map((dt) => el("option", { value: dt.id, text: dt.label, selected: d.docType === dt.id ? "selected" : null }))),
+          }, DOC_LIST.map((dt) => el("option", { value: dt.id, text: dt.label, selected: d.docType === dt.id ? "selected" : null }))),
           (() => {
             const stSel = el("select", {
               className: `mila-p-select mila-p-status st-${d.status}`,
@@ -1449,20 +1571,20 @@
                 persistDraft();
                 refreshLive();
               }
-            }, STATUS_OPTIONS.map((s) => el("option", { value: s.id, text: s.label, selected: d.status === s.id ? "selected" : null })));
+            }, STATUS_LIST.map((s) => el("option", { value: s.id, text: s.label, selected: d.status === s.id ? "selected" : null })));
             return stSel;
           })(),
           el("div", { className: "mila-p-meta-rows" }, [
             el("div", { className: "mila-p-meta-row" }, [
-              el("span", { text: "Invoice No" }),
-              pInput({ className: "mila-p-meta-val", placeholder: "MILA-2026-001" }, d.invoiceNumber, (v) => { d.invoiceNumber = v; persistDraft(); }, false)
+              el("span", { text: isQuoteMode ? "Quotation No" : "Invoice No" }),
+              pInput({ className: "mila-p-meta-val", placeholder: isQuoteMode ? "MILA-QT-2026-001" : "MILA-2026-001" }, d.invoiceNumber, (v) => { d.invoiceNumber = v; persistDraft(); }, false)
             ]),
             el("div", { className: "mila-p-meta-row" }, [
-              el("span", { text: "Issue Date" }),
+              el("span", { text: isQuoteMode ? "Quote Date" : "Issue Date" }),
               el("input", { type: "date", className: "mila-p-input mila-p-meta-val", value: d.issueDate || "", onChange: (e) => { d.issueDate = e.target.value; persistDraft(); } })
             ]),
             el("div", { className: "mila-p-meta-row" }, [
-              el("span", { text: "Due Date" }),
+              el("span", { text: isQuoteMode ? "Valid Until" : "Due Date" }),
               el("input", { type: "date", className: "mila-p-input mila-p-meta-val", value: d.dueDate || "", onChange: (e) => { d.dueDate = e.target.value; persistDraft(); refreshLive(); } })
             ]),
             el("div", { className: "mila-p-meta-row editor-only" }, [
@@ -1516,7 +1638,7 @@
       const parties = el("div", { className: "mila-p-parties" }, [
         el("div", {}, [
           el("div", { className: "mila-p-kicker-row" }, [
-            el("span", { className: "mila-p-kicker", text: "Billed To" }),
+            el("span", { className: "mila-p-kicker", text: isQuoteMode ? "Prepared For" : "Billed To" }),
             clientPicker
           ]),
           pInput({ className: "mila-p-client-name", placeholder: "Client Hotel / Restaurant / Company Name *" }, d.clientCompany, (v) => { d.clientCompany = v; persistDraft(); }, false),
@@ -1744,7 +1866,14 @@
 
       const termsGrp = el("div", { className: "hide-empty" }, [
         el("div", { className: "mila-p-kicker", text: "Terms & Conditions" }),
-        pTextarea({ className: "mila-p-foottext", placeholder: "Payment terms..." }, d.terms, (v) => { d.terms = v; b.defaultTerms = v; markEmptyClass(termsGrp, v); persistBusiness(); persistDraft(); }, false)
+        pTextarea({ className: "mila-p-foottext", placeholder: isQuoteMode ? "Quotation terms & validity..." : "Payment terms..." }, d.terms, (v) => {
+          d.terms = v;
+          if (isQuoteMode) b.defaultQuotationTerms = v;
+          else b.defaultTerms = v;
+          markEmptyClass(termsGrp, v);
+          persistBusiness();
+          persistDraft();
+        }, false)
       ]);
       markEmptyClass(termsGrp, d.terms);
 
@@ -1782,22 +1911,39 @@
 
     function renderSavedList(wrap) {
       const cur = state.business.defaultCurrency || "INR";
-      let billed = 0, collected = 0, pending = 0, paidCnt = 0;
-      state.invoices.forEach((inv) => {
-        if (inv.docType === "QUOTATION") return;
-        const t = calculateTotals(inv);
-        billed += t.grandTotal;
-        if (inv.status === "PAID") { collected += t.grandTotal; paidCnt += 1; }
-        else { collected += t.amountPaid; pending += t.balanceDue; }
-      });
+      if (isQuoteMode) {
+        let totalQuoted = 0, approvedVal = 0, approvedCnt = 0, activeVal = 0;
+        state.records.forEach((qt) => {
+          const t = calculateTotals(qt);
+          totalQuoted += t.grandTotal;
+          if (qt.status === "APPROVED") { approvedVal += t.grandTotal; approvedCnt += 1; }
+          else if (qt.status !== "DECLINED") { activeVal += t.grandTotal; }
+        });
+        wrap.appendChild(
+          el("div", { className: "mila-inv-kpis" }, [
+            el("div", { className: "mila-inv-kpi" }, [el("div", { className: "lbl", text: "Total Quoted" }), el("div", { className: "val gold", text: formatMoney(totalQuoted, cur) })]),
+            el("div", { className: "mila-inv-kpi" }, [el("div", { className: "lbl", text: "Approved" }), el("div", { className: "val emerald", text: formatMoney(approvedVal, cur) }), el("div", { className: "sub", text: `${approvedCnt} approved` })]),
+            el("div", { className: "mila-inv-kpi" }, [el("div", { className: "lbl", text: "Open Proposals" }), el("div", { className: "val amber", text: formatMoney(activeVal, cur) })])
+          ])
+        );
+      } else {
+        let billed = 0, collected = 0, pending = 0, paidCnt = 0;
+        state.records.forEach((inv) => {
+          if (inv.docType === "QUOTATION") return;
+          const t = calculateTotals(inv);
+          billed += t.grandTotal;
+          if (inv.status === "PAID") { collected += t.grandTotal; paidCnt += 1; }
+          else { collected += t.amountPaid; pending += t.balanceDue; }
+        });
 
-      wrap.appendChild(
-        el("div", { className: "mila-inv-kpis" }, [
-          el("div", { className: "mila-inv-kpi" }, [el("div", { className: "lbl", text: "Total Billed" }), el("div", { className: "val gold", text: formatMoney(billed, cur) })]),
-          el("div", { className: "mila-inv-kpi" }, [el("div", { className: "lbl", text: "Collected" }), el("div", { className: "val emerald", text: formatMoney(collected, cur) }), el("div", { className: "sub", text: `${paidCnt} paid` })]),
-          el("div", { className: "mila-inv-kpi" }, [el("div", { className: "lbl", text: "Pending" }), el("div", { className: "val amber", text: formatMoney(pending, cur) })])
-        ])
-      );
+        wrap.appendChild(
+          el("div", { className: "mila-inv-kpis" }, [
+            el("div", { className: "mila-inv-kpi" }, [el("div", { className: "lbl", text: "Total Billed" }), el("div", { className: "val gold", text: formatMoney(billed, cur) })]),
+            el("div", { className: "mila-inv-kpi" }, [el("div", { className: "lbl", text: "Collected" }), el("div", { className: "val emerald", text: formatMoney(collected, cur) }), el("div", { className: "sub", text: `${paidCnt} paid` })]),
+            el("div", { className: "mila-inv-kpi" }, [el("div", { className: "lbl", text: "Pending" }), el("div", { className: "val amber", text: formatMoney(pending, cur) })])
+          ])
+        );
+      }
 
       const listHost = el("div", { className: "mila-inv-savedlist" });
       wrap.appendChild(
@@ -1805,7 +1951,9 @@
           type: "search",
           className: "mila-inv-search",
           value: state.searchQuery,
-          placeholder: "Search saved invoices by client, hotel, or invoice #...",
+          placeholder: isQuoteMode
+            ? "Search saved quotations by client, hotel, project, or quote #..."
+            : "Search saved invoices by client, hotel, or invoice #...",
           onInput: (e) => { state.searchQuery = e.target.value; drawList(); }
         })
       );
@@ -1814,80 +1962,96 @@
       function drawList() {
         clearNode(listHost);
         const q = state.searchQuery.trim().toLowerCase();
-        const filtered = state.invoices.filter((inv) => {
+        const filtered = state.records.filter((rec) => {
           if (!q) return true;
-          return [inv.invoiceNumber, inv.clientCompany, inv.clientName, inv.projectTitle, inv.clientPhone].join(" ").toLowerCase().includes(q);
+          return [rec.invoiceNumber, rec.clientCompany, rec.clientName, rec.projectTitle, rec.clientPhone].join(" ").toLowerCase().includes(q);
         });
 
         if (!filtered.length) {
           listHost.appendChild(
             el("div", { className: "mila-inv-empty" }, [
-              el("h3", { className: "serif", text: "No Saved Invoices Yet" }),
-              el("p", { text: "Edit your MILA invoice on the Editable PDF tab and tap Save Invoice — every saved invoice stays here to download, share, or edit again anytime." }),
+              el("h3", { className: "serif", text: `No Saved ${PLURAL} Yet` }),
+              el("p", {
+                text: isQuoteMode
+                  ? "Build a custom service quotation on the Editable PDF tab and tap Save Quotation — every saved quote stays here to edit, delete, download, share, or convert to an invoice."
+                  : "Edit your MILA invoice on the Editable PDF tab and tap Save Invoice — every saved invoice stays here to download, share, or edit again anytime."
+              }),
               el("button", { type: "button", className: "mila-inv-btn mila-inv-btn-gold", text: "Go to Editable PDF", onClick: () => { state.view = "sheet"; render(); } })
             ])
           );
           return;
         }
 
-        filtered.forEach((inv) => {
-          const t = calculateTotals(inv);
-          const settled = inv.status === "PAID" || t.balanceDue <= 0.009;
+        filtered.forEach((rec) => {
+          const t = calculateTotals(rec);
+          const settled = isQuoteMode
+            ? rec.status === "APPROVED"
+            : (rec.status === "PAID" || t.balanceDue <= 0.009);
+          const subRight = isQuoteMode
+            ? (rec.status === "APPROVED" ? "Approved by Client" : (rec.dueDate ? `Valid until ${formatDisplayDate(rec.dueDate)}` : getStatusLabel(rec)))
+            : (settled ? "Paid in full" : `Due: ${formatMoney(t.balanceDue, rec.currency)}`);
+
           listHost.appendChild(
             el("div", { className: "mila-inv-card" }, [
               el("div", { className: "mila-inv-card-top" }, [
                 el("div", {}, [
-                  el("div", { className: "mila-inv-num", text: `${inv.invoiceNumber}  •  ${getDocLabel(inv.docType)}  •  ${inv.status}` }),
-                  el("div", { className: "mila-inv-client", text: inv.clientCompany || inv.clientName || "Client" }),
-                  el("div", { className: "mila-inv-sub", text: `${inv.projectTitle ? inv.projectTitle + " • " : ""}${formatDisplayDate(inv.issueDate)}` })
+                  el("div", { className: "mila-inv-num", text: `${rec.invoiceNumber}  •  ${getDocLabel(rec.docType)}  •  ${getStatusLabel(rec)}` }),
+                  el("div", { className: "mila-inv-client", text: rec.clientCompany || rec.clientName || "Client" }),
+                  el("div", { className: "mila-inv-sub", text: `${rec.projectTitle ? rec.projectTitle + " • " : ""}${formatDisplayDate(rec.issueDate)}` })
                 ]),
                 el("div", { style: "text-align:right;" }, [
-                  el("div", { className: "mila-inv-amt", text: formatMoney(t.grandTotal, inv.currency) }),
-                  el("div", { className: "mila-inv-due" + (settled ? " paid" : ""), text: settled ? "Paid in full" : `Due: ${formatMoney(t.balanceDue, inv.currency)}` })
+                  el("div", { className: "mila-inv-amt", text: formatMoney(t.grandTotal, rec.currency) }),
+                  el("div", { className: "mila-inv-due" + (settled ? " paid" : ""), text: subRight })
                 ])
               ]),
               el("div", { className: "mila-inv-actions" }, [
                 el("button", {
                   type: "button", className: "mila-inv-btn mila-inv-btn-gold", text: "Edit PDF",
-                  onClick: () => { state.draft = JSON.parse(JSON.stringify(inv)); persistDraft(); state.view = "sheet"; state.cleanPreview = false; render(); }
+                  onClick: () => { state.draft = JSON.parse(JSON.stringify(rec)); persistDraft(); state.view = "sheet"; state.cleanPreview = false; render(); }
                 }),
                 el("button", {
                   type: "button", className: "mila-inv-btn mila-inv-btn-emerald", text: "Download PDF",
-                  onClick: () => downloadPdf(inv)
+                  onClick: () => downloadPdf(rec)
                 }),
                 el("button", {
                   type: "button", className: "mila-inv-btn mila-inv-btn-wa", text: "Share PDF",
-                  onClick: () => sharePdfWithClient(inv)
+                  onClick: () => sharePdfWithClient(rec)
                 }),
                 el("button", {
                   type: "button", className: "mila-inv-btn mila-inv-btn-outline", text: "WhatsApp Text",
-                  onClick: () => shareWhatsApp(inv)
+                  onClick: () => shareWhatsApp(rec)
                 }),
-                inv.status !== "PAID"
+                isQuoteMode && rec.status !== "APPROVED"
+                  ? el("button", {
+                      type: "button", className: "mila-inv-btn mila-inv-btn-outline", text: "Mark Approved",
+                      onClick: () => { rec.status = "APPROVED"; saveJson(RECORDS_KEY, state.records); notify("Quotation marked Approved!"); render(); }
+                    })
+                  : null,
+                isQuoteMode
+                  ? el("button", {
+                      type: "button", className: "mila-inv-btn mila-inv-btn-outline", text: "Convert to Invoice",
+                      onClick: () => convertQuotationToInvoice(rec)
+                    })
+                  : null,
+                !isQuoteMode && rec.status !== "PAID"
                   ? el("button", {
                       type: "button", className: "mila-inv-btn mila-inv-btn-outline", text: "Mark Paid",
-                      onClick: () => { inv.status = "PAID"; inv.amountPaid = t.grandTotal; saveJson(STORAGE_KEYS.INVOICES, state.invoices); notify("Marked as Paid"); render(); }
+                      onClick: () => { rec.status = "PAID"; rec.amountPaid = t.grandTotal; saveJson(RECORDS_KEY, state.records); notify("Marked as Paid"); render(); }
                     })
                   : null,
                 el("button", {
                   type: "button", className: "mila-inv-btn mila-inv-btn-outline", text: "Duplicate",
                   onClick: () => {
-                    const copy = JSON.parse(JSON.stringify(inv));
-                    copy.id = null; copy.invoiceNumber = nextInvoiceNumber(); copy.status = "DRAFT";
-                    copy.issueDate = todayIso(); copy.dueDate = addDaysIso(copy.issueDate, 7); copy.amountPaid = 0;
+                    const copy = JSON.parse(JSON.stringify(rec));
+                    copy.id = null; copy.recordKind = mode; copy.invoiceNumber = nextDocNumber(); copy.status = "DRAFT";
+                    copy.issueDate = todayIso(); copy.dueDate = addDaysIso(copy.issueDate, isQuoteMode ? 15 : 7); copy.amountPaid = 0;
                     state.draft = copy; persistDraft(); state.view = "sheet"; state.cleanPreview = false; render();
-                    notify("Duplicated as new editable PDF!");
+                    notify(`Duplicated as new editable ${SINGULAR.toLowerCase()} PDF!`);
                   }
                 }),
                 el("button", {
                   type: "button", className: "mila-inv-btn mila-inv-btn-danger", text: "Delete",
-                  onClick: () => {
-                    if (!window.confirm(`Delete ${inv.invoiceNumber}?`)) return;
-                    state.invoices = state.invoices.filter((x) => x.id !== inv.id);
-                    saveJson(STORAGE_KEYS.INVOICES, state.invoices);
-                    notify("Invoice deleted");
-                    render();
-                  }
+                  onClick: () => deleteRecordById(rec.id, rec.invoiceNumber)
                 })
               ])
             ])
@@ -1897,7 +2061,7 @@
 
       drawList();
 
-      // Backup / Restore JSON
+      // Backup / Restore JSON (includes both Invoices & Quotations)
       const restoreIn = el("input", {
         type: "file", accept: "application/json", className: "hidden",
         onChange: (e) => {
@@ -1908,14 +2072,16 @@
             try {
               const p = JSON.parse(String(r.result || "{}"));
               if (p.business) state.business = Object.assign({}, DEFAULT_BUSINESS, p.business);
-              if (Array.isArray(p.invoices)) state.invoices = p.invoices;
+              if (Array.isArray(p.invoices)) saveJson(STORAGE_KEYS.INVOICES, p.invoices);
+              if (Array.isArray(p.quotations)) saveJson(STORAGE_KEYS.QUOTATIONS, p.quotations);
               if (Array.isArray(p.clients)) state.clients = p.clients;
-              if (Number(p.seq)) state.seq = Number(p.seq);
+              if (Number(p.seq)) saveJson(STORAGE_KEYS.SEQ, Number(p.seq));
+              if (Number(p.quoteSeq)) saveJson(STORAGE_KEYS.QUOTE_SEQ, Number(p.quoteSeq));
+              state.records = loadJson(RECORDS_KEY, []);
+              state.seq = Number(loadJson(SEQ_KEY, 1)) || 1;
               persistBusiness();
-              saveJson(STORAGE_KEYS.INVOICES, state.invoices);
               saveJson(STORAGE_KEYS.CLIENTS, state.clients);
-              saveJson(STORAGE_KEYS.SEQ, state.seq);
-              notify("Invoice backup restored!");
+              notify("Invoices & Quotations backup restored!");
               render();
             } catch { notify("Invalid backup file."); }
           };
@@ -1926,15 +2092,24 @@
       wrap.appendChild(
         el("div", { className: "mila-inv-backup" }, [
           el("div", {}, [
-            el("strong", { text: "Backup & Transfer Saved Invoices" }),
-            el("div", { className: "mila-inv-sub", text: "Export or restore all your invoices, clients, and bank details." })
+            el("strong", { text: `Backup & Transfer Saved ${PLURAL}` }),
+            el("div", { className: "mila-inv-sub", text: "Export or restore all your invoices, quotations, clients, and bank details." })
           ]),
           el("div", { style: "display:flex;gap:8px;flex-wrap:wrap;" }, [
             el("button", {
               type: "button", className: "mila-inv-btn mila-inv-btn-outline", text: "Export Backup",
               onClick: () => {
-                const blob = new Blob([JSON.stringify({ exportedAt: new Date().toISOString(), business: state.business, invoices: state.invoices, clients: state.clients, seq: state.seq }, null, 2)], { type: "application/json" });
-                triggerBlobDownload(blob, `MILA_Invoices_Backup_${todayIso()}.json`);
+                const payload = {
+                  exportedAt: new Date().toISOString(),
+                  business: state.business,
+                  invoices: loadJson(STORAGE_KEYS.INVOICES, []),
+                  quotations: loadJson(STORAGE_KEYS.QUOTATIONS, []),
+                  clients: state.clients,
+                  seq: Number(loadJson(STORAGE_KEYS.SEQ, 1)) || 1,
+                  quoteSeq: Number(loadJson(STORAGE_KEYS.QUOTE_SEQ, 1)) || 1
+                };
+                const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+                triggerBlobDownload(blob, `MILA_Invoices_Quotes_Backup_${todayIso()}.json`);
                 notify("Backup exported!");
               }
             }),
@@ -1946,7 +2121,7 @@
     }
 
     // Initialize draft
-    const active = loadJson(STORAGE_KEYS.ACTIVE_DRAFT, null);
+    const active = loadJson(DRAFT_KEY, null);
     state.draft = active && Array.isArray(active.items) ? active : createBlankDraft();
     render();
   }
