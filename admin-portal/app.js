@@ -255,6 +255,7 @@
 
   const MODULES = [
     { id: "overview", label: "Dashboard Overview", shortLabel: "Home", icon: "grid", desc: "Live KPIs, shortcuts & activity", group: "Executive", roles: ["SUPER_ADMIN", "CONSULTANT", "RECRUITMENT_ADMIN", "CONTENT_ADMIN", "REPORTING_ADMIN"] },
+    { id: "invoices", label: "Client Invoices (PDF)", shortLabel: "Invoices", icon: "file", desc: "Edit, save, download & share client PDFs", group: "Executive", roles: ["SUPER_ADMIN", "CONSULTANT", "RECRUITMENT_ADMIN", "CONTENT_ADMIN", "REPORTING_ADMIN"], writeRoles: ["SUPER_ADMIN", "CONSULTANT", "RECRUITMENT_ADMIN", "CONTENT_ADMIN", "REPORTING_ADMIN"] },
 
     { id: "frontend_builder", label: "Page Builder & Sections", shortLabel: "Front-End", icon: "layers", desc: "Edit, hide, add & sort any Home block", group: "Front-End & Home", roles: ["SUPER_ADMIN", "CONTENT_ADMIN", "REPORTING_ADMIN"], writeRoles: ["SUPER_ADMIN", "CONTENT_ADMIN"] },
     { id: "banners", label: "Top Banners & Popups", shortLabel: "Banners", icon: "megaphone", desc: "Opening alerts, posters & promo popups", group: "Front-End & Home", roles: ["SUPER_ADMIN", "CONTENT_ADMIN", "REPORTING_ADMIN"], writeRoles: ["SUPER_ADMIN", "CONTENT_ADMIN"] },
@@ -277,7 +278,6 @@
     { id: "team", label: "Team Members", shortLabel: "Team", icon: "users", desc: "Leadership & advisor profiles", group: "Catalog & Brand", roles: ["SUPER_ADMIN", "CONTENT_ADMIN", "REPORTING_ADMIN"], writeRoles: ["SUPER_ADMIN", "CONTENT_ADMIN"] },
     { id: "pages", label: "Extra Content Pages", shortLabel: "Pages", icon: "file", desc: "Additional custom copy records", group: "Catalog & Brand", roles: ["SUPER_ADMIN", "CONTENT_ADMIN", "REPORTING_ADMIN"], writeRoles: ["SUPER_ADMIN", "CONTENT_ADMIN"] },
 
-    { id: "invoices", label: "Client Invoices", shortLabel: "Invoices", icon: "file", desc: "Create branded PDF invoices & quotations", group: "Clients & Leads", roles: ["SUPER_ADMIN", "CONSULTANT", "REPORTING_ADMIN"], writeRoles: ["SUPER_ADMIN", "CONSULTANT"] },
     { id: "enquiries", label: "Service Enquiries", shortLabel: "Leads", icon: "inbox", desc: "Incoming hotel & restaurant briefs", group: "Clients & Leads", roles: ["SUPER_ADMIN", "CONSULTANT", "REPORTING_ADMIN"], writeRoles: ["SUPER_ADMIN", "CONSULTANT"] },
     { id: "users", label: "Logged-In App Users", shortLabel: "Users", icon: "userCheck", desc: "Active mobile & web app members", group: "Clients & Leads", roles: ["SUPER_ADMIN", "REPORTING_ADMIN"], writeRoles: ["SUPER_ADMIN"] },
     { id: "clients", label: "Client Directory", shortLabel: "Clients", icon: "building", desc: "Registered hospitality owners", group: "Clients & Leads", roles: ["SUPER_ADMIN", "REPORTING_ADMIN"], writeRoles: ["SUPER_ADMIN"] },
@@ -1723,15 +1723,15 @@
     const allowedIds = new Set(allowedModules().map((m) => m.id));
     const tabs = [
       { id: "overview", label: "Home", icon: "grid", badge: null },
+      allowedIds.has("invoices")
+        ? { id: "invoices", label: "Invoices", icon: "file", badge: null }
+        : null,
       allowedIds.has("frontend_builder")
         ? { id: "frontend_builder", label: "Front-End", icon: "layers", badge: null }
         : (allowedIds.has("services") ? { id: "services", label: "Services", icon: "briefcase", badge: null } : null),
       allowedIds.has("enquiries")
         ? { id: "enquiries", label: "Leads", icon: "inbox", badge: state.data.enquiries.length || null }
         : (allowedIds.has("users") ? { id: "users", label: "Users", icon: "userCheck", badge: buildAppUsersDirectory().length || null } : null),
-      allowedIds.has("vacancies")
-        ? { id: "vacancies", label: "Jobs", icon: "badge", badge: state.data.vacancies.length || null }
-        : (allowedIds.has("testimonials") ? { id: "testimonials", label: "Reviews", icon: "star", badge: state.data.testimonials.length || null } : null),
       { id: "__menu__", label: "All Menu", icon: "menu", badge: null }
     ].filter(Boolean);
 
@@ -1922,10 +1922,20 @@
     // 1. Luxury Executive Welcome & Quick Actions Hero Strip
     const firstName = String((state.admin && state.admin.displayName) || "Admin").trim().split(/\s+/)[0];
     const quickButtons = [];
-    if (canManageContent && allowedIds.has("frontend_builder")) {
+    if (allowedIds.has("invoices")) {
       quickButtons.push(
         el("button", {
           className: "btn btn-gold",
+          type: "button",
+          text: "Client Invoices (PDF)",
+          onClick: () => setModule("invoices")
+        })
+      );
+    }
+    if (canManageContent && allowedIds.has("frontend_builder")) {
+      quickButtons.push(
+        el("button", {
+          className: "btn btn-outline",
           type: "button",
           text: "Edit Front-End",
           onClick: () => setModule("frontend_builder")
@@ -2030,8 +2040,8 @@
       },
       {
         eyebrow: "Daily Operations",
-        title: "Clients, Leads & Talent",
-        ids: ["enquiries", "users", "vacancies", "applications", "candidates", "cvs"]
+        title: "Invoices, Clients, Leads & Talent",
+        ids: ["invoices", "enquiries", "users", "vacancies", "applications", "candidates", "cvs"]
       }
     ];
 
