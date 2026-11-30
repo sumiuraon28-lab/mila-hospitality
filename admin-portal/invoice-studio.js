@@ -41,9 +41,12 @@
   ];
 
   const DEFAULT_QUOTATION_TERMS =
-    "1. This quotation is valid for 15 days from the quotation date unless extended in writing.\n" +
-    "2. 50% advance upon confirmation of scope; balance payable as per agreed project milestones.\n" +
-    "3. Applicable GST and out-of-station travel/accommodation (if any) will be billed as per actuals.";
+    "1. Payment Term: 50% advance upon confirmation of scope; balance payable as per agreed project milestones.\n" +
+    "2. Validity: This quotation is valid for 15 days from the quotation date unless extended in writing.\n" +
+    "3. Taxes & Travel: Applicable GST and out-of-station travel/accommodation (if any) will be billed as per actuals.";
+
+  const DEFAULT_ACCEPTANCE_NOTE =
+    "We hereby accept and confirm this Proposal & Quotation along with the scope of services and payment terms stated above.";
 
   function isQuotationDoc(doc) {
     return Boolean(doc && (doc.recordKind === "quotation" || ["QUOTATION", "PROPOSAL_QUOTE", "ESTIMATE"].includes(doc.docType)));
@@ -950,9 +953,11 @@
     drawRoundedRect(ctx, rightColX, bottomTopY, rightColW, totalBoxH, 12);
     ctx.stroke();
 
-    // ---- FOOTER: NOTES, TERMS & SIGNATURE ----
-    const footerY = Math.max(leftBottomY, bottomTopY + totalBoxH) + 34;
-    const clampedFooterY = Math.min(footerY, H - 300);
+    // ---- FOOTER: PAYMENT TERMS, NOTES, MILA SIGNATURE & (FOR QUOTATIONS) ACCEPTANCE & CONFIRMATION ----
+    const footerY = Math.max(leftBottomY, bottomTopY + totalBoxH) + 28;
+    const acceptBoxH = isQuote ? 228 : 0;
+    const maxFooterTop = isQuote ? (H - 56 - acceptBoxH - 188) : (H - 300);
+    const clampedFooterY = Math.min(footerY, maxFooterTop);
     ctx.strokeStyle = "#e7decb";
     ctx.lineWidth = 1.5;
     ctx.beginPath();
@@ -960,43 +965,45 @@
     ctx.lineTo(W - M, clampedFooterY);
     ctx.stroke();
 
-    let fy = clampedFooterY + 28;
+    let fy = clampedFooterY + 26;
     ctx.textAlign = "left";
-    if (inv.notes) {
-      ctx.fillStyle = "#8f6f39";
-      ctx.font = "bold 15px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
-      ctx.fillText("NOTES", M, fy);
-      fy += 22;
-      ctx.fillStyle = "#4e473e";
-      ctx.font = "16.5px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
-      wrapCanvasText(ctx, inv.notes, 660).slice(0, 3).forEach((ln) => {
-        ctx.fillText(ln, M, fy);
-        fy += 21;
-      });
-      fy += 10;
-    }
     if (inv.terms) {
       ctx.fillStyle = "#8f6f39";
       ctx.font = "bold 15px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
-      ctx.fillText("TERMS & CONDITIONS", M, fy);
-      fy += 22;
+      ctx.fillText(isQuote ? "PAYMENT TERMS & CONDITIONS" : "TERMS & CONDITIONS", M, fy);
+      fy += 21;
       ctx.fillStyle = "#4e473e";
-      ctx.font = "16px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
-      wrapCanvasText(ctx, inv.terms, 660).slice(0, 5).forEach((ln) => {
+      ctx.font = "15.5px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
+      wrapCanvasText(ctx, inv.terms, 690).slice(0, isQuote ? 4 : 5).forEach((ln) => {
         ctx.fillText(ln, M, fy);
-        fy += 21;
+        fy += 20;
+      });
+      fy += 8;
+    }
+    if (inv.notes) {
+      ctx.fillStyle = "#8f6f39";
+      ctx.font = "bold 14.5px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
+      ctx.fillText("NOTES", M, fy);
+      fy += 20;
+      ctx.fillStyle = "#4e473e";
+      ctx.font = "15.5px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
+      wrapCanvasText(ctx, inv.notes, 690).slice(0, 2).forEach((ln) => {
+        ctx.fillText(ln, M, fy);
+        fy += 20;
       });
     }
 
-    // Right: Signature block
-    const sigBaseY = Math.max(clampedFooterY + 132, Math.min(H - 125, fy - 12));
+    // Right: MILA Authorized Signatory block
+    const sigBaseY = isQuote
+      ? Math.max(clampedFooterY + 114, Math.min(H - 56 - acceptBoxH - 68, fy - 18))
+      : Math.max(clampedFooterY + 132, Math.min(H - 125, fy - 12));
     if (sigImg) {
-      const maxSigW = 240;
-      const maxSigH = 78;
+      const maxSigW = 220;
+      const maxSigH = 70;
       const ratio = Math.min(maxSigW / (sigImg.naturalWidth || 1), maxSigH / (sigImg.naturalHeight || 1), 1);
       const sw = (sigImg.naturalWidth || 160) * ratio;
       const sh = (sigImg.naturalHeight || 60) * ratio;
-      ctx.drawImage(sigImg, W - M - sw, sigBaseY - sh - 16, sw, sh);
+      ctx.drawImage(sigImg, W - M - sw, sigBaseY - sh - 12, sw, sh);
     }
     ctx.strokeStyle = "#b5a892";
     ctx.lineWidth = 1.6;
@@ -1007,11 +1014,93 @@
 
     ctx.textAlign = "right";
     ctx.fillStyle = "#171410";
-    ctx.font = "bold 18px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
-    ctx.fillText(biz.signatoryName || "Authorized Signatory", W - M, sigBaseY + 26);
+    ctx.font = "bold 17.5px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
+    ctx.fillText(biz.signatoryName || "Authorized Signatory", W - M, sigBaseY + 24);
     ctx.fillStyle = "#6e6558";
-    ctx.font = "16px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
-    ctx.fillText(biz.signatoryRole || biz.name || "", W - M, sigBaseY + 48);
+    ctx.font = "15.5px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
+    ctx.fillText(biz.signatoryRole || biz.name || "", W - M, sigBaseY + 45);
+
+    // ---- ACCEPTANCE & CONFIRMATION CARD ON SAME A4 PAPER (Quotations & Proposals) ----
+    if (isQuote) {
+      const accY = Math.min(Math.max(fy + 14, sigBaseY + 62), H - 56 - acceptBoxH - 14);
+      drawRoundedRect(ctx, M, accY, CW, acceptBoxH, 12);
+      ctx.fillStyle = "#faf7f0";
+      ctx.fill();
+      ctx.strokeStyle = "#d9c9a9";
+      ctx.lineWidth = 1.6;
+      ctx.stroke();
+
+      // Gold left accent stripe
+      ctx.fillStyle = "#b5945b";
+      ctx.fillRect(M, accY + 14, 5, acceptBoxH - 28);
+
+      // Header
+      ctx.textAlign = "left";
+      ctx.fillStyle = "#8f6f39";
+      ctx.font = "bold 16.5px Georgia, serif";
+      ctx.fillText("ACCEPTANCE & CONFIRMATION", M + 22, accY + 30);
+
+      // Confirmation statement
+      ctx.fillStyle = "#413b33";
+      ctx.font = "italic 15px Georgia, serif";
+      const accStatement = (inv.acceptanceNote || DEFAULT_ACCEPTANCE_NOTE).trim();
+      const accLines = wrapCanvasText(ctx, accStatement, CW - 44).slice(0, 2);
+      let ay = accY + 54;
+      accLines.forEach((ln) => {
+        ctx.fillText(ln, M + 22, ay);
+        ay += 20;
+      });
+
+      // Left side: Authorized Name, Designation, Signature, Date
+      const fieldStartX = M + 22;
+      const col1W = 350;
+      const col2X = fieldStartX + col1W + 28;
+      const col2W = 340;
+      const row1Y = accY + 126;
+      const row2Y = accY + 190;
+
+      function drawAcceptField(x, lineY, width, label, value) {
+        if (value && String(value).trim()) {
+          ctx.fillStyle = "#171410";
+          ctx.font = "bold 16.5px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
+          ctx.fillText(String(value).trim(), x + 4, lineY - 8);
+        }
+        ctx.strokeStyle = "#b5a892";
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.moveTo(x, lineY);
+        ctx.lineTo(x + width, lineY);
+        ctx.stroke();
+        ctx.fillStyle = "#766d5f";
+        ctx.font = "bold 13.5px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
+        ctx.fillText(label, x, lineY + 19);
+      }
+
+      drawAcceptField(fieldStartX, row1Y, col1W, "CLIENT NAME / AUTHORIZED PERSON", inv.acceptName || "");
+      drawAcceptField(col2X, row1Y, col2W, "DESIGNATION", inv.acceptDesignation || "");
+      drawAcceptField(fieldStartX, row2Y, col1W, "SIGNATURE", "");
+      drawAcceptField(col2X, row2Y, col2W, "DATE", inv.acceptDate ? formatDisplayDate(inv.acceptDate) : "");
+
+      // Right side: Company Seal / Stamp dashed box
+      const sealW = 264;
+      const sealH = 122;
+      const sealX = W - M - sealW - 20;
+      const sealY = accY + 86;
+      ctx.save();
+      ctx.setLineDash([7, 5]);
+      drawRoundedRect(ctx, sealX, sealY, sealW, sealH, 10);
+      ctx.fillStyle = "#ffffff";
+      ctx.fill();
+      ctx.strokeStyle = "#c9ac78";
+      ctx.lineWidth = 1.6;
+      ctx.stroke();
+      ctx.restore();
+
+      ctx.textAlign = "center";
+      ctx.fillStyle = "#9d8d74";
+      ctx.font = "bold 14.5px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
+      ctx.fillText("COMPANY SEAL / STAMP", sealX + sealW / 2, sealY + sealH / 2 + 5);
+    }
 
     // Bottom Colophon Bar
     ctx.fillStyle = "#faf7f0";
@@ -1174,7 +1263,11 @@
           : "Thank you for partnering with MILA Hospitality Consultant.",
         terms: isQuoteMode
           ? (state.business.defaultQuotationTerms || DEFAULT_QUOTATION_TERMS)
-          : (state.business.defaultTerms || DEFAULT_BUSINESS.defaultTerms)
+          : (state.business.defaultTerms || DEFAULT_BUSINESS.defaultTerms),
+        acceptanceNote: DEFAULT_ACCEPTANCE_NOTE,
+        acceptName: "",
+        acceptDesignation: "",
+        acceptDate: ""
       };
     }
 
@@ -1558,7 +1651,7 @@
         el("select", {
           className: "mila-p-select mila-p-doctype",
           value: d.docType,
-          onChange: (e) => { d.docType = e.target.value; persistDraft(); }
+          onChange: (e) => { d.docType = e.target.value; persistDraft(); render(); }
         }, DOC_LIST.map((dt) => el("option", { value: dt.id, text: dt.label, selected: d.docType === dt.id ? "selected" : null }))),
         el("span", { className: "mila-p-topbanner-rule", "aria-hidden": "true" })
       ]);
@@ -1885,17 +1978,13 @@
       }
 
       // Footer
-      const notesGrp = el("div", { className: "hide-empty" }, [
-        el("div", { className: "mila-p-kicker", text: "Notes" }),
-        pTextarea({ className: "mila-p-foottext", placeholder: "Optional client note..." }, d.notes, (v) => { d.notes = v; markEmptyClass(notesGrp, v); persistDraft(); }, false)
-      ]);
-      markEmptyClass(notesGrp, d.notes);
+      const showAcceptanceBlock = isQuoteMode || isQuotationDoc(d);
 
       const termsGrp = el("div", { className: "hide-empty" }, [
-        el("div", { className: "mila-p-kicker", text: "Terms & Conditions" }),
-        pTextarea({ className: "mila-p-foottext", placeholder: isQuoteMode ? "Quotation terms & validity..." : "Payment terms..." }, d.terms, (v) => {
+        el("div", { className: "mila-p-kicker", text: showAcceptanceBlock ? "Payment Terms & Conditions" : "Terms & Conditions" }),
+        pTextarea({ className: "mila-p-foottext", placeholder: showAcceptanceBlock ? "Payment terms, milestones & validity..." : "Payment terms..." }, d.terms, (v) => {
           d.terms = v;
-          if (isQuoteMode) b.defaultQuotationTerms = v;
+          if (showAcceptanceBlock) b.defaultQuotationTerms = v;
           else b.defaultTerms = v;
           markEmptyClass(termsGrp, v);
           persistBusiness();
@@ -1903,6 +1992,12 @@
         }, false)
       ]);
       markEmptyClass(termsGrp, d.terms);
+
+      const notesGrp = el("div", { className: "hide-empty" }, [
+        el("div", { className: "mila-p-kicker", text: "Notes" }),
+        pTextarea({ className: "mila-p-foottext", placeholder: "Optional client note..." }, d.notes, (v) => { d.notes = v; markEmptyClass(notesGrp, v); persistDraft(); }, false)
+      ]);
+      markEmptyClass(notesGrp, d.notes);
 
       const sigBlock = el("div", { className: "mila-p-sigblock" }, [
         sigInput,
@@ -1920,6 +2015,47 @@
         ])
       ]);
 
+      // Acceptance & Confirmation card (shown on the same A4 paper for Proposals & Quotations)
+      const acceptanceCard = showAcceptanceBlock
+        ? el("div", { className: "mila-p-acceptance" }, [
+            el("div", { className: "mila-p-accept-title", text: "ACCEPTANCE & CONFIRMATION" }),
+            pTextarea(
+              { className: "mila-p-accept-note", placeholder: DEFAULT_ACCEPTANCE_NOTE },
+              d.acceptanceNote !== undefined ? d.acceptanceNote : DEFAULT_ACCEPTANCE_NOTE,
+              (v) => { d.acceptanceNote = v; persistDraft(); },
+              false
+            ),
+            el("div", { className: "mila-p-accept-body" }, [
+              el("div", { className: "mila-p-accept-fields" }, [
+                el("div", { className: "mila-p-accept-field" }, [
+                  pInput({ className: "mila-p-accept-in", placeholder: "Leave blank to sign on print, or type name" }, d.acceptName || "", (v) => { d.acceptName = v; persistDraft(); }, false),
+                  el("span", { className: "mila-p-accept-lbl", text: "CLIENT NAME / AUTHORIZED PERSON" })
+                ]),
+                el("div", { className: "mila-p-accept-field" }, [
+                  pInput({ className: "mila-p-accept-in", placeholder: "e.g., Owner / Managing Director" }, d.acceptDesignation || "", (v) => { d.acceptDesignation = v; persistDraft(); }, false),
+                  el("span", { className: "mila-p-accept-lbl", text: "DESIGNATION" })
+                ]),
+                el("div", { className: "mila-p-accept-field" }, [
+                  el("div", { className: "mila-p-accept-sigline" }),
+                  el("span", { className: "mila-p-accept-lbl", text: "SIGNATURE" })
+                ]),
+                el("div", { className: "mila-p-accept-field" }, [
+                  el("input", {
+                    type: "date",
+                    className: "mila-p-input mila-p-accept-in",
+                    value: d.acceptDate || "",
+                    onChange: (e) => { d.acceptDate = e.target.value; persistDraft(); }
+                  }),
+                  el("span", { className: "mila-p-accept-lbl", text: "DATE" })
+                ])
+              ]),
+              el("div", { className: "mila-p-sealbox" }, [
+                el("span", { text: "COMPANY SEAL / STAMP" })
+              ])
+            ])
+          ])
+        : null;
+
       const inner = el("div", { className: "mila-pdf-inner" }, [
         docTitleBanner,
         header,
@@ -1927,7 +2063,8 @@
         el("div", { className: "mila-p-tablewrap" }, table),
         presetsBar,
         el("div", { className: "mila-p-bottom" }, [el("div", {}, [wordsBox, bankCard]), live.totalsHost]),
-        el("div", { className: "mila-p-footer" }, [el("div", {}, [notesGrp, termsGrp]), sigBlock])
+        el("div", { className: "mila-p-footer" }, [el("div", {}, [termsGrp, notesGrp]), sigBlock]),
+        acceptanceCard
       ]);
 
       live.colophon = el("div", { className: "mila-p-colophon" });
