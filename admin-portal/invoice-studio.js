@@ -45,8 +45,86 @@
     "2. Validity: This quotation is valid for 15 days from the quotation date unless extended in writing.\n" +
     "3. Taxes & Travel: Applicable GST and out-of-station travel/accommodation (if any) will be billed as per actuals.";
 
+  const DEFAULT_QUOTE_CLAUSES = [
+    {
+      title: "Payment Terms & Fee Schedule",
+      body: "A 50% mobilization advance is payable upon confirmation of scope prior to project kickoff. Remaining milestone payments are payable within 7 days of invoice issuance. Applicable GST and statutory taxes shall be billed in addition to consultancy fees."
+    },
+    {
+      title: "Scope of Work & Deliverables",
+      body: "MILA Hospitality Consultant agrees to deliver the consultancy, pre-opening, culinary/mixology, training, or executive recruitment services strictly as detailed in the quotation above. Any additional deliverables outside the agreed scope shall be quoted and approved separately in writing."
+    },
+    {
+      title: "Quotation Validity & Revisions",
+      body: "This Proposal & Quotation is valid for 15 days from the quotation date unless extended in writing. Reasonable revisions within the original brief are included as mutually agreed."
+    },
+    {
+      title: "Travel, Accommodation & Out-of-Pocket Expenses",
+      body: "For out-of-station site visits, pre-opening audits, or on-site staff training, economy travel, comfortable hotel accommodation, local transfers, and meals for MILA consultants shall be arranged or reimbursed at actuals by the Client."
+    },
+    {
+      title: "Client Cooperation & Confidentiality",
+      body: "The Client shall provide timely approvals, site access, and required operational information to keep schedules on track. Both parties shall maintain strict confidentiality regarding proprietary recipes, SOP manuals, financials, and business data."
+    },
+    {
+      title: "Cancellation, Refund & Governing Law",
+      body: "Either party may terminate with 15 days' written notice. Mobilization advances and fees for completed milestones or work-in-progress are non-refundable once execution commences. Governed by the laws of India."
+    }
+  ];
+
+  const QUOTE_CLAUSE_PRESETS = [
+    {
+      label: "+ Recruitment Guarantee",
+      title: "Recruitment Replacement Guarantee",
+      body: "If a candidate placed by MILA Hospitality Consultant resigns or is terminated for performance reasons within 60 days of joining (provided placement fees were settled on time), MILA will conduct one complimentary replacement search for the same role."
+    },
+    {
+      label: "+ Bar & Mixology IP",
+      title: "Signature Beverage & Mixology Program IP",
+      body: "All bespoke cocktail recipes, costing sheets, glassware specs, and bar setup blueprints crafted by MILA are licensed exclusively for the specified outlet upon full settlement of dues."
+    },
+    {
+      label: "+ Pre-Opening Handover",
+      title: "Pre-Opening Handover & Sign-Off",
+      body: "Project completion shall be confirmed via a formal soft-launch walkthrough and handover checklist. Post-handover operational audits or menu refreshes may continue under a monthly retainer."
+    },
+    {
+      label: "+ Non-Solicitation",
+      title: "Non-Solicitation of Consultants",
+      body: "During the engagement and for 12 months thereafter, the Client agrees not to directly hire or engage MILA's consultants, trainers, or associates outside MILA Hospitality Consultant without prior written approval."
+    }
+  ];
+
   const DEFAULT_ACCEPTANCE_NOTE =
-    "We hereby accept and confirm this Proposal & Quotation along with the scope of services and payment terms stated above.";
+    "We hereby accept and confirm the above Proposal & Quotation, Scope of Work, Payment Terms, and Terms & Conditions.";
+
+  function cloneDefaultQuoteClauses() {
+    return DEFAULT_QUOTE_CLAUSES.map((c) => ({ id: uid(), title: c.title, body: c.body }));
+  }
+
+  function getEffectiveQuoteClauses(doc) {
+    if (doc && Array.isArray(doc.termsClauses)) {
+      return doc.termsClauses;
+    }
+    const base = cloneDefaultQuoteClauses();
+    const customLegacy = doc && typeof doc.terms === "string" ? doc.terms.trim() : "";
+    if (customLegacy && customLegacy !== DEFAULT_QUOTATION_TERMS.trim()) {
+      base[0] = { id: uid(), title: "Payment Terms & Special Conditions", body: customLegacy };
+    }
+    return base;
+  }
+
+  function loadStudioTermsClauses() {
+    const active = loadJson("mila_terms_active_draft_v1", null);
+    if (active && Array.isArray(active.clauses) && active.clauses.length) {
+      return active.clauses.map((c) => ({ id: uid(), title: c.title || "Clause", body: c.body || "" }));
+    }
+    const saved = loadJson("mila_terms_records_v1", []);
+    if (Array.isArray(saved) && saved.length && Array.isArray(saved[0].clauses) && saved[0].clauses.length) {
+      return saved[0].clauses.map((c) => ({ id: uid(), title: c.title || "Clause", body: c.body || "" }));
+    }
+    return null;
+  }
 
   function isQuotationDoc(doc) {
     return Boolean(doc && (doc.recordKind === "quotation" || ["QUOTATION", "PROPOSAL_QUOTE", "ESTIMATE"].includes(doc.docType)));
@@ -434,7 +512,7 @@
     ctx.closePath();
   }
 
-  function buildPdfFromJpegBytes(jpegBytes, imgWidth, imgHeight) {
+  function buildMultiPagePdfFromJpegs(pages) {
     const encoder = new TextEncoder();
     const chunks = [];
     let offset = 0;
@@ -455,6 +533,7 @@
     pushBytes(new Uint8Array([0x25, 0xe2, 0xe3, 0xcf, 0xd3, 0x0a]));
 
     const offsets = [0]; // obj 0 free entry
+    const pageKids = pages.map((_, i) => `${3 + i * 3} 0 R`).join(" ");
 
     // 1: Catalog
     offsets.push(offset);
@@ -462,24 +541,33 @@
 
     // 2: Pages
     offsets.push(offset);
-    pushStr("2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n");
+    pushStr(`2 0 obj\n<< /Type /Pages /Kids [${pageKids}] /Count ${pages.length} >>\nendobj\n`);
 
-    // 3: Page (A4 = 595.28 x 841.89 pt)
-    offsets.push(offset);
-    pushStr("3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] /Resources << /XObject << /Im0 4 0 R >> >> /Contents 5 0 R >>\nendobj\n");
+    pages.forEach((pg, i) => {
+      const pageObj = 3 + i * 3;
+      const imgObj = 4 + i * 3;
+      const cntObj = 5 + i * 3;
+      const imName = `Im${i}`;
 
-    // 4: Image XObject (JPEG DCTDecode)
-    offsets.push(offset);
-    pushStr(
-      `4 0 obj\n<< /Type /XObject /Subtype /Image /Width ${imgWidth} /Height ${imgHeight} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpegBytes.length} >>\nstream\n`
-    );
-    pushBytes(jpegBytes);
-    pushStr("\nendstream\nendobj\n");
+      // Page (A4 = 595.28 x 841.89 pt)
+      offsets.push(offset);
+      pushStr(
+        `${pageObj} 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] /Resources << /XObject << /${imName} ${imgObj} 0 R >> >> /Contents ${cntObj} 0 R >>\nendobj\n`
+      );
 
-    // 5: Page Content Stream
-    const contentStream = "q 595.28 0 0 841.89 0 0 cm /Im0 Do Q\n";
-    offsets.push(offset);
-    pushStr(`5 0 obj\n<< /Length ${contentStream.length} >>\nstream\n${contentStream}endstream\nendobj\n`);
+      // Image XObject (JPEG DCTDecode)
+      offsets.push(offset);
+      pushStr(
+        `${imgObj} 0 obj\n<< /Type /XObject /Subtype /Image /Width ${pg.width} /Height ${pg.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${pg.bytes.length} >>\nstream\n`
+      );
+      pushBytes(pg.bytes);
+      pushStr("\nendstream\nendobj\n");
+
+      // Page Content Stream
+      const contentStream = `q 595.28 0 0 841.89 0 0 cm /${imName} Do Q\n`;
+      offsets.push(offset);
+      pushStr(`${cntObj} 0 obj\n<< /Length ${contentStream.length} >>\nstream\n${contentStream}endstream\nendobj\n`);
+    });
 
     // xref table
     const xrefStart = offset;
@@ -502,29 +590,73 @@
     return new Blob([out], { type: "application/pdf" });
   }
 
+  function canvasToJpegBytes(canvas) {
+    const jpegDataUrl = canvas.toDataURL("image/jpeg", 0.92);
+    const b64 = jpegDataUrl.split(",")[1];
+    const binStr = atob(b64);
+    const jpegBytes = new Uint8Array(binStr.length);
+    for (let i = 0; i < binStr.length; i += 1) {
+      jpegBytes[i] = binStr.charCodeAt(i);
+    }
+    return jpegBytes;
+  }
+
   async function generateInvoicePdfBlob(inv, biz, defaultLogoPath) {
     const W = 1240;
     const H = 1754;
     const M = 76;
     const CW = W - M * 2;
+    const FOOTER_LIMIT = H - 78;
     const t = calculateTotals(inv);
+    const isQuote = isQuotationDoc(inv);
+    const docTitleText = getDocLabel(inv.docType);
 
-    const canvas = document.createElement("canvas");
-    canvas.width = W;
-    canvas.height = H;
-    const ctx = canvas.getContext("2d");
+    const canvases = [];
+    let canvas;
+    let ctx;
 
-    // Crisp White A4 background
-    ctx.fillStyle = "#ffffff";
-    ctx.fillRect(0, 0, W, H);
+    function createFreshPage(isContinuation) {
+      canvas = document.createElement("canvas");
+      canvas.width = W;
+      canvas.height = H;
+      ctx = canvas.getContext("2d");
+      canvases.push(canvas);
 
-    // Top Champagne Gold Ribbon
-    const grad = ctx.createLinearGradient(0, 0, W, 0);
-    grad.addColorStop(0, "#7e5f2d");
-    grad.addColorStop(0.5, "#d6bd96");
-    grad.addColorStop(1, "#7e5f2d");
-    ctx.fillStyle = grad;
-    ctx.fillRect(0, 0, W, 16);
+      // Crisp White A4 background
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, W, H);
+
+      // Top Champagne Gold Ribbon
+      const grad = ctx.createLinearGradient(0, 0, W, 0);
+      grad.addColorStop(0, "#7e5f2d");
+      grad.addColorStop(0.5, "#d6bd96");
+      grad.addColorStop(1, "#7e5f2d");
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, W, 16);
+
+      if (isContinuation) {
+        ctx.textAlign = "left";
+        ctx.fillStyle = "#8f6f39";
+        ctx.font = "bold 20px Georgia, serif";
+        ctx.fillText(`${docTitleText}  —  ${inv.invoiceNumber || ""}`, M, 58);
+
+        ctx.textAlign = "right";
+        ctx.fillStyle = "#6e6558";
+        ctx.font = "600 16px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
+        ctx.fillText(inv.clientCompany || inv.clientName || biz.name || "", W - M, 58);
+
+        ctx.strokeStyle = "#e7decb";
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.moveTo(M, 74);
+        ctx.lineTo(W - M, 74);
+        ctx.stroke();
+        return 104;
+      }
+      return 58;
+    }
+
+    let y = createFreshPage(false);
 
     const [logoImg, sigImg] = await Promise.all([
       loadImageSafe(biz.logoDataUrl || defaultLogoPath || "./icon-192.png"),
@@ -532,9 +664,6 @@
     ]);
 
     // ---- TOP DOCUMENT TITLE BANNER (Centered above logo & details — never overlaps) ----
-    const isQuote = isQuotationDoc(inv);
-    const docTitleText = getDocLabel(inv.docType);
-    let y = 58;
     ctx.textAlign = "center";
     ctx.fillStyle = "#8f6f39";
     ctx.font = "bold 32px Georgia, serif";
@@ -740,25 +869,28 @@
     const colRateX = M + 900;
     const colAmtX = W - M - 16;
 
-    // Table Header Bar
-    ctx.fillStyle = "#171511";
-    drawRoundedRect(ctx, M, y, CW, 48, 8);
-    ctx.fill();
+    function drawTableHeaderBar() {
+      ctx.fillStyle = "#171511";
+      drawRoundedRect(ctx, M, y, CW, 48, 8);
+      ctx.fill();
 
-    ctx.fillStyle = "#ead5b0";
-    ctx.font = "bold 16px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
-    ctx.textAlign = "center";
-    ctx.fillText("#", colNumX, y + 30);
-    ctx.textAlign = "left";
-    ctx.fillText("SERVICE / DESCRIPTION", colDescX, y + 30);
-    ctx.textAlign = "center";
-    ctx.fillText("SAC", colSacX, y + 30);
-    ctx.textAlign = "right";
-    ctx.fillText("QTY", colQtyX, y + 30);
-    ctx.fillText("RATE", colRateX, y + 30);
-    ctx.fillText("AMOUNT", colAmtX, y + 30);
+      ctx.fillStyle = "#ead5b0";
+      ctx.font = "bold 16px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("#", colNumX, y + 30);
+      ctx.textAlign = "left";
+      ctx.fillText("SERVICE / DESCRIPTION", colDescX, y + 30);
+      ctx.textAlign = "center";
+      ctx.fillText("SAC", colSacX, y + 30);
+      ctx.textAlign = "right";
+      ctx.fillText("QTY", colQtyX, y + 30);
+      ctx.fillText("RATE", colRateX, y + 30);
+      ctx.fillText("AMOUNT", colAmtX, y + 30);
+      y += 52;
+    }
 
-    y += 52;
+    drawTableHeaderBar();
+
     const items = Array.isArray(inv.items) ? inv.items : [];
     items.forEach((item, idx) => {
       ctx.font = "bold 19px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
@@ -766,6 +898,11 @@
       ctx.font = "16.5px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
       const descLines = item.description ? wrapCanvasText(ctx, item.description, 510) : [];
       const rowHeight = Math.max(54, 24 + titleLines.length * 24 + descLines.length * 21 + 12);
+
+      if (isQuote && y + rowHeight + 24 > FOOTER_LIMIT) {
+        y = createFreshPage(true);
+        drawTableHeaderBar();
+      }
 
       if (idx % 2 === 1) {
         ctx.fillStyle = "#fcfaf6";
@@ -818,6 +955,9 @@
 
     // ---- BOTTOM: WORDS + BANK/UPI (LEFT) & TOTALS (RIGHT) ----
     y += 28;
+    if (isQuote && y + 260 > FOOTER_LIMIT) {
+      y = createFreshPage(true);
+    }
     const bottomTopY = y;
     const leftColW = 580;
     const rightColW = 460;
@@ -953,81 +1093,225 @@
     drawRoundedRect(ctx, rightColX, bottomTopY, rightColW, totalBoxH, 12);
     ctx.stroke();
 
-    // ---- FOOTER: PAYMENT TERMS, NOTES, MILA SIGNATURE & (FOR QUOTATIONS) ACCEPTANCE & CONFIRMATION ----
-    const footerY = Math.max(leftBottomY, bottomTopY + totalBoxH) + 28;
-    const acceptBoxH = isQuote ? 228 : 0;
-    const maxFooterTop = isQuote ? (H - 56 - acceptBoxH - 188) : (H - 300);
-    const clampedFooterY = Math.min(footerY, maxFooterTop);
-    ctx.strokeStyle = "#e7decb";
-    ctx.lineWidth = 1.5;
-    ctx.beginPath();
-    ctx.moveTo(M, clampedFooterY);
-    ctx.lineTo(W - M, clampedFooterY);
-    ctx.stroke();
+    if (!isQuote) {
+      // ---- STANDARD INVOICE FOOTER: NOTES, TERMS & MILA SIGNATURE ----
+      const footerY = Math.max(leftBottomY, bottomTopY + totalBoxH) + 28;
+      const clampedFooterY = Math.min(footerY, H - 300);
+      ctx.strokeStyle = "#e7decb";
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(M, clampedFooterY);
+      ctx.lineTo(W - M, clampedFooterY);
+      ctx.stroke();
 
-    let fy = clampedFooterY + 26;
-    ctx.textAlign = "left";
-    if (inv.terms) {
-      ctx.fillStyle = "#8f6f39";
-      ctx.font = "bold 15px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
-      ctx.fillText(isQuote ? "PAYMENT TERMS & CONDITIONS" : "TERMS & CONDITIONS", M, fy);
-      fy += 21;
-      ctx.fillStyle = "#4e473e";
+      let fy = clampedFooterY + 26;
+      ctx.textAlign = "left";
+      if (inv.notes) {
+        ctx.fillStyle = "#8f6f39";
+        ctx.font = "bold 15px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
+        ctx.fillText("NOTES", M, fy);
+        fy += 21;
+        ctx.fillStyle = "#4e473e";
+        ctx.font = "16px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
+        wrapCanvasText(ctx, inv.notes, 690).slice(0, 3).forEach((ln) => {
+          ctx.fillText(ln, M, fy);
+          fy += 21;
+        });
+        fy += 10;
+      }
+      if (inv.terms) {
+        ctx.fillStyle = "#8f6f39";
+        ctx.font = "bold 15px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
+        ctx.fillText("TERMS & CONDITIONS", M, fy);
+        fy += 21;
+        ctx.fillStyle = "#4e473e";
+        ctx.font = "15.5px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
+        wrapCanvasText(ctx, inv.terms, 690).slice(0, 5).forEach((ln) => {
+          ctx.fillText(ln, M, fy);
+          fy += 20;
+        });
+      }
+
+      const sigBaseY = Math.max(clampedFooterY + 132, Math.min(H - 125, fy - 12));
+      if (sigImg) {
+        const maxSigW = 220;
+        const maxSigH = 70;
+        const ratio = Math.min(maxSigW / (sigImg.naturalWidth || 1), maxSigH / (sigImg.naturalHeight || 1), 1);
+        const sw = (sigImg.naturalWidth || 160) * ratio;
+        const sh = (sigImg.naturalHeight || 60) * ratio;
+        ctx.drawImage(sigImg, W - M - sw, sigBaseY - sh - 12, sw, sh);
+      }
+      ctx.strokeStyle = "#b5a892";
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(W - M - 260, sigBaseY);
+      ctx.lineTo(W - M, sigBaseY);
+      ctx.stroke();
+
+      ctx.textAlign = "right";
+      ctx.fillStyle = "#171410";
+      ctx.font = "bold 17.5px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
+      ctx.fillText(biz.signatoryName || "Authorized Signatory", W - M, sigBaseY + 24);
+      ctx.fillStyle = "#6e6558";
       ctx.font = "15.5px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
-      wrapCanvasText(ctx, inv.terms, 690).slice(0, isQuote ? 4 : 5).forEach((ln) => {
-        ctx.fillText(ln, M, fy);
-        fy += 20;
-      });
-      fy += 8;
-    }
-    if (inv.notes) {
+      ctx.fillText(biz.signatoryRole || biz.name || "", W - M, sigBaseY + 45);
+    } else {
+      // =========================================================================
+      // PROPOSAL & QUOTATION ORDER:
+      // 1. WORK & QUOTATION (Already rendered above, plus Notes right below totals)
+      // 2. TERMS & CONDITIONS (Full editable clauses flowing cleanly across A4 pages)
+      // 3. ACCEPTANCE & CONFIRMATION (At the very last, with MILA Signatory & Seal)
+      // =========================================================================
+      y = Math.max(leftBottomY, bottomTopY + totalBoxH) + 24;
+
+      // Notes directly under Work & Quotation
+      if (inv.notes && String(inv.notes).trim()) {
+        ctx.font = "16px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
+        const noteLines = wrapCanvasText(ctx, String(inv.notes).trim(), CW - 28);
+        const noteBlockH = 38 + noteLines.length * 22;
+        if (y + noteBlockH > FOOTER_LIMIT) {
+          y = createFreshPage(true);
+        }
+        ctx.textAlign = "left";
+        ctx.fillStyle = "#8f6f39";
+        ctx.font = "bold 14.5px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
+        ctx.fillText("PROJECT NOTES", M, y + 16);
+        y += 38;
+        ctx.fillStyle = "#4e473e";
+        ctx.font = "16px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
+        noteLines.forEach((ln) => {
+          ctx.fillText(ln, M, y);
+          y += 22;
+        });
+        y += 14;
+      }
+
+      // ---- SECTION 2: TERMS & CONDITIONS ----
+      const quoteClauses = getEffectiveQuoteClauses(inv).filter((c) => (c.title || c.body || "").trim());
+      if (quoteClauses.length) {
+        if (y + 150 > FOOTER_LIMIT) {
+          y = createFreshPage(true);
+        }
+        ctx.strokeStyle = "#dfd2b9";
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(M, y);
+        ctx.lineTo(W - M, y);
+        ctx.stroke();
+
+        y += 34;
+        ctx.textAlign = "left";
+        ctx.fillStyle = "#8f6f39";
+        ctx.font = "bold 22px Georgia, serif";
+        ctx.fillText("TERMS & CONDITIONS", M, y);
+
+        ctx.textAlign = "right";
+        ctx.fillStyle = "#766d5f";
+        ctx.font = "600 14.5px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
+        ctx.fillText("Payment Terms & Engagement Conditions", W - M, y - 2);
+
+        y += 16;
+        ctx.strokeStyle = "#f0eadf";
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(M, y);
+        ctx.lineTo(W - M, y);
+        ctx.stroke();
+        y += 20;
+
+        quoteClauses.forEach((cl, idx) => {
+          const headingText = `${idx + 1}. ${(cl.title || "Clause").trim()}`;
+          ctx.font = "bold 18px Georgia, serif";
+          const headLines = wrapCanvasText(ctx, headingText, CW - 26);
+          ctx.font = "16px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
+          const bodyLines = (cl.body || "").trim() ? wrapCanvasText(ctx, String(cl.body).trim(), CW - 26) : [];
+          const clauseH = headLines.length * 23 + bodyLines.length * 22 + 22;
+
+          if (y + clauseH > FOOTER_LIMIT) {
+            y = createFreshPage(true);
+            ctx.textAlign = "left";
+            ctx.fillStyle = "#8f6f39";
+            ctx.font = "bold 17px Georgia, serif";
+            ctx.fillText("TERMS & CONDITIONS (CONTINUED)", M, y);
+            y += 26;
+          }
+
+          // Gold vertical stripe beside each clause
+          ctx.fillStyle = "#c9ac78";
+          ctx.fillRect(M, y - 14, 4, Math.max(24, clauseH - 12));
+
+          ctx.textAlign = "left";
+          ctx.fillStyle = "#171410";
+          ctx.font = "bold 18px Georgia, serif";
+          headLines.forEach((hl) => {
+            ctx.fillText(hl, M + 18, y);
+            y += 23;
+          });
+
+          ctx.fillStyle = "#413b33";
+          ctx.font = "16px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
+          bodyLines.forEach((bl) => {
+            ctx.fillText(bl, M + 18, y);
+            y += 22;
+          });
+
+          y += 14;
+        });
+      }
+
+      // ---- SECTION 3 (VERY LAST): MILA SIGNATORY & ACCEPTANCE & CONFIRMATION ----
+      const milaSigBlockH = 104;
+      const acceptBoxH = 232;
+      const totalClosingH = milaSigBlockH + acceptBoxH + 26;
+      if (y + totalClosingH > FOOTER_LIMIT) {
+        y = createFreshPage(true);
+      } else {
+        y += 12;
+      }
+
+      // MILA Issued By / Authorized Signatory bar right above Acceptance & Confirmation
+      const sigLineY = y + 54;
+      ctx.textAlign = "left";
       ctx.fillStyle = "#8f6f39";
-      ctx.font = "bold 14.5px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
-      ctx.fillText("NOTES", M, fy);
-      fy += 20;
-      ctx.fillStyle = "#4e473e";
-      ctx.font = "15.5px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
-      wrapCanvasText(ctx, inv.notes, 690).slice(0, 2).forEach((ln) => {
-        ctx.fillText(ln, M, fy);
-        fy += 20;
-      });
-    }
+      ctx.font = "bold 14px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
+      ctx.fillText("FOR & ON BEHALF OF", M, y + 20);
+      ctx.fillStyle = "#171410";
+      ctx.font = "bold 19px Georgia, serif";
+      ctx.fillText(biz.name || "MILA Hospitality Consultant", M, y + 48);
+      ctx.fillStyle = "#6e6558";
+      ctx.font = "15px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
+      ctx.fillText([biz.phone, biz.email].filter(Boolean).join("  |  "), M, y + 72);
 
-    // Right: MILA Authorized Signatory block
-    const sigBaseY = isQuote
-      ? Math.max(clampedFooterY + 114, Math.min(H - 56 - acceptBoxH - 68, fy - 18))
-      : Math.max(clampedFooterY + 132, Math.min(H - 125, fy - 12));
-    if (sigImg) {
-      const maxSigW = 220;
-      const maxSigH = 70;
-      const ratio = Math.min(maxSigW / (sigImg.naturalWidth || 1), maxSigH / (sigImg.naturalHeight || 1), 1);
-      const sw = (sigImg.naturalWidth || 160) * ratio;
-      const sh = (sigImg.naturalHeight || 60) * ratio;
-      ctx.drawImage(sigImg, W - M - sw, sigBaseY - sh - 12, sw, sh);
-    }
-    ctx.strokeStyle = "#b5a892";
-    ctx.lineWidth = 1.6;
-    ctx.beginPath();
-    ctx.moveTo(W - M - 260, sigBaseY);
-    ctx.lineTo(W - M, sigBaseY);
-    ctx.stroke();
+      if (sigImg) {
+        const maxSigW = 210;
+        const maxSigH = 62;
+        const ratio = Math.min(maxSigW / (sigImg.naturalWidth || 1), maxSigH / (sigImg.naturalHeight || 1), 1);
+        const sw = (sigImg.naturalWidth || 150) * ratio;
+        const sh = (sigImg.naturalHeight || 55) * ratio;
+        ctx.drawImage(sigImg, W - M - sw, sigLineY - sh - 8, sw, sh);
+      }
+      ctx.strokeStyle = "#b5a892";
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(W - M - 270, sigLineY);
+      ctx.lineTo(W - M, sigLineY);
+      ctx.stroke();
 
-    ctx.textAlign = "right";
-    ctx.fillStyle = "#171410";
-    ctx.font = "bold 17.5px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
-    ctx.fillText(biz.signatoryName || "Authorized Signatory", W - M, sigBaseY + 24);
-    ctx.fillStyle = "#6e6558";
-    ctx.font = "15.5px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
-    ctx.fillText(biz.signatoryRole || biz.name || "", W - M, sigBaseY + 45);
+      ctx.textAlign = "right";
+      ctx.fillStyle = "#171410";
+      ctx.font = "bold 17px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
+      ctx.fillText(biz.signatoryName || "Authorized Signatory", W - M, sigLineY + 23);
+      ctx.fillStyle = "#6e6558";
+      ctx.font = "15px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
+      ctx.fillText(biz.signatoryRole || biz.name || "", W - M, sigLineY + 43);
 
-    // ---- ACCEPTANCE & CONFIRMATION CARD ON SAME A4 PAPER (Quotations & Proposals) ----
-    if (isQuote) {
-      const accY = Math.min(Math.max(fy + 14, sigBaseY + 62), H - 56 - acceptBoxH - 14);
+      // ACCEPTANCE & CONFIRMATION CARD — VERY LAST BLOCK ON THE DOCUMENT
+      const accY = y + milaSigBlockH + 10;
       drawRoundedRect(ctx, M, accY, CW, acceptBoxH, 12);
       ctx.fillStyle = "#faf7f0";
       ctx.fill();
       ctx.strokeStyle = "#d9c9a9";
-      ctx.lineWidth = 1.6;
+      ctx.lineWidth = 1.8;
       ctx.stroke();
 
       // Gold left accent stripe
@@ -1037,27 +1321,27 @@
       // Header
       ctx.textAlign = "left";
       ctx.fillStyle = "#8f6f39";
-      ctx.font = "bold 16.5px Georgia, serif";
-      ctx.fillText("ACCEPTANCE & CONFIRMATION", M + 22, accY + 30);
+      ctx.font = "bold 17.5px Georgia, serif";
+      ctx.fillText("ACCEPTANCE & CONFIRMATION", M + 22, accY + 32);
 
       // Confirmation statement
       ctx.fillStyle = "#413b33";
-      ctx.font = "italic 15px Georgia, serif";
+      ctx.font = "italic 15.5px Georgia, serif";
       const accStatement = (inv.acceptanceNote || DEFAULT_ACCEPTANCE_NOTE).trim();
       const accLines = wrapCanvasText(ctx, accStatement, CW - 44).slice(0, 2);
-      let ay = accY + 54;
+      let ay = accY + 56;
       accLines.forEach((ln) => {
         ctx.fillText(ln, M + 22, ay);
-        ay += 20;
+        ay += 21;
       });
 
-      // Left side: Authorized Name, Designation, Signature, Date
+      // Left side: Client Name, Designation, Signature, Date
       const fieldStartX = M + 22;
       const col1W = 350;
       const col2X = fieldStartX + col1W + 28;
       const col2W = 340;
-      const row1Y = accY + 126;
-      const row2Y = accY + 190;
+      const row1Y = accY + 130;
+      const row2Y = accY + 194;
 
       function drawAcceptField(x, lineY, width, label, value) {
         if (value && String(value).trim()) {
@@ -1085,7 +1369,7 @@
       const sealW = 264;
       const sealH = 122;
       const sealX = W - M - sealW - 20;
-      const sealY = accY + 86;
+      const sealY = accY + 88;
       ctx.save();
       ctx.setLineDash([7, 5]);
       drawRoundedRect(ctx, sealX, sealY, sealW, sealH, 10);
@@ -1102,30 +1386,42 @@
       ctx.fillText("COMPANY SEAL / STAMP", sealX + sealW / 2, sealY + sealH / 2 + 5);
     }
 
-    // Bottom Colophon Bar
-    ctx.fillStyle = "#faf7f0";
-    ctx.fillRect(0, H - 56, W, 56);
-    ctx.strokeStyle = "#ece5d8";
-    ctx.lineWidth = 1.4;
-    ctx.beginPath();
-    ctx.moveTo(0, H - 56);
-    ctx.lineTo(W, H - 56);
-    ctx.stroke();
-    ctx.textAlign = "center";
-    ctx.fillStyle = "#766d5f";
-    ctx.font = "16.5px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
+    // Bottom Colophon Bar on EVERY page (with Page X of N if multi-page)
+    const totalPages = canvases.length;
     const colophonText = [biz.name, biz.email, biz.phone, biz.website].filter(Boolean).join("   •   ");
-    ctx.fillText(colophonText, W / 2, H - 22);
+    canvases.forEach((pgCanvas, idx) => {
+      const pctx = pgCanvas.getContext("2d");
+      pctx.fillStyle = "#faf7f0";
+      pctx.fillRect(0, H - 56, W, 56);
+      pctx.strokeStyle = "#ece5d8";
+      pctx.lineWidth = 1.4;
+      pctx.beginPath();
+      pctx.moveTo(0, H - 56);
+      pctx.lineTo(W, H - 56);
+      pctx.stroke();
 
-    // Encode canvas as high-quality JPEG -> embed in real PDF 1.4 Blob
-    const jpegDataUrl = canvas.toDataURL("image/jpeg", 0.92);
-    const b64 = jpegDataUrl.split(",")[1];
-    const binStr = atob(b64);
-    const jpegBytes = new Uint8Array(binStr.length);
-    for (let i = 0; i < binStr.length; i += 1) {
-      jpegBytes[i] = binStr.charCodeAt(i);
-    }
-    return buildPdfFromJpegBytes(jpegBytes, W, H);
+      pctx.fillStyle = "#766d5f";
+      pctx.font = "16px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
+      if (totalPages > 1) {
+        pctx.textAlign = "left";
+        pctx.fillText(colophonText, M, H - 22);
+        pctx.textAlign = "right";
+        pctx.fillStyle = "#8f6f39";
+        pctx.font = "bold 15.5px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
+        pctx.fillText(`Page ${idx + 1} of ${totalPages}`, W - M, H - 22);
+      } else {
+        pctx.textAlign = "center";
+        pctx.fillText(colophonText, W / 2, H - 22);
+      }
+    });
+
+    // Encode all A4 canvases as crisp JPEGs -> real multi-page PDF 1.4 Blob
+    const pdfPages = canvases.map((pgCanvas) => ({
+      width: W,
+      height: H,
+      bytes: canvasToJpegBytes(pgCanvas)
+    }));
+    return buildMultiPagePdfFromJpegs(pdfPages);
   }
 
   function safePdfFileName(inv) {
@@ -1230,7 +1526,7 @@
       return {
         id: null,
         recordKind: mode,
-        docType: p.docType || (isQuoteMode ? "QUOTATION" : "TAX_INVOICE"),
+        docType: p.docType || (isQuoteMode ? "PROPOSAL_QUOTE" : "TAX_INVOICE"),
         invoiceNumber: nextDocNumber(),
         status: "DRAFT",
         issueDate: issue,
@@ -1264,6 +1560,7 @@
         terms: isQuoteMode
           ? (state.business.defaultQuotationTerms || DEFAULT_QUOTATION_TERMS)
           : (state.business.defaultTerms || DEFAULT_BUSINESS.defaultTerms),
+        termsClauses: isQuoteMode ? cloneDefaultQuoteClauses() : undefined,
         acceptanceNote: DEFAULT_ACCEPTANCE_NOTE,
         acceptName: "",
         acceptDesignation: "",
@@ -1977,24 +2274,11 @@
         }
       }
 
-      // Footer
-      const showAcceptanceBlock = isQuoteMode || isQuotationDoc(d);
+      // Footer & Quotation Sections
+      const showQuoteStructure = isQuoteMode || isQuotationDoc(d);
 
-      const termsGrp = el("div", { className: "hide-empty" }, [
-        el("div", { className: "mila-p-kicker", text: showAcceptanceBlock ? "Payment Terms & Conditions" : "Terms & Conditions" }),
-        pTextarea({ className: "mila-p-foottext", placeholder: showAcceptanceBlock ? "Payment terms, milestones & validity..." : "Payment terms..." }, d.terms, (v) => {
-          d.terms = v;
-          if (showAcceptanceBlock) b.defaultQuotationTerms = v;
-          else b.defaultTerms = v;
-          markEmptyClass(termsGrp, v);
-          persistBusiness();
-          persistDraft();
-        }, false)
-      ]);
-      markEmptyClass(termsGrp, d.terms);
-
-      const notesGrp = el("div", { className: "hide-empty" }, [
-        el("div", { className: "mila-p-kicker", text: "Notes" }),
+      const notesGrp = el("div", { className: "hide-empty" + (showQuoteStructure ? " mila-p-notes-row" : "") }, [
+        el("div", { className: "mila-p-kicker", text: showQuoteStructure ? "Project Notes" : "Notes" }),
         pTextarea({ className: "mila-p-foottext", placeholder: "Optional client note..." }, d.notes, (v) => { d.notes = v; markEmptyClass(notesGrp, v); persistDraft(); }, false)
       ]);
       markEmptyClass(notesGrp, d.notes);
@@ -2015,46 +2299,178 @@
         ])
       ]);
 
-      // Acceptance & Confirmation card (shown on the same A4 paper for Proposals & Quotations)
-      const acceptanceCard = showAcceptanceBlock
-        ? el("div", { className: "mila-p-acceptance" }, [
-            el("div", { className: "mila-p-accept-title", text: "ACCEPTANCE & CONFIRMATION" }),
-            pTextarea(
-              { className: "mila-p-accept-note", placeholder: DEFAULT_ACCEPTANCE_NOTE },
-              d.acceptanceNote !== undefined ? d.acceptanceNote : DEFAULT_ACCEPTANCE_NOTE,
-              (v) => { d.acceptanceNote = v; persistDraft(); },
-              false
-            ),
-            el("div", { className: "mila-p-accept-body" }, [
-              el("div", { className: "mila-p-accept-fields" }, [
-                el("div", { className: "mila-p-accept-field" }, [
-                  pInput({ className: "mila-p-accept-in", placeholder: "Leave blank to sign on print, or type name" }, d.acceptName || "", (v) => { d.acceptName = v; persistDraft(); }, false),
-                  el("span", { className: "mila-p-accept-lbl", text: "CLIENT NAME / AUTHORIZED PERSON" })
+      let bottomFlowNodes = [];
+
+      if (!showQuoteStructure) {
+        // Standard Invoice Footer
+        const termsGrp = el("div", { className: "hide-empty" }, [
+          el("div", { className: "mila-p-kicker", text: "Terms & Conditions" }),
+          pTextarea({ className: "mila-p-foottext", placeholder: "Payment terms..." }, d.terms, (v) => {
+            d.terms = v;
+            b.defaultTerms = v;
+            markEmptyClass(termsGrp, v);
+            persistBusiness();
+            persistDraft();
+          }, false)
+        ]);
+        markEmptyClass(termsGrp, d.terms);
+        bottomFlowNodes = [
+          el("div", { className: "mila-p-footer" }, [el("div", {}, [notesGrp, termsGrp]), sigBlock])
+        ];
+      } else {
+        // Proposal & Quotation Flow:
+        // 1. Work & Quotation (already above) + Project Notes
+        // 2. Full Editable Terms & Conditions (directly below Work & Quotation)
+        // 3. MILA Signatory + Acceptance & Confirmation (at the very last!)
+        if (!Array.isArray(d.termsClauses)) {
+          d.termsClauses = getEffectiveQuoteClauses(d);
+          persistDraft();
+        }
+
+        const clausesHost = el("div", { className: "mila-tc-clauses" });
+        function renderQuoteClauses() {
+          clearNode(clausesHost);
+          d.termsClauses.forEach((cl, idx) => {
+            clausesHost.appendChild(
+              el("div", { className: "mila-tc-clause" }, [
+                el("div", { className: "mila-tc-clause-head" }, [
+                  el("span", { className: "mila-tc-clause-num", text: `${idx + 1}.` }),
+                  pInput({ className: "mila-tc-clause-title", placeholder: "Clause Title (e.g., Payment Terms)" }, cl.title, (v) => { cl.title = v; persistDraft(); }, false),
+                  el("div", { className: "mila-tc-clause-tools editor-only" }, [
+                    idx > 0
+                      ? el("button", {
+                          type: "button", className: "mila-tc-mini", title: "Move Up", text: "↑",
+                          onClick: () => {
+                            const tmp = d.termsClauses[idx - 1];
+                            d.termsClauses[idx - 1] = d.termsClauses[idx];
+                            d.termsClauses[idx] = tmp;
+                            persistDraft(); renderQuoteClauses();
+                          }
+                        })
+                      : null,
+                    idx < d.termsClauses.length - 1
+                      ? el("button", {
+                          type: "button", className: "mila-tc-mini", title: "Move Down", text: "↓",
+                          onClick: () => {
+                            const tmp = d.termsClauses[idx + 1];
+                            d.termsClauses[idx + 1] = d.termsClauses[idx];
+                            d.termsClauses[idx] = tmp;
+                            persistDraft(); renderQuoteClauses();
+                          }
+                        })
+                      : null,
+                    d.termsClauses.length > 1
+                      ? el("button", {
+                          type: "button", className: "mila-p-delrow", title: "Delete Clause", text: "×",
+                          onClick: () => { d.termsClauses.splice(idx, 1); persistDraft(); renderQuoteClauses(); }
+                        })
+                      : null
+                  ])
                 ]),
-                el("div", { className: "mila-p-accept-field" }, [
-                  pInput({ className: "mila-p-accept-in", placeholder: "e.g., Owner / Managing Director" }, d.acceptDesignation || "", (v) => { d.acceptDesignation = v; persistDraft(); }, false),
-                  el("span", { className: "mila-p-accept-lbl", text: "DESIGNATION" })
-                ]),
-                el("div", { className: "mila-p-accept-field" }, [
-                  el("div", { className: "mila-p-accept-sigline" }),
-                  el("span", { className: "mila-p-accept-lbl", text: "SIGNATURE" })
-                ]),
-                el("div", { className: "mila-p-accept-field" }, [
-                  el("input", {
-                    type: "date",
-                    className: "mila-p-input mila-p-accept-in",
-                    value: d.acceptDate || "",
-                    onChange: (e) => { d.acceptDate = e.target.value; persistDraft(); }
-                  }),
-                  el("span", { className: "mila-p-accept-lbl", text: "DATE" })
-                ])
-              ]),
-              el("div", { className: "mila-p-sealbox" }, [
-                el("span", { text: "COMPANY SEAL / STAMP" })
+                pTextarea({ className: "mila-tc-clause-body", placeholder: "Write payment term or condition..." }, cl.body, (v) => { cl.body = v; persistDraft(); }, false)
               ])
+            );
+          });
+        }
+        renderQuoteClauses();
+
+        const clauseAddBar = el("div", { className: "mila-p-addbar editor-only" }, [
+          el("button", {
+            type: "button", className: "mila-p-addbtn", text: "+ Add Term / Clause",
+            onClick: () => {
+              d.termsClauses.push({ id: uid(), title: "Additional Term", body: "" });
+              persistDraft(); renderQuoteClauses();
+            }
+          }),
+          el("button", {
+            type: "button", className: "mila-p-preset", text: "Import from T&C Studio",
+            onClick: () => {
+              const imported = loadStudioTermsClauses();
+              if (!imported) {
+                notify("No custom Terms & Conditions saved yet — using MILA default clauses.");
+                return;
+              }
+              d.termsClauses = imported;
+              persistDraft(); renderQuoteClauses();
+              notify(`Imported ${imported.length} clauses from Terms & Conditions Studio!`);
+            }
+          }),
+          el("div", { className: "mila-p-presets" }, QUOTE_CLAUSE_PRESETS.map((pr) =>
+            el("button", {
+              type: "button", className: "mila-p-preset", text: pr.label,
+              onClick: () => {
+                d.termsClauses.push({ id: uid(), title: pr.title, body: pr.body });
+                persistDraft(); renderQuoteClauses();
+                notify(`Added ${pr.title}`);
+              }
+            })
+          ))
+        ]);
+
+        const quoteTermsSection = el("section", { className: "mila-p-terms-section" }, [
+          el("div", { className: "mila-p-terms-head" }, [
+            el("div", { className: "mila-p-terms-title", text: "TERMS & CONDITIONS" }),
+            el("span", { className: "mila-p-terms-sub", text: "Payment Terms & Engagement Conditions" })
+          ]),
+          clausesHost,
+          clauseAddBar
+        ]);
+
+        const milaIssuedBar = el("div", { className: "mila-p-issuedbar" }, [
+          el("div", { className: "mila-p-issued-left" }, [
+            el("div", { className: "mila-p-kicker", text: "For & On Behalf Of" }),
+            el("div", { className: "mila-p-issued-co", text: b.name || "MILA Hospitality Consultant" }),
+            el("div", { className: "mila-p-issued-meta", text: [b.phone, b.email].filter(Boolean).join("  |  ") })
+          ]),
+          sigBlock
+        ]);
+
+        // ACCEPTANCE & CONFIRMATION CARD (VERY LAST)
+        const acceptanceCard = el("div", { className: "mila-p-acceptance" }, [
+          el("div", { className: "mila-p-accept-title", text: "ACCEPTANCE & CONFIRMATION" }),
+          pTextarea(
+            { className: "mila-p-accept-note", placeholder: DEFAULT_ACCEPTANCE_NOTE },
+            d.acceptanceNote !== undefined ? d.acceptanceNote : DEFAULT_ACCEPTANCE_NOTE,
+            (v) => { d.acceptanceNote = v; persistDraft(); },
+            false
+          ),
+          el("div", { className: "mila-p-accept-body" }, [
+            el("div", { className: "mila-p-accept-fields" }, [
+              el("div", { className: "mila-p-accept-field" }, [
+                pInput({ className: "mila-p-accept-in", placeholder: "Leave blank to sign on print, or type name" }, d.acceptName || "", (v) => { d.acceptName = v; persistDraft(); }, false),
+                el("span", { className: "mila-p-accept-lbl", text: "CLIENT NAME / AUTHORIZED PERSON" })
+              ]),
+              el("div", { className: "mila-p-accept-field" }, [
+                pInput({ className: "mila-p-accept-in", placeholder: "e.g., Owner / Managing Director" }, d.acceptDesignation || "", (v) => { d.acceptDesignation = v; persistDraft(); }, false),
+                el("span", { className: "mila-p-accept-lbl", text: "DESIGNATION" })
+              ]),
+              el("div", { className: "mila-p-accept-field" }, [
+                el("div", { className: "mila-p-accept-sigline" }),
+                el("span", { className: "mila-p-accept-lbl", text: "SIGNATURE" })
+              ]),
+              el("div", { className: "mila-p-accept-field" }, [
+                el("input", {
+                  type: "date",
+                  className: "mila-p-input mila-p-accept-in",
+                  value: d.acceptDate || "",
+                  onChange: (e) => { d.acceptDate = e.target.value; persistDraft(); }
+                }),
+                el("span", { className: "mila-p-accept-lbl", text: "DATE" })
+              ])
+            ]),
+            el("div", { className: "mila-p-sealbox" }, [
+              el("span", { text: "COMPANY SEAL / STAMP" })
             ])
           ])
-        : null;
+        ]);
+
+        bottomFlowNodes = [
+          notesGrp,
+          quoteTermsSection,
+          milaIssuedBar,
+          acceptanceCard
+        ];
+      }
 
       const inner = el("div", { className: "mila-pdf-inner" }, [
         docTitleBanner,
@@ -2062,10 +2478,8 @@
         parties,
         el("div", { className: "mila-p-tablewrap" }, table),
         presetsBar,
-        el("div", { className: "mila-p-bottom" }, [el("div", {}, [wordsBox, bankCard]), live.totalsHost]),
-        el("div", { className: "mila-p-footer" }, [el("div", {}, [termsGrp, notesGrp]), sigBlock]),
-        acceptanceCard
-      ]);
+        el("div", { className: "mila-p-bottom" }, [el("div", {}, [wordsBox, bankCard]), live.totalsHost])
+      ].concat(bottomFlowNodes));
 
       live.colophon = el("div", { className: "mila-p-colophon" });
       paper.appendChild(inner);
