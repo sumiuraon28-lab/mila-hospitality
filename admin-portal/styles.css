@@ -84,6 +84,13 @@ body {
   margin: 0 auto 14px;
 }
 
+.live-crest-wrap {
+  position: relative;
+  width: 76px;
+  height: 76px;
+  margin: 0 auto 16px;
+}
+
 .crest-badge-img {
   width: 76px;
   height: 76px;
@@ -92,8 +99,106 @@ body {
   background: #141816;
   object-fit: cover;
   display: block;
-  margin: 0 auto 16px;
+  margin: 0;
   box-shadow: 0 12px 30px rgba(0, 0, 0, 0.58), 0 0 0 4px rgba(214, 189, 150, 0.09);
+}
+
+.live-crest-dot,
+.live-crest-dot-sm,
+.live-crest-dot-xs {
+  position: absolute;
+  border-radius: 999px;
+  background: #2ee58d;
+  border: 2px solid #0d0c09;
+  box-shadow: 0 0 0 0 rgba(46, 229, 141, 0.65);
+  animation: milaLiveRadar 2s infinite ease-out;
+}
+
+.live-crest-dot {
+  width: 16px;
+  height: 16px;
+  right: -3px;
+  bottom: -3px;
+}
+
+.live-crest-dot-sm {
+  width: 12px;
+  height: 12px;
+  right: -2px;
+  bottom: -2px;
+}
+
+.live-crest-dot-xs {
+  width: 10px;
+  height: 10px;
+  right: -2px;
+  bottom: -2px;
+}
+
+body.is-offline .live-crest-dot,
+body.is-offline .live-crest-dot-sm,
+body.is-offline .live-crest-dot-xs {
+  background: var(--terracotta);
+  animation: none;
+  box-shadow: none;
+}
+
+.live-eyebrow-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+
+.live-eyebrow-center {
+  justify-content: center;
+}
+
+.live-micro-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(46, 229, 141, 0.14);
+  border: 1px solid rgba(46, 229, 141, 0.42);
+  color: #8bf5be;
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  line-height: 1.2;
+}
+
+body.is-offline .live-micro-pill {
+  background: rgba(224, 109, 91, 0.14);
+  border-color: rgba(224, 109, 91, 0.45);
+  color: #ffb8ac;
+}
+
+.sidebar-crest-wrap {
+  position: relative;
+  width: 42px;
+  height: 42px;
+  flex-shrink: 0;
+}
+
+.topbar-crest-wrap {
+  position: relative;
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
+}
+
+.topbar-crest-img {
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  border: 1px solid var(--gold-muted);
+  background: #141816;
+  object-fit: cover;
+  display: block;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.4);
 }
 
 .eyebrow {
@@ -707,33 +812,86 @@ body {
   min-height: 36px;
   padding: 6px 12px;
   border-radius: 999px;
-  border: 1px solid rgba(72, 184, 133, 0.35);
-  background: rgba(72, 184, 133, 0.1);
-  color: #a9f0cc;
-  font-size: 12px;
-  font-weight: 600;
+  border: 1px solid rgba(46, 229, 141, 0.45);
+  background: rgba(46, 229, 141, 0.12);
+  color: #9bf7c6;
+  font-size: 11.5px;
+  font-weight: 800;
+  letter-spacing: 0.9px;
   cursor: pointer;
   font-family: inherit;
   transition: all 0.15s ease;
+  white-space: nowrap;
 }
 
+.live-sync-pill:hover {
+  background: rgba(46, 229, 141, 0.2);
+  border-color: rgba(46, 229, 141, 0.7);
+}
+
+.live-sync-pill.syncing {
+  border-color: var(--gold-muted);
+  background: rgba(214, 189, 150, 0.14);
+  color: var(--gold-strong);
+}
+
+.live-sync-pill.offline,
 .live-sync-pill.paused {
-  border-color: var(--border);
-  background: var(--bg-surface);
-  color: var(--stone);
+  border-color: rgba(224, 109, 91, 0.45);
+  background: rgba(224, 109, 91, 0.12);
+  color: #ffb8ac;
 }
 
 .live-dot {
   width: 8px;
   height: 8px;
   border-radius: 999px;
-  background: var(--emerald);
-  box-shadow: 0 0 0 3px rgba(72, 184, 133, 0.22);
+  background: #2ee58d;
+  box-shadow: 0 0 0 0 rgba(46, 229, 141, 0.7);
+  animation: milaLiveRadar 1.9s infinite ease-out;
+  flex-shrink: 0;
 }
 
-.live-sync-pill.paused .live-dot {
-  background: var(--stone);
+.live-dot-xs {
+  width: 6px;
+  height: 6px;
+}
+
+.live-sync-pill.syncing .live-dot {
+  background: var(--gold);
+  animation: milaLiveRadarGold 1.1s infinite ease-out;
+}
+
+.live-sync-pill.offline .live-dot,
+.live-sync-pill.paused .live-dot,
+body.is-offline .live-micro-pill .live-dot {
+  background: var(--terracotta);
   box-shadow: none;
+  animation: none;
+}
+
+@keyframes milaLiveRadar {
+  0% {
+    box-shadow: 0 0 0 0 rgba(46, 229, 141, 0.72);
+  }
+  70% {
+    box-shadow: 0 0 0 7px rgba(46, 229, 141, 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(46, 229, 141, 0);
+  }
+}
+
+@keyframes milaLiveRadarGold {
+  0% {
+    box-shadow: 0 0 0 0 rgba(214, 189, 150, 0.75);
+  }
+  70% {
+    box-shadow: 0 0 0 7px rgba(214, 189, 150, 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(214, 189, 150, 0);
+  }
 }
 
 .content {
@@ -1394,13 +1552,23 @@ body {
   }
 
   .topbar {
-    padding: 10px 14px;
+    padding: 9px 12px;
     min-height: 58px;
     gap: 8px;
   }
 
+  .topbar-left {
+    gap: 8px;
+  }
+
+  .topbar-crest-wrap,
+  .topbar-crest-img {
+    width: 30px;
+    height: 30px;
+  }
+
   .topbar-module-title {
-    font-size: 15px;
+    font-size: 14.5px;
   }
 
   .topbar-actions {
@@ -1408,9 +1576,10 @@ body {
   }
 
   .live-sync-pill {
-    padding: 5px 10px;
+    padding: 5px 9px;
     min-height: 34px;
-    font-size: 11.5px;
+    font-size: 10.5px;
+    gap: 5px;
   }
 
   .content {

@@ -7,18 +7,26 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="MILA Admin" />
   <title>MILA Executive Admin Control Center</title>
-  <link rel="manifest" href="./manifest.json" />
-  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
-  <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png" />
-  <link rel="stylesheet" href="./styles.css?v=20261130e" />
+  <link rel="manifest" href="./manifest.json?v=20261130f" />
+  <link rel="shortcut icon" href="./icon-192.png?v=20261130f" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png?v=20261130f" />
+  <link rel="icon" type="image/png" sizes="512x512" href="./icon-512.png?v=20261130f" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png?v=20261130f" />
+  <link rel="stylesheet" href="./styles.css?v=20261130f" />
 </head>
 <body>
   <!-- Dedicated Standalone Admin Login Screen -->
   <section id="loginView" class="login-shell">
     <div class="login-card">
       <div class="login-header">
-        <img class="crest-badge-img" src="./icon-192.png" alt="MILA Hospitality Logo" />
-        <div class="eyebrow">MILA Executive Console</div>
+        <div class="live-crest-wrap">
+          <img class="crest-badge-img" src="./icon-192.png" alt="MILA Hospitality Logo" />
+          <span class="live-crest-dot" title="MILA Admin Live" aria-label="Live status"></span>
+        </div>
+        <div class="live-eyebrow-row live-eyebrow-center">
+          <div class="eyebrow">MILA Executive Console</div>
+          <span class="live-micro-pill"><span class="live-dot live-dot-xs"></span>LIVE</span>
+        </div>
         <h1 id="loginHeading" class="serif">Administrator Sign In</h1>
         <p id="loginSubheading">Standalone web command center completely separate from the MILA client mobile app.</p>
       </div>
@@ -116,9 +124,15 @@
     <aside id="sidebar" class="sidebar" aria-label="Admin navigation">
       <div class="sidebar-brand">
         <div class="sidebar-brand-main">
-          <img class="sidebar-crest-img" src="./icon-192.png" alt="MILA Hospitality Logo" />
+          <div class="sidebar-crest-wrap">
+            <img class="sidebar-crest-img" src="./icon-192.png" alt="MILA Hospitality Logo" />
+            <span class="live-crest-dot-sm" title="Live connected" aria-hidden="true"></span>
+          </div>
           <div class="sidebar-brand-copy">
-            <div class="eyebrow">MILA Executive</div>
+            <div class="live-eyebrow-row">
+              <div class="eyebrow">MILA Executive</div>
+              <span class="live-micro-pill"><span class="live-dot live-dot-xs"></span>LIVE</span>
+            </div>
             <div id="sidebarRoleLabel" class="sidebar-role-label">Super Admin</div>
           </div>
         </div>
@@ -169,12 +183,20 @@
               <line x1="3" y1="18" x2="21" y2="18"></line>
             </svg>
           </button>
+          <div class="topbar-crest-wrap" title="MILA Hospitality Live Portal">
+            <img class="topbar-crest-img" src="./icon-192.png" alt="MILA Live Icon" />
+            <span class="live-crest-dot-xs" aria-hidden="true"></span>
+          </div>
           <div class="topbar-titles">
             <div id="topbarGroupLabel" class="eyebrow">Executive</div>
             <div id="topbarModuleTitle" class="topbar-module-title">Dashboard Overview</div>
           </div>
         </div>
         <div class="topbar-actions">
+          <button id="liveStatusPill" class="live-sync-pill" type="button" title="Connected live — tap to sync now" aria-label="Live connection status">
+            <span class="live-dot" aria-hidden="true"></span>
+            <span id="liveStatusText">LIVE</span>
+          </button>
           <button id="refreshBtn" class="btn btn-outline btn-sm" type="button">Refresh</button>
           <button id="changePasswordBtn" class="btn btn-ghost btn-sm desktop-only" type="button">Password</button>
           <button id="signOutBtn" class="btn btn-danger btn-sm desktop-only" type="button">Sign Out</button>
@@ -204,8 +226,8 @@
   <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
   <script src="./config.js"></script>
-  <script src="./pages-cms.js?v=20261130e"></script>
-  <script src="./invoice-studio.js?v=20261130e"></script>
-  <script src="./app.js?v=20261130e"></script>
+  <script src="./pages-cms.js?v=20261130f"></script>
+  <script src="./invoice-studio.js?v=20261130f"></script>
+  <script src="./app.js?v=20261130f"></script>
 </body>
 </html>

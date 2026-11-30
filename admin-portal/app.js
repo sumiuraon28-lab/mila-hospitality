@@ -1412,6 +1412,25 @@
     }
   }
 
+  function updateLiveStatusIndicator(mode) {
+    const pillEl = document.getElementById("liveStatusPill");
+    const textEl = document.getElementById("liveStatusText");
+    const isOffline = mode === "offline" || (typeof navigator !== "undefined" && navigator.onLine === false);
+    const isSyncing = !isOffline && mode === "syncing";
+    document.body.classList.toggle("is-offline", isOffline);
+    if (!pillEl) return;
+    pillEl.classList.toggle("offline", isOffline);
+    pillEl.classList.toggle("syncing", isSyncing);
+    if (textEl) {
+      textEl.textContent = isOffline ? "OFFLINE" : isSyncing ? "SYNCING" : "LIVE";
+    }
+    pillEl.title = isOffline
+      ? "Offline — waiting for internet connection"
+      : isSyncing
+        ? "Syncing live records..."
+        : "Connected live — tap to sync latest records";
+  }
+
   async function refreshAllData(notifyUser, isBackgroundPoll) {
     if (!state.admin || !state.token) return;
     if (state.isRefreshingData) return;
@@ -1419,6 +1438,7 @@
     const role = state.admin.role;
     const refreshBtn = document.getElementById("refreshBtn");
     const savedScrollY = window.scrollY || 0;
+    updateLiveStatusIndicator("syncing");
     if (refreshBtn && !isBackgroundPoll) {
       refreshBtn.disabled = true;
       refreshBtn.textContent = "Refreshing...";
@@ -1471,6 +1491,7 @@
       if (notifyUser) showToast("Refreshed latest records.");
     } finally {
       state.isRefreshingData = false;
+      updateLiveStatusIndicator(navigator.onLine === false ? "offline" : "live");
       if (refreshBtn && !isBackgroundPoll) {
         refreshBtn.disabled = false;
         refreshBtn.textContent = "Refresh";
@@ -1976,7 +1997,13 @@
     container.appendChild(
       el("div", { className: "welcome-banner" }, [
         el("div", { className: "welcome-copy" }, [
-          el("div", { className: "eyebrow", text: "MILA Hospitality Control Center" }),
+          el("div", { className: "live-eyebrow-row" }, [
+            el("div", { className: "eyebrow", text: "MILA Hospitality Control Center" }),
+            el("span", { className: "live-micro-pill" }, [
+              el("span", { className: "live-dot live-dot-xs" }),
+              "LIVE"
+            ])
+          ]),
           el("h2", { className: "serif", text: "Welcome back, " + firstName }),
           el("p", {
             text: "Everything in your Android app and iPhone Web App is organized below. Tap any card to edit your Home screen, divisions, services, reviews, leads, or jobs."
@@ -8262,6 +8289,23 @@
     }
 
     document.getElementById("refreshBtn").addEventListener("click", () => refreshAllData(true, false));
+    const liveStatusPill = document.getElementById("liveStatusPill");
+    if (liveStatusPill) {
+      liveStatusPill.addEventListener("click", () => {
+        if (navigator.onLine === false) {
+          updateLiveStatusIndicator("offline");
+          showToast("Device is offline. Live sync resumes when internet returns.", true);
+          return;
+        }
+        refreshAllData(true, false);
+      });
+    }
+    updateLiveStatusIndicator(navigator.onLine === false ? "offline" : "live");
+    window.addEventListener("online", () => updateLiveStatusIndicator("live"));
+    window.addEventListener("offline", () => updateLiveStatusIndicator("offline"));
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("./sw.js").catch(() => {});
+    }
     const changePasswordBtn = document.getElementById("changePasswordBtn");
     if (changePasswordBtn) {
       changePasswordBtn.addEventListener("click", openChangePasswordModal);
