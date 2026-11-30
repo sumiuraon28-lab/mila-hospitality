@@ -7,6 +7,7 @@ on:
       - "website/**"
       - "ios-app/**"
       - "admin-portal/**"
+      - "invoice/**"
       - "legal/**"
       - "index.html"
       - "CNAME"
@@ -56,6 +57,10 @@ jobs:
           cp -r website _pages_dist/website
           cp -r admin-portal _pages_dist/admin-portal
           cp -r ios-app _pages_dist/ios-app
+          cp -r invoice _pages_dist/invoice
+          cp admin-portal/icon-192.png _pages_dist/invoice/icon-192.png
+          cp admin-portal/icon-512.png _pages_dist/invoice/icon-512.png
+          cp admin-portal/apple-touch-icon.png _pages_dist/invoice/apple-touch-icon.png
           cp app/src/main/res/drawable/ic_launcher_crest_1795637231719.jpg _pages_dist/assets/mila-crest.jpg
           cp app/src/main/res/drawable/img_hero_hotel_1795637232836.jpg _pages_dist/assets/hero-hotel.jpg
           cp app/src/main/res/drawable/img_mixology_bar_1795637233060.jpg _pages_dist/assets/mixology-bar.jpg

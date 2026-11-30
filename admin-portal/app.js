@@ -277,6 +277,7 @@
     { id: "team", label: "Team Members", shortLabel: "Team", icon: "users", desc: "Leadership & advisor profiles", group: "Catalog & Brand", roles: ["SUPER_ADMIN", "CONTENT_ADMIN", "REPORTING_ADMIN"], writeRoles: ["SUPER_ADMIN", "CONTENT_ADMIN"] },
     { id: "pages", label: "Extra Content Pages", shortLabel: "Pages", icon: "file", desc: "Additional custom copy records", group: "Catalog & Brand", roles: ["SUPER_ADMIN", "CONTENT_ADMIN", "REPORTING_ADMIN"], writeRoles: ["SUPER_ADMIN", "CONTENT_ADMIN"] },
 
+    { id: "invoices", label: "Client Invoices", shortLabel: "Invoices", icon: "file", desc: "Create branded PDF invoices & quotations", group: "Clients & Leads", roles: ["SUPER_ADMIN", "CONSULTANT", "REPORTING_ADMIN"], writeRoles: ["SUPER_ADMIN", "CONSULTANT"] },
     { id: "enquiries", label: "Service Enquiries", shortLabel: "Leads", icon: "inbox", desc: "Incoming hotel & restaurant briefs", group: "Clients & Leads", roles: ["SUPER_ADMIN", "CONSULTANT", "REPORTING_ADMIN"], writeRoles: ["SUPER_ADMIN", "CONSULTANT"] },
     { id: "users", label: "Logged-In App Users", shortLabel: "Users", icon: "userCheck", desc: "Active mobile & web app members", group: "Clients & Leads", roles: ["SUPER_ADMIN", "REPORTING_ADMIN"], writeRoles: ["SUPER_ADMIN"] },
     { id: "clients", label: "Client Directory", shortLabel: "Clients", icon: "building", desc: "Registered hospitality owners", group: "Clients & Leads", roles: ["SUPER_ADMIN", "REPORTING_ADMIN"], writeRoles: ["SUPER_ADMIN"] },
@@ -8001,6 +8002,89 @@
     container.appendChild(list);
   }
 
+  function renderClientInvoicesLauncher(container) {
+    renderModuleHeader(
+      container,
+      "MILA Client Invoices",
+      "Create branded MILA Hospitality Tax Invoices, Proforma Invoices, Quotations & Payment Receipts (PDF & WhatsApp).",
+      el("a", {
+        className: "btn btn-gold btn-sm",
+        href: "../invoice/",
+        target: "_blank",
+        rel: "noopener noreferrer",
+        text: "Open MILA Invoice Studio"
+      })
+    );
+
+    const launchCard = el("div", { className: "card", style: "margin-bottom:16px;" }, [
+      el("div", { className: "card-head" }, [
+        el("div", {}, [
+          el("h3", { className: "serif", text: "MILA Invoice Studio" }),
+          el("p", {
+            className: "muted",
+            text: "Supports Indian GST (CGST+SGST / IGST), auto invoice numbers, MILA logo & signature, bank/UPI details, A4 PDF download, and 1-tap WhatsApp billing."
+          })
+        ])
+      ]),
+      el("div", { style: "display:flex;gap:10px;flex-wrap:wrap;margin-top:12px;" }, [
+        el("a", {
+          className: "btn btn-gold btn-sm",
+          href: "../invoice/?new=1",
+          target: "_blank",
+          rel: "noopener noreferrer",
+          text: "+ Create Blank Invoice"
+        }),
+        el("a", {
+          className: "btn btn-outline btn-sm",
+          href: "../invoice/",
+          target: "_blank",
+          rel: "noopener noreferrer",
+          text: "View Saved Invoices & Settings"
+        })
+      ])
+    ]);
+    container.appendChild(launchCard);
+
+    const recentClients = (state.data.enquiries || []).slice(0, 12);
+    if (recentClients.length) {
+      const listCard = el("div", { className: "card" }, [
+        el("h3", { className: "serif", style: "margin-bottom:4px;", text: "Quick-Bill Recent Enquiry Leads" }),
+        el("p", { className: "muted", style: "margin-bottom:12px;", text: "Tap any client enquiry below to open a pre-filled MILA Invoice." })
+      ]);
+      const list = el("div", { className: "record-list" });
+      recentClients.forEach((enq) => {
+        const params = new URLSearchParams({
+          new: "1",
+          company: enq.company_name || enq.business_name || "",
+          name: enq.contact_name || enq.full_name || "",
+          phone: enq.phone || enq.mobile || "",
+          email: enq.email || "",
+          project: enq.service_interest || enq.subject || ""
+        });
+        list.appendChild(
+          el("div", { className: "record-card" }, [
+            el("div", { className: "record-main" }, [
+              el("strong", { text: enq.company_name || enq.contact_name || "Hospitality Client" }),
+              el("div", {
+                className: "muted",
+                text: [enq.contact_name, enq.phone, enq.email, enq.service_interest].filter(Boolean).join(" • ")
+              })
+            ]),
+            el("a", {
+              className: "btn btn-gold btn-sm",
+              href: "../invoice/?" + params.toString(),
+              target: "_blank",
+              rel: "noopener noreferrer",
+              text: "Create Invoice"
+            })
+          ])
+        );
+      });
+      listCard.appendChild(list);
+      container.appendChild(listCard);
+    }
+  }
+
   function renderActiveModule() {
     const mod = MODULES.find((m) => m.id === state.activeModule) || MODULES[0];
     const groupEl = document.getElementById("topbarGroupLabel");
@@ -8011,6 +8095,7 @@
 
     switch (mod.id) {
       case "overview": renderOverview(container); break;
+      case "invoices": renderClientInvoicesLauncher(container); break;
       case "users": renderAppUsers(container); break;
       case "clients": renderClients(container); break;
       case "enquiries": renderEnquiries(container); break;

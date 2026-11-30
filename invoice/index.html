@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#12100d" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="MILA Invoice" />
+  <title>MILA Invoice Studio — Live Editable PDF Invoices</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png" />
+  <link rel="stylesheet" href="./styles.css?v=20261130b" />
+</head>
+<body>
+  <!-- Sticky Studio Toolbar (automatically hidden in PDF/Print) -->
+  <header class="studio-topbar">
+    <div class="studio-topbar-inner">
+      <div class="topbar-row-1">
+        <div class="brand-mini">
+          <img id="topbarLogo" class="brand-mini-img" src="./icon-192.png" alt="MILA Crest" />
+          <div>
+            <div class="eyebrow">MILA Hospitality</div>
+            <div class="brand-mini-title serif">Invoice Studio</div>
+          </div>
+        </div>
+        <div class="mode-pills" role="tablist" aria-label="Workspace view">
+          <button id="tabSheetBtn" type="button" class="mode-pill active" role="tab">PDF Sheet</button>
+          <button id="tabSavedBtn" type="button" class="mode-pill" role="tab">Saved (<span id="savedCountBadge">0</span>)</button>
+        </div>
+      </div>
+
+      <div id="sheetToolbarActions" class="topbar-row-2">
+        <button id="saveInvoiceBtn" type="button" class="btn btn-emerald">Save</button>
+        <button id="downloadPdfBtn" type="button" class="btn btn-gold">Download PDF</button>
+        <button id="togglePreviewBtn" type="button" class="btn btn-outline">Clean PDF View</button>
+        <button id="shareWhatsAppBtn" type="button" class="btn btn-whatsapp">WhatsApp</button>
+        <button id="shareEmailBtn" type="button" class="btn btn-outline">Email</button>
+        <button id="newInvoiceBtn" type="button" class="btn btn-outline">+ New</button>
+      </div>
+    </div>
+  </header>
+
+  <main id="studioStage" class="studio-stage"></main>
+
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <script src="./app.js?v=20261130b"></script>
+</body>
+</html>
