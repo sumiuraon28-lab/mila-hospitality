@@ -195,10 +195,12 @@
     pollTimer: null,
     isRefreshingData: false,
     isRestoringSession: false,
+    aiChatsTableReady: true,
     data: {
       users: [],
       clients: [],
       enquiries: [],
+      aiChats: [],
       services: [],
       vacancies: [],
       candidates: [],
@@ -281,6 +283,7 @@
     { id: "pages", label: "Extra Content Pages", shortLabel: "Pages", icon: "file", desc: "Additional custom copy records", group: "Catalog & Brand", roles: ["SUPER_ADMIN", "CONTENT_ADMIN", "REPORTING_ADMIN"], writeRoles: ["SUPER_ADMIN", "CONTENT_ADMIN"] },
 
     { id: "enquiries", label: "Service Enquiries", shortLabel: "Leads", icon: "inbox", desc: "Incoming hotel & restaurant briefs", group: "Clients & Leads", roles: ["SUPER_ADMIN", "CONSULTANT", "REPORTING_ADMIN"], writeRoles: ["SUPER_ADMIN", "CONSULTANT"] },
+    { id: "ai_chats", label: "AI Concierge Chats", shortLabel: "AI Chats", icon: "message", desc: "Recorded client conversations with MILA AI", group: "Clients & Leads", roles: ["SUPER_ADMIN", "CONSULTANT", "REPORTING_ADMIN"], writeRoles: ["SUPER_ADMIN", "CONSULTANT"] },
     { id: "users", label: "Logged-In App Users", shortLabel: "Users", icon: "userCheck", desc: "Active mobile & web app members", group: "Clients & Leads", roles: ["SUPER_ADMIN", "REPORTING_ADMIN"], writeRoles: ["SUPER_ADMIN"] },
     { id: "clients", label: "Client Directory", shortLabel: "Clients", icon: "building", desc: "Registered hospitality owners", group: "Clients & Leads", roles: ["SUPER_ADMIN", "REPORTING_ADMIN"], writeRoles: ["SUPER_ADMIN"] },
 
@@ -320,6 +323,7 @@
     sliders: ["M4 21v-7", "M4 10V3", "M12 21v-9", "M12 8V3", "M20 21v-5", "M20 12V3", "M1 14h6", "M9 8h6", "M17 16h6"],
     clock: ["M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20z", "M12 6v6l4 2"],
     menu: ["M3 6h18", "M3 12h18", "M3 18h18"],
+    message: ["M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"],
     chevronDown: ["M6 9l6 6 6-6"],
     chevronRight: ["M9 18l6-6-6-6"]
   };
@@ -1460,6 +1464,17 @@
       }
       if (["SUPER_ADMIN", "CONSULTANT", "REPORTING_ADMIN"].includes(role)) {
         tasks.push(safeFetchList("/rest/v1/service_enquiries?order=created_at.desc").then((r) => (state.data.enquiries = r)));
+        tasks.push(
+          apiFetch("/rest/v1/ai_chat_logs?order=created_at.desc&limit=500")
+            .then((r) => {
+              state.aiChatsTableReady = true;
+              state.data.aiChats = Array.isArray(r) ? r : [];
+            })
+            .catch(() => {
+              state.aiChatsTableReady = false;
+              state.data.aiChats = [];
+            })
+        );
       }
       if (["SUPER_ADMIN", "RECRUITMENT_ADMIN", "REPORTING_ADMIN"].includes(role)) {
         tasks.push(safeFetchList("/rest/v1/job_vacancies?order=created_at.desc").then((r) => (state.data.vacancies = r)));
@@ -1699,6 +1714,7 @@
       case "users": return buildAppUsersDirectory().length;
       case "clients": return d.clients.length;
       case "enquiries": return d.enquiries.length;
+      case "ai_chats": return new Set((d.aiChats || []).map((c) => c.session_id).filter(Boolean)).size;
       case "vacancies": return d.vacancies.length;
       case "candidates": return d.candidates.length;
       case "cvs": return d.candidates.filter((c) => c.cv_file_name && c.cv_storage_path).length;
@@ -1972,6 +1988,16 @@
           type: "button",
           text: "Terms & Conditions (PDF)",
           onClick: () => setModule("terms_pdf")
+        })
+      );
+    }
+    if (allowedIds.has("ai_chats")) {
+      quickButtons.push(
+        el("button", {
+          className: "btn btn-outline",
+          type: "button",
+          text: "AI Concierge Chats",
+          onClick: () => setModule("ai_chats")
         })
       );
     }
@@ -2670,6 +2696,247 @@
             el("div", { className: "record-meta", text: "Scale: " + (enq.scale_summary || "N/A") }),
             enq.brief_notes ? el("div", { className: "record-small", text: "Client Brief: " + enq.brief_notes }) : null,
             enq.consultant_notes ? el("div", { className: "record-small", text: "Consultant Notes: " + enq.consultant_notes }) : null,
+            actions.length ? el("div", { className: "record-actions" }, actions) : null
+          ])
+        );
+      });
+    }
+    container.appendChild(list);
+  }
+
+  const AI_CHAT_LOGS_SETUP_SQL = [
+    "CREATE TABLE IF NOT EXISTS public.ai_chat_logs (",
+    "  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),",
+    "  session_id text NOT NULL CHECK (char_length(trim(session_id)) BETWEEN 1 AND 120),",
+    "  sender text NOT NULL CHECK (sender IN ('user', 'assistant')),",
+    "  message text NOT NULL CHECK (char_length(trim(message)) BETWEEN 1 AND 8000),",
+    "  user_name text NOT NULL DEFAULT '',",
+    "  user_email text NOT NULL DEFAULT '',",
+    "  user_phone text NOT NULL DEFAULT '',",
+    "  user_role text NOT NULL DEFAULT 'GUEST',",
+    "  recommended_service text,",
+    "  created_at timestamptz NOT NULL DEFAULT now()",
+    ");",
+    "CREATE INDEX IF NOT EXISTS idx_ai_chat_logs_session_created ON public.ai_chat_logs (session_id, created_at ASC);",
+    "CREATE INDEX IF NOT EXISTS idx_ai_chat_logs_created_desc ON public.ai_chat_logs (created_at DESC);",
+    "ALTER TABLE public.ai_chat_logs ENABLE ROW LEVEL SECURITY;",
+    "DROP POLICY IF EXISTS ai_chat_logs_insert_app ON public.ai_chat_logs;",
+    "CREATE POLICY ai_chat_logs_insert_app ON public.ai_chat_logs FOR INSERT TO anon, authenticated WITH CHECK (sender IN ('user', 'assistant') AND char_length(trim(message)) BETWEEN 1 AND 8000 AND char_length(trim(session_id)) BETWEEN 1 AND 120);",
+    "DROP POLICY IF EXISTS ai_chat_logs_select_admin ON public.ai_chat_logs;",
+    "CREATE POLICY ai_chat_logs_select_admin ON public.ai_chat_logs FOR SELECT TO authenticated USING (public.is_admin_with_role(ARRAY['SUPER_ADMIN', 'CONSULTANT', 'REPORTING_ADMIN']));",
+    "DROP POLICY IF EXISTS ai_chat_logs_delete_admin ON public.ai_chat_logs;",
+    "CREATE POLICY ai_chat_logs_delete_admin ON public.ai_chat_logs FOR DELETE TO authenticated USING (public.is_admin_with_role(ARRAY['SUPER_ADMIN', 'CONSULTANT']));"
+  ].join("\n");
+
+  function renderAiChats(container) {
+    const writable = canWrite("ai_chats");
+    const rawLogs = state.data.aiChats || [];
+
+    // Group individual message rows into session threads
+    const sessionMap = new Map();
+    rawLogs.forEach((row) => {
+      const sid = row.session_id || row.id || "unknown";
+      if (!sessionMap.has(sid)) {
+        sessionMap.set(sid, {
+          sessionId: sid,
+          userName: "",
+          userEmail: "",
+          userPhone: "",
+          userRole: row.user_role || "GUEST",
+          recommendedService: "",
+          latestAt: row.created_at || "",
+          messages: []
+        });
+      }
+      const thread = sessionMap.get(sid);
+      thread.messages.push(row);
+      if (row.user_name && !thread.userName) thread.userName = row.user_name;
+      if (row.user_email && !thread.userEmail) thread.userEmail = row.user_email;
+      if (row.user_phone && !thread.userPhone) thread.userPhone = row.user_phone;
+      if (row.user_role && thread.userRole === "GUEST") thread.userRole = row.user_role;
+      if (row.recommended_service && !thread.recommendedService) thread.recommendedService = row.recommended_service;
+      if ((row.created_at || "") > thread.latestAt) thread.latestAt = row.created_at || "";
+    });
+
+    const allThreads = Array.from(sessionMap.values())
+      .map((t) => {
+        t.messages.sort((a, b) => String(a.created_at || "").localeCompare(String(b.created_at || "")));
+        return t;
+      })
+      .sort((a, b) => String(b.latestAt || "").localeCompare(String(a.latestAt || "")));
+
+    container.appendChild(
+      renderModuleHeader(
+        "AI Concierge Chats",
+        "Review every client conversation with MILA AI Concierge, see recommended services, and follow up directly (" + allThreads.length + " sessions)."
+      )
+    );
+
+    if (!state.aiChatsTableReady) {
+      container.appendChild(
+        el("div", { className: "record-card", style: "border-color:rgba(212,175,55,0.45);margin-bottom:14px;" }, [
+          el("div", { className: "record-title", text: "One-Time Supabase Setup Needed for AI Chat Recording" }),
+          el("div", {
+            className: "record-meta",
+            text: "Run the ai_chat_logs SQL table setup once in your Supabase SQL Editor to start recording every MILA AI Concierge conversation here."
+          }),
+          el("div", { className: "record-actions" }, [
+            el("button", {
+              className: "btn btn-gold btn-sm",
+              type: "button",
+              text: "Copy Setup SQL",
+              onClick: async () => {
+                try {
+                  await navigator.clipboard.writeText(AI_CHAT_LOGS_SETUP_SQL);
+                  showToast("SQL copied! Paste into Supabase SQL Editor and click Run.");
+                } catch {
+                  showToast("Open supabase/migrations/20261201_ai_chat_logs.sql in GitHub and run it in Supabase SQL Editor.");
+                }
+              }
+            }),
+            el("button", {
+              className: "btn btn-outline btn-sm",
+              type: "button",
+              text: "Re-Check Connection",
+              onClick: () => refreshAllData(true)
+            })
+          ])
+        ])
+      );
+    }
+
+    container.appendChild(renderSearchBar("Search client name, email, phone, service, or chat message..."));
+
+    const q = state.searchQuery.trim().toLowerCase();
+    const threads = allThreads.filter((t) => {
+      if (!q) return true;
+      const inMeta =
+        (t.userName || "").toLowerCase().includes(q) ||
+        (t.userEmail || "").toLowerCase().includes(q) ||
+        (t.userPhone || "").toLowerCase().includes(q) ||
+        (t.recommendedService || "").toLowerCase().includes(q);
+      if (inMeta) return true;
+      return t.messages.some((m) => String(m.message || "").toLowerCase().includes(q));
+    });
+
+    const list = el("div", { className: "records-list" });
+    if (!threads.length) {
+      list.appendChild(
+        el("div", {
+          className: "empty-state",
+          text: state.aiChatsTableReady
+            ? "No AI Concierge conversations recorded yet. When clients chat with MILA AI in the app, their full transcripts will appear here live."
+            : "Run the setup SQL above, then tap Re-Check Connection."
+        })
+      );
+    } else {
+      threads.forEach((thread) => {
+        const displayName = thread.userName || thread.userEmail || "App Visitor";
+        const contactParts = [thread.userEmail, thread.userPhone].filter(Boolean);
+        const latestWhen = formatTimestamp(thread.latestAt);
+
+        const transcriptBox = el("div", {
+          style: "display:flex;flex-direction:column;gap:8px;margin-top:10px;padding:10px;border-radius:12px;background:rgba(12,11,9,0.55);border:1px solid rgba(212,175,55,0.16);max-height:360px;overflow-y:auto;"
+        });
+
+        thread.messages.forEach((msg) => {
+          const isAi = msg.sender === "assistant";
+          const msgTime = formatTimestamp(msg.created_at);
+          transcriptBox.appendChild(
+            el("div", {
+              style:
+                "padding:9px 11px;border-radius:10px;border:1px solid " +
+                (isAi ? "rgba(212,175,55,0.22);background:rgba(212,175,55,0.06);" : "rgba(255,255,255,0.12);background:rgba(255,255,255,0.04);")
+            }, [
+              el("div", {
+                style: "display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:4px;"
+              }, [
+                el("span", {
+                  style: "font-size:11px;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;color:" + (isAi ? "#e2c16b" : "#f5f1e8") + ";",
+                  text: isAi ? "MILA AI Concierge" : displayName
+                }),
+                el("span", { className: "record-small", text: msgTime || "" })
+              ]),
+              el("div", {
+                style: "font-size:13px;line-height:1.45;color:#ece7dc;white-space:pre-wrap;word-break:break-word;",
+                text: msg.message || ""
+              })
+            ])
+          );
+        });
+
+        const actions = [];
+        const cleanDigits = String(thread.userPhone || "").replace(/\D/g, "");
+        if (cleanDigits.length >= 10) {
+          const waDigits = cleanDigits.length === 10 ? "91" + cleanDigits : cleanDigits;
+          actions.push(
+            el("a", {
+              className: "btn btn-gold btn-sm",
+              href: "https://wa.me/" + waDigits + "?text=" + encodeURIComponent("Hello " + (thread.userName || "") + ", this is MILA Hospitality Consultant following up on your AI Concierge conversation."),
+              target: "_blank",
+              rel: "noopener noreferrer",
+              text: "WhatsApp Client"
+            })
+          );
+          actions.push(
+            el("a", {
+              className: "btn btn-outline btn-sm",
+              href: "tel:" + thread.userPhone,
+              text: "Call"
+            })
+          );
+        }
+        if (thread.userEmail) {
+          actions.push(
+            el("a", {
+              className: "btn btn-outline btn-sm",
+              href: "mailto:" + thread.userEmail + "?subject=" + encodeURIComponent("MILA Hospitality Consultant — Follow-Up"),
+              text: "Email"
+            })
+          );
+        }
+        if (writable) {
+          actions.push(
+            el("button", {
+              className: "btn btn-danger btn-sm",
+              type: "button",
+              text: "Delete Chat",
+              onClick: () =>
+                confirmDelete(
+                  "Delete AI Chat Thread?",
+                  "Permanently delete this conversation (" + thread.messages.length + " messages) with " + displayName + "?",
+                  async () => {
+                    await mutateTable(
+                      "DELETE",
+                      "/rest/v1/ai_chat_logs?session_id=eq." + encodeURIComponent(thread.sessionId),
+                      null,
+                      {
+                        module: "AI_CONCIERGE",
+                        action: "DELETE",
+                        targetId: thread.sessionId,
+                        summary: "Deleted AI chat thread for " + displayName
+                      }
+                    );
+                    showToast("AI chat thread deleted.");
+                  }
+                )
+            })
+          );
+        }
+
+        list.appendChild(
+          el("div", { className: "record-card" }, [
+            el("div", { className: "record-top" }, [
+              el("div", { style: "display:flex;gap:8px;align-items:center;flex-wrap:wrap;" }, [
+                pill(thread.userRole || "GUEST", thread.userRole === "CLIENT" ? "gold" : "muted"),
+                thread.recommendedService ? pill(thread.recommendedService, "emerald") : null,
+                pill(thread.messages.length + " msgs", "muted")
+              ]),
+              el("span", { className: "record-small", text: latestWhen || "" })
+            ]),
+            el("div", { className: "record-title", text: displayName }),
+            contactParts.length ? el("div", { className: "record-sub", text: contactParts.join(" • ") }) : null,
+            transcriptBox,
             actions.length ? el("div", { className: "record-actions" }, actions) : null
           ])
         );
@@ -8131,6 +8398,7 @@
       case "users": renderAppUsers(container); break;
       case "clients": renderClients(container); break;
       case "enquiries": renderEnquiries(container); break;
+      case "ai_chats": renderAiChats(container); break;
       case "vacancies": renderVacancies(container); break;
       case "candidates": renderCandidates(container); break;
       case "cvs": renderCvDatabase(container); break;

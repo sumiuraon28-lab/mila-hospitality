@@ -11,4 +11,14 @@
     <string name="cta_explore_roles">Careers</string>
     <string name="sign_in_google">Continue with Google</string>
     <string name="sign_out">Sign Out</string>
+    <string name="ai_concierge_title">MILA AI Concierge</string>
+    <string name="ai_concierge_subtitle">24/7 Hospitality Advisor</string>
+    <string name="ai_concierge_fab_label">Ask MILA</string>
+    <string name="ai_concierge_input_placeholder">Ask about our 8 services, hotel setup, bar, or careers…</string>
+    <string name="ai_concierge_send">Send message</string>
+    <string name="ai_concierge_clear">Start new chat</string>
+    <string name="ai_concierge_back">Back</string>
+    <string name="ai_concierge_book_cta">Request Consultation</string>
+    <string name="ai_concierge_welcome_title">How can MILA assist your hospitality venture?</string>
+    <string name="ai_concierge_welcome_body">Ask about pre-opening, restaurant &amp; café setups, bar &amp; mixology, SOPs, training, recruitment, or hospitality best practices. For tailored pricing, our partners will share a bespoke proposal.</string>
 </resources>

@@ -74,19 +74,44 @@
 
   const QUOTE_CLAUSE_PRESETS = [
     {
-      label: "+ Recruitment Guarantee",
-      title: "Recruitment Replacement Guarantee",
-      body: "If a candidate placed by MILA Hospitality Consultant resigns or is terminated for performance reasons within 60 days of joining (provided placement fees were settled on time), MILA will conduct one complimentary replacement search for the same role."
+      label: "+ Pre-Opening Consultancy",
+      title: "Hospitality Pre-Opening Consultancy Terms",
+      body: "MILA Hospitality Consultant shall govern the pre-opening critical path, OS&E/FF&E specification advisory, departmental SOP manuals, manning guides, and mock-stay/dry-run readiness as scheduled. Final civil handover, statutory licenses, vendor purchase orders, and capital approvals remain the Client's responsibility; site delays will proportionally adjust launch milestones."
     },
     {
-      label: "+ Bar & Mixology IP",
-      title: "Signature Beverage & Mixology Program IP",
-      body: "All bespoke cocktail recipes, costing sheets, glassware specs, and bar setup blueprints crafted by MILA are licensed exclusively for the specified outlet upon full settlement of dues."
+      label: "+ Restaurant & Café Dev",
+      title: "Restaurant & Café Development Terms",
+      body: "MILA shall deliver concept positioning, commercial kitchen and espresso bar workflow schematics, standardized costed recipes, menu engineering, vendor recommendations, and soft-launch calibration. Equipment procurement, civil/MEP execution, FSSAI/municipal permits, and raw ingredient sourcing costs are borne directly by the Client."
     },
     {
-      label: "+ Pre-Opening Handover",
-      title: "Pre-Opening Handover & Sign-Off",
-      body: "Project completion shall be confirmed via a formal soft-launch walkthrough and handover checklist. Post-handover operational audits or menu refreshes may continue under a monthly retainer."
+      label: "+ Bar & Beverage Consultancy",
+      title: "Bar & Beverage Consultancy Terms",
+      body: "MILA's beverage program covers signature cocktail and zero-proof recipe creation, ergonomic speed-bar layout, pour-cost controls, prep-lab SOPs, and bar team certification. Excise/liquor licenses, bar fabrication, glassware, and tasting stock remain the Client's responsibility. Bespoke cocktail recipes and costing matrices are licensed exclusively to the contracted outlet upon full settlement."
+    },
+    {
+      label: "+ Hospitality Training",
+      title: "Hospitality Training & Academy Terms",
+      body: "On-property and pre-opening training academies cover front-of-house etiquette, fine-dining service choreography, barista/bartender technical labs, and supervisory coaching per the approved workshop calendar. The Client shall ensure staff attendance, training space, and demonstration supplies; rescheduling requires at least 5 days' prior written notice."
+    },
+    {
+      label: "+ Operations Management",
+      title: "Operations Management & Turnaround Terms",
+      body: "MILA shall conduct P&L diagnostics, mystery audits, inventory/vendor restructuring, shift roster optimization, and KPI governance reviews under the agreed turnaround roadmap. Financial improvements depend on timely implementation of MILA's operational recommendations and full transparency of POS, inventory, and accounting records by the Client."
+    },
+    {
+      label: "+ Recruitment & Talent",
+      title: "Recruitment & Talent Acquisition Terms",
+      body: "MILA Talent conducts discreet executive search, practical culinary/mixology trials, and pre-opening brigade mobilization. Placement fees are payable as per agreed milestones upon candidate joining. If a placed candidate resigns or is terminated for performance reasons within 60 days of joining (provided full placement fees were settled on time), MILA will provide one complimentary replacement search for the same role."
+    },
+    {
+      label: "+ Business & Concept Dev",
+      title: "Business & Concept Development Terms",
+      body: "MILA shall deliver catchment feasibility research, competitive positioning, original hospitality concept narratives, functional space briefs, and CAPEX/OPEX financial projections. Financial models represent good-faith industry estimates based on current market assumptions and do not constitute guaranteed revenue or profit projections."
+    },
+    {
+      label: "+ Management Solutions",
+      title: "Hospitality Management Solutions Terms",
+      body: "Under interim executive leadership, owner-representative asset stewardship, or monthly/quarterly advisory retainers, MILA provides strategic oversight, SOP compliance, and performance reporting while day-to-day statutory liabilities, payroll, vendor contracts, and insurance remain strictly with the property owner. Retainer fees are payable monthly in advance with 30 days' written notice for termination."
     },
     {
       label: "+ Non-Solicitation",
@@ -224,6 +249,7 @@
     defaultCurrency: "INR",
     defaultTaxMode: "NONE",
     defaultTaxRate: 18,
+    paperStyle: "bond",
     defaultTerms:
       "1. Payment is due within 7 days of invoice date unless otherwise agreed in writing.\n" +
       "2. Please quote the Invoice Number when paying via NEFT / IMPS / UPI.\n" +
@@ -604,16 +630,129 @@
   async function generateInvoicePdfBlob(inv, biz, defaultLogoPath) {
     const W = 1240;
     const H = 1754;
-    const M = 76;
+    const isBond = !biz || biz.paperStyle !== "classic";
+    const M = isBond ? 86 : 76;
     const CW = W - M * 2;
-    const FOOTER_LIMIT = H - 78;
+    const FOOTER_LIMIT = isBond ? (H - 112) : (H - 78);
     const t = calculateTotals(inv);
     const isQuote = isQuotationDoc(inv);
     const docTitleText = getDocLabel(inv.docType);
 
+    const [logoImg, sigImg] = await Promise.all([
+      loadImageSafe(biz.logoDataUrl || defaultLogoPath || "./icon-192.png"),
+      loadImageSafe(biz.signatureDataUrl || "")
+    ]);
+
     const canvases = [];
     let canvas;
     let ctx;
+
+    function drawBondPaperBackdrop(c) {
+      // Warm 100 GSM Executive Ivory Bond Paper base gradient
+      const bgGrad = c.createLinearGradient(0, 0, 0, H);
+      bgGrad.addColorStop(0, "#fdfaf1");
+      bgGrad.addColorStop(0.5, "#fbf6e9");
+      bgGrad.addColorStop(1, "#f9f2e1");
+      c.fillStyle = bgGrad;
+      c.fillRect(0, 0, W, H);
+
+      // Subtle warm edge vignette (natural cotton bond paper depth)
+      const vig = c.createRadialGradient(W / 2, H / 2, W * 0.25, W / 2, H / 2, H * 0.72);
+      vig.addColorStop(0, "rgba(255, 253, 247, 0)");
+      vig.addColorStop(1, "rgba(181, 152, 102, 0.08)");
+      c.fillStyle = vig;
+      c.fillRect(0, 0, W, H);
+
+      // Authentic laid-bond horizontal watermark lines & ultra-fine cotton grain
+      c.save();
+      c.strokeStyle = "rgba(166, 138, 86, 0.045)";
+      c.lineWidth = 1;
+      for (let ly = 24; ly < H; ly += 14) {
+        c.beginPath();
+        c.moveTo(0, ly);
+        c.lineTo(W, ly);
+        c.stroke();
+      }
+      // Fine deterministic cotton-fiber flecks (zero randomness flicker)
+      c.fillStyle = "rgba(155, 126, 76, 0.055)";
+      for (let i = 0; i < 420; i += 1) {
+        const fx = ((i * 7919) % (W - 40)) + 20;
+        const fy = ((i * 104729) % (H - 40)) + 20;
+        const fw = (i % 3) + 1;
+        c.fillRect(fx, fy, fw, 1.1);
+      }
+      c.restore();
+
+      // Subtle Center Executive Crest Watermark
+      c.save();
+      const wmY = H * 0.51;
+      if (logoImg) {
+        c.globalAlpha = 0.048;
+        const wmSize = 310;
+        drawRoundedRect(c, (W - wmSize) / 2, wmY - wmSize / 2 - 24, wmSize, wmSize, 42);
+        c.clip();
+        c.drawImage(logoImg, (W - wmSize) / 2, wmY - wmSize / 2 - 24, wmSize, wmSize);
+        c.restore();
+        c.save();
+      }
+      c.globalAlpha = 0.055;
+      c.textAlign = "center";
+      c.fillStyle = "#7e5f2d";
+      c.font = "bold 26px Georgia, serif";
+      c.fillText((biz.name || "MILA HOSPITALITY CONSULTANT").toUpperCase(), W / 2, wmY + 174);
+      c.restore();
+
+      // Classic Executive Double-Line Bond Paper Border Frame
+      const outPad = 32;
+      const inPad = 42;
+      c.strokeStyle = "#9d7b41";
+      c.lineWidth = 2.4;
+      c.strokeRect(outPad, outPad, W - outPad * 2, H - outPad * 2);
+
+      c.strokeStyle = "#cbb07c";
+      c.lineWidth = 1.1;
+      c.strokeRect(inPad, inPad, W - inPad * 2, H - inPad * 2);
+
+      // Architectural Gold Corner Flourishes (all 4 corners)
+      const cornerLen = 30;
+      c.strokeStyle = "#8a6830";
+      c.lineWidth = 3.2;
+      const corners = [
+        [outPad, outPad, 1, 1],
+        [W - outPad, outPad, -1, 1],
+        [outPad, H - outPad, 1, -1],
+        [W - outPad, H - outPad, -1, -1]
+      ];
+      corners.forEach(([cx, cy, dx, dy]) => {
+        c.beginPath();
+        c.moveTo(cx, cy + dy * cornerLen);
+        c.lineTo(cx, cy);
+        c.lineTo(cx + dx * cornerLen, cy);
+        c.stroke();
+
+        // Inner corner dot accent
+        c.fillStyle = "#9d7b41";
+        c.beginPath();
+        c.arc(cx + dx * 16, cy + dy * 16, 2.5, 0, Math.PI * 2);
+        c.fill();
+      });
+
+      // Top & Bottom Center Gold Diamond Filigree on Outer Border
+      [outPad, H - outPad].forEach((dy) => {
+        c.save();
+        c.fillStyle = "#fdfaf1";
+        c.fillRect(W / 2 - 22, dy - 7, 44, 14);
+        c.fillStyle = "#9d7b41";
+        c.beginPath();
+        c.moveTo(W / 2, dy - 6);
+        c.lineTo(W / 2 + 8, dy);
+        c.lineTo(W / 2, dy + 6);
+        c.lineTo(W / 2 - 8, dy);
+        c.closePath();
+        c.fill();
+        c.restore();
+      });
+    }
 
     function createFreshPage(isContinuation) {
       canvas = document.createElement("canvas");
@@ -622,46 +761,46 @@
       ctx = canvas.getContext("2d");
       canvases.push(canvas);
 
-      // Crisp White A4 background
-      ctx.fillStyle = "#ffffff";
-      ctx.fillRect(0, 0, W, H);
+      if (isBond) {
+        drawBondPaperBackdrop(ctx);
+      } else {
+        // Crisp White A4 background
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(0, 0, W, H);
 
-      // Top Champagne Gold Ribbon
-      const grad = ctx.createLinearGradient(0, 0, W, 0);
-      grad.addColorStop(0, "#7e5f2d");
-      grad.addColorStop(0.5, "#d6bd96");
-      grad.addColorStop(1, "#7e5f2d");
-      ctx.fillStyle = grad;
-      ctx.fillRect(0, 0, W, 16);
+        // Top Champagne Gold Ribbon
+        const grad = ctx.createLinearGradient(0, 0, W, 0);
+        grad.addColorStop(0, "#7e5f2d");
+        grad.addColorStop(0.5, "#d6bd96");
+        grad.addColorStop(1, "#7e5f2d");
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, W, 16);
+      }
 
       if (isContinuation) {
+        const contY = isBond ? 86 : 58;
         ctx.textAlign = "left";
         ctx.fillStyle = "#8f6f39";
         ctx.font = "bold 20px Georgia, serif";
-        ctx.fillText(`${docTitleText}  —  ${inv.invoiceNumber || ""}`, M, 58);
+        ctx.fillText(`${docTitleText}  —  ${inv.invoiceNumber || ""}`, M, contY);
 
         ctx.textAlign = "right";
         ctx.fillStyle = "#6e6558";
         ctx.font = "600 16px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
-        ctx.fillText(inv.clientCompany || inv.clientName || biz.name || "", W - M, 58);
+        ctx.fillText(inv.clientCompany || inv.clientName || biz.name || "", W - M, contY);
 
-        ctx.strokeStyle = "#e7decb";
+        ctx.strokeStyle = "#d9c7a4";
         ctx.lineWidth = 1.4;
         ctx.beginPath();
-        ctx.moveTo(M, 74);
-        ctx.lineTo(W - M, 74);
+        ctx.moveTo(M, contY + 16);
+        ctx.lineTo(W - M, contY + 16);
         ctx.stroke();
-        return 104;
+        return contY + 46;
       }
-      return 58;
+      return isBond ? 94 : 58;
     }
 
     let y = createFreshPage(false);
-
-    const [logoImg, sigImg] = await Promise.all([
-      loadImageSafe(biz.logoDataUrl || defaultLogoPath || "./icon-192.png"),
-      loadImageSafe(biz.signatureDataUrl || "")
-    ]);
 
     // ---- TOP DOCUMENT TITLE BANNER (Centered above logo & details — never overlaps) ----
     ctx.textAlign = "center";
@@ -1061,7 +1200,7 @@
         ctx.fillStyle = "#7a5b26";
         ctx.font = "bold 19px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
       } else {
-        ctx.fillStyle = "#ffffff";
+        ctx.fillStyle = isBond ? "rgba(253, 250, 241, 0.92)" : "#ffffff";
         ctx.fillRect(rightColX, ry, rightColW, rh);
         ctx.fillStyle = "#4e473e";
         ctx.font = "600 18px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
@@ -1096,8 +1235,8 @@
     if (!isQuote) {
       // ---- STANDARD INVOICE FOOTER: NOTES, TERMS & MILA SIGNATURE ----
       const footerY = Math.max(leftBottomY, bottomTopY + totalBoxH) + 28;
-      const clampedFooterY = Math.min(footerY, H - 300);
-      ctx.strokeStyle = "#e7decb";
+      const clampedFooterY = Math.min(footerY, isBond ? (H - 336) : (H - 300));
+      ctx.strokeStyle = "#d9c7a4";
       ctx.lineWidth = 1.5;
       ctx.beginPath();
       ctx.moveTo(M, clampedFooterY);
@@ -1132,7 +1271,7 @@
         });
       }
 
-      const sigBaseY = Math.max(clampedFooterY + 132, Math.min(H - 125, fy - 12));
+      const sigBaseY = Math.max(clampedFooterY + 126, Math.min(isBond ? (H - 160) : (H - 125), fy - 12));
       if (sigImg) {
         const maxSigW = 220;
         const maxSigH = 70;
@@ -1386,32 +1525,62 @@
       ctx.fillText("COMPANY SEAL / STAMP", sealX + sealW / 2, sealY + sealH / 2 + 5);
     }
 
-    // Bottom Colophon Bar on EVERY page (with Page X of N if multi-page)
+    // Bottom Colophon Bar on EVERY page (neatly inside Bond Paper frame when isBond)
     const totalPages = canvases.length;
     const colophonText = [biz.name, biz.email, biz.phone, biz.website].filter(Boolean).join("   •   ");
     canvases.forEach((pgCanvas, idx) => {
       const pctx = pgCanvas.getContext("2d");
-      pctx.fillStyle = "#faf7f0";
-      pctx.fillRect(0, H - 56, W, 56);
-      pctx.strokeStyle = "#ece5d8";
-      pctx.lineWidth = 1.4;
-      pctx.beginPath();
-      pctx.moveTo(0, H - 56);
-      pctx.lineTo(W, H - 56);
-      pctx.stroke();
+      if (isBond) {
+        const barX = 44;
+        const barW = W - 88;
+        const barTop = H - 94;
+        const barH = 50;
+        pctx.fillStyle = "rgba(242, 232, 210, 0.72)";
+        pctx.fillRect(barX, barTop, barW, barH);
+        pctx.strokeStyle = "#d5c29d";
+        pctx.lineWidth = 1.2;
+        pctx.beginPath();
+        pctx.moveTo(barX, barTop);
+        pctx.lineTo(barX + barW, barTop);
+        pctx.stroke();
 
-      pctx.fillStyle = "#766d5f";
-      pctx.font = "16px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
-      if (totalPages > 1) {
-        pctx.textAlign = "left";
-        pctx.fillText(colophonText, M, H - 22);
-        pctx.textAlign = "right";
-        pctx.fillStyle = "#8f6f39";
-        pctx.font = "bold 15.5px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
-        pctx.fillText(`Page ${idx + 1} of ${totalPages}`, W - M, H - 22);
+        const textY = barTop + 31;
+        pctx.fillStyle = "#685c49";
+        pctx.font = "15.5px Georgia, serif";
+        if (totalPages > 1) {
+          pctx.textAlign = "left";
+          pctx.fillText(colophonText, M, textY);
+          pctx.textAlign = "right";
+          pctx.fillStyle = "#8a6830";
+          pctx.font = "bold 15px Georgia, serif";
+          pctx.fillText(`Page ${idx + 1} of ${totalPages}`, W - M, textY);
+        } else {
+          pctx.textAlign = "center";
+          pctx.fillText(colophonText, W / 2, textY);
+        }
       } else {
-        pctx.textAlign = "center";
-        pctx.fillText(colophonText, W / 2, H - 22);
+        pctx.fillStyle = "#faf7f0";
+        pctx.fillRect(0, H - 56, W, 56);
+        pctx.strokeStyle = "#ece5d8";
+        pctx.lineWidth = 1.4;
+        pctx.beginPath();
+        pctx.moveTo(0, H - 56);
+        pctx.lineTo(W, H - 56);
+        pctx.stroke();
+
+        pctx.fillStyle = "#766d5f";
+        pctx.font = "16px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
+        if (totalPages > 1) {
+          pctx.textAlign = "left";
+          pctx.fillText(colophonText, M, H - 22);
+          pctx.textAlign = "right";
+          pctx.fillStyle = "#8f6f39";
+          pctx.font = "bold 15.5px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
+          pctx.fillText(`Page ${idx + 1} of ${totalPages}`, W - M, H - 22);
+        } else {
+          pctx.textAlign = "center";
+          pctx.fillText(colophonText, W / 2, H - 22);
+        }
       }
     });
 
@@ -1814,6 +1983,17 @@
               }),
               el("button", {
                 type: "button",
+                className: "mila-inv-btn mila-inv-btn-outline" + (state.business.paperStyle !== "classic" ? " is-on" : ""),
+                text: state.business.paperStyle !== "classic" ? "Paper: Bond Paper" : "Paper: Plain White",
+                onClick: () => {
+                  state.business.paperStyle = state.business.paperStyle !== "classic" ? "classic" : "bond";
+                  persistBusiness();
+                  render();
+                  notify(state.business.paperStyle !== "classic" ? "Switched to Executive Bond Paper design" : "Switched to Plain White paper");
+                }
+              }),
+              el("button", {
+                type: "button",
                 className: "mila-inv-btn mila-inv-btn-outline" + (state.cleanPreview ? " is-on" : ""),
                 text: state.cleanPreview ? "Edit Mode" : "Clean PDF View",
                 onClick: () => { state.cleanPreview = !state.cleanPreview; render(); }
@@ -1866,14 +2046,15 @@
       if (!state.draft) state.draft = createBlankDraft();
       const d = state.draft;
       const b = state.business;
+      const isBondPaper = b.paperStyle !== "classic";
 
       if (!state.cleanPreview) {
         wrap.appendChild(
           el("div", { className: "mila-inv-hint" }, [
             el("span", {
               text: isQuoteMode
-                ? "Tap anywhere on the white quotation page to customize services, rates, validity, GST, notes, or signature for your client. Save, Edit, Delete, Download PDF, or Share directly!"
-                : "Tap anywhere on the white invoice page to edit text, logo, client, rates, GST, bank/UPI, or signature. Save, Download PDF, or Share directly to WhatsApp!"
+                ? "Executive Bond Paper Sheet — tap anywhere to edit Work & Quotation, Terms & Conditions, or Acceptance & Confirmation. Save, Edit, Delete, Download PDF, or Share directly!"
+                : "Executive Bond Paper Invoice — tap anywhere to edit text, logo, client, rates, GST, bank/UPI, or signature. Save, Download PDF, or Share directly to WhatsApp!"
             }),
             el("strong", { text: d.id ? `Editing: ${d.invoiceNumber}` : "Auto-Saved Draft" })
           ])
@@ -1881,9 +2062,28 @@
       }
 
       const paper = el("article", {
-        className: "mila-pdf-paper" + (state.cleanPreview ? " preview-clean" : "")
+        className: "mila-pdf-paper" + (isBondPaper ? " paper-bond" : "") + (state.cleanPreview ? " preview-clean" : "")
       });
-      paper.appendChild(el("div", { className: "mila-pdf-ribbon" }));
+      if (!isBondPaper) {
+        paper.appendChild(el("div", { className: "mila-pdf-ribbon" }));
+      } else {
+        paper.appendChild(
+          el("div", { className: "mila-bond-frame", "aria-hidden": "true" }, [
+            el("span", { className: "mila-bond-corner tl" }),
+            el("span", { className: "mila-bond-corner tr" }),
+            el("span", { className: "mila-bond-corner bl" }),
+            el("span", { className: "mila-bond-corner br" }),
+            el("span", { className: "mila-bond-diamond top" }),
+            el("span", { className: "mila-bond-diamond bottom" })
+          ])
+        );
+        paper.appendChild(
+          el("div", { className: "mila-bond-watermark", "aria-hidden": "true" }, [
+            el("img", { src: logoSrc(), alt: "" }),
+            el("span", { text: (b.name || "MILA HOSPITALITY CONSULTANT").toUpperCase() })
+          ])
+        );
+      }
 
       const live = { summaryLabel: null, summaryBig: null, summarySub: null, wordsText: null, totalsHost: null, colophon: null };
 
@@ -2375,25 +2575,31 @@
         renderQuoteClauses();
 
         const clauseAddBar = el("div", { className: "mila-p-addbar editor-only" }, [
-          el("button", {
-            type: "button", className: "mila-p-addbtn", text: "+ Add Term / Clause",
-            onClick: () => {
-              d.termsClauses.push({ id: uid(), title: "Additional Term", body: "" });
-              persistDraft(); renderQuoteClauses();
-            }
-          }),
-          el("button", {
-            type: "button", className: "mila-p-preset", text: "Import from T&C Studio",
-            onClick: () => {
-              const imported = loadStudioTermsClauses();
-              if (!imported) {
-                notify("No custom Terms & Conditions saved yet — using MILA default clauses.");
-                return;
+          el("div", { style: "display:flex;flex-wrap:wrap;gap:8px;align-items:center;" }, [
+            el("button", {
+              type: "button", className: "mila-p-addbtn", text: "+ Add Term / Clause",
+              onClick: () => {
+                d.termsClauses.push({ id: uid(), title: "Additional Term", body: "" });
+                persistDraft(); renderQuoteClauses();
               }
-              d.termsClauses = imported;
-              persistDraft(); renderQuoteClauses();
-              notify(`Imported ${imported.length} clauses from Terms & Conditions Studio!`);
-            }
+            }),
+            el("button", {
+              type: "button", className: "mila-p-preset", text: "Import from T&C Studio",
+              onClick: () => {
+                const imported = loadStudioTermsClauses();
+                if (!imported) {
+                  notify("No custom Terms & Conditions saved yet — using MILA default clauses.");
+                  return;
+                }
+                d.termsClauses = imported;
+                persistDraft(); renderQuoteClauses();
+                notify(`Imported ${imported.length} clauses from Terms & Conditions Studio!`);
+              }
+            })
+          ]),
+          el("div", {
+            style: "font-size:10.5px;font-weight:700;letter-spacing:0.7px;text-transform:uppercase;color:#8f6f39;margin-top:4px;",
+            text: "Tap to Add Service-Specific Terms (8 MILA Services):"
           }),
           el("div", { className: "mila-p-presets" }, QUOTE_CLAUSE_PRESETS.map((pr) =>
             el("button", {

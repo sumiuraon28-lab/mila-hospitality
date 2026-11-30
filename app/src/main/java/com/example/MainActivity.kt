@@ -28,6 +28,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Login
 import androidx.compose.material.icons.outlined.Apartment
+import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.BusinessCenter
 import androidx.compose.material.icons.outlined.CollectionsBookmark
 import androidx.compose.material.icons.outlined.ContactMail
@@ -94,6 +95,11 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import com.example.ai.AiChatUserContext
+import com.example.ai.MilaAiConciergeFab
+import com.example.ai.MilaConciergeScreen
+import com.example.ai.MilaConciergeViewModel
+import com.example.ai.configureAppCheck
 import com.example.auth.SupabaseAuthClient
 import com.example.auth.SupabaseAuthValidator
 import com.example.auth.SupabaseCandidateSession
@@ -173,6 +179,7 @@ const val ROUTE_CAREERS = "careers"
 const val ROUTE_CONTACT = "contact_us"
 const val ROUTE_CLIENT_LOGIN = "client_login"
 const val ROUTE_JOB_SEEKER_LOGIN = "job_seeker_login"
+const val ROUTE_AI_CONCIERGE = "ai_concierge"
 
 private data class MilaPrimaryTab(
     val route: String,
@@ -217,6 +224,7 @@ private fun buildDrawerDirectory(services: List<ConsultancyService>): List<Drawe
         )
     }
     return staticTop + serviceEntries + listOf(
+        DrawerNavEntry(ROUTE_AI_CONCIERGE, "Ask MILA AI Concierge", "Connect", Icons.Outlined.AutoAwesome),
         DrawerNavEntry(ROUTE_CONTACT, "Contact Us", "Connect", Icons.Outlined.ContactMail)
     )
 }
@@ -227,6 +235,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        configureAppCheck(this, intent)
         MilaNotificationChannels.ensureChannelsCreated(this)
         captureOAuthRedirect(intent)
         enableEdgeToEdge(
@@ -878,6 +887,16 @@ private fun MilaAppShell(
                         }
                     )
                 },
+                floatingActionButton = {
+                    val showAiFab = currentRoute != ROUTE_AI_CONCIERGE &&
+                        currentRoute != ROUTE_CLIENT_LOGIN &&
+                        currentRoute != ROUTE_JOB_SEEKER_LOGIN
+                    if (showAiFab) {
+                        MilaAiConciergeFab(
+                            onClick = { navigateToRoute(ROUTE_AI_CONCIERGE) }
+                        )
+                    }
+                },
                 bottomBar = {
                     if (!useNavRail) {
                         NavigationBar(
@@ -1240,6 +1259,55 @@ private fun MilaAppShell(
                                         }
                                     },
                                     onSignOut = onSignOut
+                                )
+                            }
+                            composable(ROUTE_AI_CONCIERGE) {
+                                val conciergeViewModel: MilaConciergeViewModel = viewModel()
+                                val aiUserContext = remember(
+                                    clientProfile,
+                                    candidateProfile,
+                                    supabaseSession,
+                                    supabaseCandidateSession,
+                                    currentUser
+                                ) {
+                                    val resolvedName = clientProfile?.fullName?.takeIf { it.isNotBlank() }
+                                        ?: candidateProfile?.fullName?.takeIf { it.isNotBlank() }
+                                        ?: supabaseSession?.metadata?.fullName?.takeIf { it.isNotBlank() }
+                                        ?: supabaseCandidateSession?.profile?.fullName?.takeIf { it.isNotBlank() }
+                                        ?: currentUser?.displayName.orEmpty()
+                                    val resolvedEmail = clientProfile?.email?.takeIf { it.isNotBlank() }
+                                        ?: candidateProfile?.email?.takeIf { it.isNotBlank() }
+                                        ?: supabaseSession?.email?.takeIf { it.isNotBlank() }
+                                        ?: supabaseCandidateSession?.email?.takeIf { it.isNotBlank() }
+                                        ?: currentUser?.email.orEmpty()
+                                    val resolvedPhone = clientProfile?.mobileNumber?.takeIf { it.isNotBlank() }
+                                        ?: candidateProfile?.mobileNumber?.takeIf { it.isNotBlank() }
+                                        ?: supabaseSession?.metadata?.mobileNumber?.takeIf { it.isNotBlank() }
+                                        ?: supabaseCandidateSession?.profile?.mobileNumber.orEmpty()
+                                    val resolvedRole = when {
+                                        supabaseCandidateSession != null && supabaseSession == null -> "CANDIDATE"
+                                        isClientSignedIn -> "CLIENT"
+                                        else -> "GUEST"
+                                    }
+                                    AiChatUserContext(
+                                        name = resolvedName,
+                                        email = resolvedEmail,
+                                        phone = resolvedPhone,
+                                        role = resolvedRole,
+                                        supabaseAccessToken = supabaseSession?.accessToken
+                                            ?: supabaseCandidateSession?.accessToken
+                                    )
+                                }
+                                MilaConciergeScreen(
+                                    viewModel = conciergeViewModel,
+                                    services = services,
+                                    vacancies = vacancies,
+                                    contactDetails = contactDetails,
+                                    userContext = aiUserContext,
+                                    onRequestConsultation = { serviceType ->
+                                        consultationSheetType = serviceType
+                                    },
+                                    onBack = { navController.popBackStack() }
                                 )
                             }
                         }

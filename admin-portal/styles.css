@@ -2837,5 +2837,136 @@ body.is-offline .live-micro-pill .live-dot {
   }
 }
 
+/* =========================================================
+   EXECUTIVE 100 GSM BOND PAPER DESIGN (INVOICES & QUOTATIONS)
+   ========================================================= */
+.mila-pdf-paper.paper-bond {
+  position: relative;
+  background-color: #fbf6e9;
+  background-image:
+    radial-gradient(ellipse at 50% 45%, rgba(255, 253, 247, 0.72) 0%, rgba(181, 152, 102, 0.11) 100%),
+    repeating-linear-gradient(
+      to bottom,
+      rgba(166, 138, 86, 0.045) 0px,
+      rgba(166, 138, 86, 0.045) 1px,
+      transparent 1px,
+      transparent 12px
+    );
+  border-radius: 6px;
+  box-shadow:
+    0 24px 64px rgba(0, 0, 0, 0.62),
+    inset 0 0 0 1px rgba(157, 123, 65, 0.25);
+}
+
+.mila-bond-frame {
+  position: absolute;
+  inset: 14px;
+  border: 2px solid #9d7b41;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.mila-bond-frame::before {
+  content: "";
+  position: absolute;
+  inset: 5px;
+  border: 1px solid #cbb07c;
+}
+
+.mila-bond-corner {
+  position: absolute;
+  width: 18px;
+  height: 18px;
+  border-color: #8a6830;
+  border-style: solid;
+}
+
+.mila-bond-corner.tl { top: -2px; left: -2px; border-width: 3px 0 0 3px; }
+.mila-bond-corner.tr { top: -2px; right: -2px; border-width: 3px 3px 0 0; }
+.mila-bond-corner.bl { bottom: -2px; left: -2px; border-width: 0 0 3px 3px; }
+.mila-bond-corner.br { bottom: -2px; right: -2px; border-width: 0 3px 3px 0; }
+
+.mila-bond-diamond {
+  position: absolute;
+  left: 50%;
+  width: 10px;
+  height: 10px;
+  background: #9d7b41;
+  transform: translateX(-50%) rotate(45deg);
+  box-shadow: 0 0 0 4px #fbf6e9;
+}
+
+.mila-bond-diamond.top { top: -6px; }
+.mila-bond-diamond.bottom { bottom: -6px; }
+
+.mila-bond-watermark {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  opacity: 0.055;
+  pointer-events: none;
+  user-select: none;
+  z-index: 0;
+}
+
+.mila-bond-watermark img {
+  width: 190px;
+  height: 190px;
+  border-radius: 26px;
+  object-fit: cover;
+  filter: sepia(0.5);
+}
+
+.mila-bond-watermark span {
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: 2.2px;
+  color: #7e5f2d;
+  white-space: nowrap;
+}
+
+.mila-pdf-paper.paper-bond .mila-pdf-inner {
+  position: relative;
+  z-index: 1;
+  padding: 38px 38px 26px;
+}
+
+.mila-pdf-paper.paper-bond .mila-p-summary,
+.mila-pdf-paper.paper-bond .mila-p-words,
+.mila-pdf-paper.paper-bond .mila-p-bank,
+.mila-pdf-paper.paper-bond .mila-p-totals,
+.mila-pdf-paper.paper-bond .mila-p-acceptance {
+  background: rgba(246, 239, 223, 0.72);
+  border-color: #d5c29d;
+}
+
+.mila-pdf-paper.paper-bond .mila-p-sealbox {
+  background: rgba(253, 250, 241, 0.85);
+}
+
+.mila-pdf-paper.paper-bond .mila-p-colophon {
+  position: relative;
+  z-index: 1;
+  margin: 0 21px 21px;
+  border-top: 1px solid #d5c29d;
+  background: rgba(242, 232, 210, 0.65);
+  font-family: Georgia, "Times New Roman", serif;
+  color: #685c49;
+}
+
+@media (max-width: 720px) {
+  .mila-bond-frame { inset: 8px; }
+  .mila-pdf-paper.paper-bond .mila-pdf-inner { padding: 26px 20px 18px; }
+  .mila-pdf-paper.paper-bond .mila-p-colophon { margin: 0 14px 14px; }
+  .mila-bond-watermark img { width: 130px; height: 130px; }
+  .mila-bond-watermark span { font-size: 11px; letter-spacing: 1.4px; }
+}
+
 
 

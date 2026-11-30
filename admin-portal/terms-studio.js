@@ -78,29 +78,49 @@
 
   const CLAUSE_PRESETS = [
     {
-      label: "+ Recruitment Replacement Guarantee",
-      title: "Recruitment Replacement Guarantee",
-      body: "In the event a candidate placed by MILA Hospitality Consultant resigns or is terminated for performance reasons within 60 days of joining (provided full placement fees were settled on time), MILA will provide one complimentary replacement search for the same role."
+      label: "+ Pre-Opening Consultancy",
+      title: "Hospitality Pre-Opening Consultancy Terms",
+      body: "MILA Hospitality Consultant shall govern the pre-opening critical path, OS&E/FF&E specification advisory, departmental SOP manuals, manning guides, and mock-stay/dry-run readiness as scheduled. Final civil handover, statutory licenses, vendor purchase orders, and capital approvals remain the Client's responsibility; site delays will proportionally adjust launch milestones."
     },
     {
-      label: "+ Bar & Mixology Program IP",
-      title: "Signature Beverage & Mixology Program Usage",
-      body: "All bespoke cocktail recipes, costing matrices, glassware specifications, and bar setup blueprints crafted by MILA are licensed exclusively for the specified outlet upon full payment and may not be resold or replicated across additional properties without written consent."
+      label: "+ Restaurant & Café Dev",
+      title: "Restaurant & Café Development Terms",
+      body: "MILA shall deliver concept positioning, commercial kitchen and espresso bar workflow schematics, standardized costed recipes, menu engineering, vendor recommendations, and soft-launch calibration. Equipment procurement, civil/MEP execution, FSSAI/municipal permits, and raw ingredient sourcing costs are borne directly by the Client."
     },
     {
-      label: "+ Pre-Opening Handover & Sign-Off",
-      title: "Pre-Opening Handover & Sign-Off",
-      body: "Project completion shall be confirmed via a formal soft-launch walkthrough and handover checklist. Post-handover operational support, audits, or menu refreshes can be continued under a separate monthly retainer agreement."
+      label: "+ Bar & Beverage Consultancy",
+      title: "Bar & Beverage Consultancy Terms",
+      body: "MILA's beverage program covers signature cocktail and zero-proof recipe creation, ergonomic speed-bar layout, pour-cost controls, prep-lab SOPs, and bar team certification. Excise/liquor licenses, bar fabrication, glassware, and tasting stock remain the Client's responsibility. Bespoke cocktail recipes and costing matrices are licensed exclusively to the contracted outlet upon full settlement."
     },
     {
-      label: "+ Non-Solicitation of Consultants",
-      title: "Non-Solicitation",
-      body: "During the engagement and for 12 months thereafter, the Client agrees not to directly hire or engage MILA's consultants, trainers, or associates outside of MILA Hospitality Consultant without prior written approval."
+      label: "+ Hospitality Training",
+      title: "Hospitality Training & Academy Terms",
+      body: "On-property and pre-opening training academies cover front-of-house etiquette, fine-dining service choreography, barista/bartender technical labs, and supervisory coaching per the approved workshop calendar. The Client shall ensure staff attendance, training space, and demonstration supplies; rescheduling requires at least 5 days' prior written notice."
     },
     {
-      label: "+ Third-Party Vendors & Licensing",
-      title: "Third-Party Vendors & Statutory Licenses",
-      body: "While MILA may recommend trusted kitchen equipment suppliers, architects, or beverage partners, final contracts, statutory permits (FSSAI, liquor, fire, municipal), and vendor payments remain the direct responsibility of the Client."
+      label: "+ Operations Management",
+      title: "Operations Management & Turnaround Terms",
+      body: "MILA shall conduct P&L diagnostics, mystery audits, inventory/vendor restructuring, shift roster optimization, and KPI governance reviews under the agreed turnaround roadmap. Financial improvements depend on timely implementation of MILA's operational recommendations and full transparency of POS, inventory, and accounting records by the Client."
+    },
+    {
+      label: "+ Recruitment & Talent",
+      title: "Recruitment & Talent Acquisition Terms",
+      body: "MILA Talent conducts discreet executive search, practical culinary/mixology trials, and pre-opening brigade mobilization. Placement fees are payable as per agreed milestones upon candidate joining. If a placed candidate resigns or is terminated for performance reasons within 60 days of joining (provided full placement fees were settled on time), MILA will provide one complimentary replacement search for the same role."
+    },
+    {
+      label: "+ Business & Concept Dev",
+      title: "Business & Concept Development Terms",
+      body: "MILA shall deliver catchment feasibility research, competitive positioning, original hospitality concept narratives, functional space briefs, and CAPEX/OPEX financial projections. Financial models represent good-faith industry estimates based on current market assumptions and do not constitute guaranteed revenue or profit projections."
+    },
+    {
+      label: "+ Management Solutions",
+      title: "Hospitality Management Solutions Terms",
+      body: "Under interim executive leadership, owner-representative asset stewardship, or monthly/quarterly advisory retainers, MILA provides strategic oversight, SOP compliance, and performance reporting while day-to-day statutory liabilities, payroll, vendor contracts, and insurance remain strictly with the property owner. Retainer fees are payable monthly in advance with 30 days' written notice for termination."
+    },
+    {
+      label: "+ Non-Solicitation",
+      title: "Non-Solicitation of Consultants",
+      body: "During the engagement and for 12 months thereafter, the Client agrees not to directly hire or engage MILA's consultants, trainers, or associates outside MILA Hospitality Consultant without prior written approval."
     }
   ];
 
