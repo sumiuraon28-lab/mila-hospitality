@@ -13,44 +13,48 @@
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
   <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png" />
-  <link rel="stylesheet" href="./styles.css?v=20261129e" />
+  <link rel="stylesheet" href="./styles.css?v=20261129f" />
 </head>
 <body>
-  <!-- Auth Gate (Matches MILA Android Email OTP Entry) -->
+  <!-- Auth Gate (Compulsory Full Name + Valid 10-Digit Mobile + Continue with Google) -->
   <section id="authGateView" class="auth-gate hidden">
     <div class="auth-card">
       <img class="crest-badge-img" src="./apple-touch-icon.png" alt="MILA Hospitality Crest" />
       <div class="eyebrow">MILA HOSPITALITY CONSULTANT</div>
       <h1 class="serif">Your Partner in Hospitality Growth</h1>
-      <p class="muted-copy">Sign in with a 6-digit email verification code to explore MILA Consultancy, MILA Talent, and MILA Academy.</p>
+      <p id="authSubtitle" class="muted-copy">Enter your full name and valid 10-digit mobile number, then continue with your Google account.</p>
 
       <div id="authError" class="alert-box alert-error hidden"></div>
       <div id="authSuccess" class="alert-box alert-success hidden"></div>
 
-      <form id="otpRequestForm" class="stack-12">
+      <form id="googleEntryForm" class="stack-12">
         <div class="field">
-          <label for="authFullName">Full Name (Optional for Returning Members)</label>
-          <input id="authFullName" type="text" autocomplete="name" placeholder="Your full name" />
+          <label for="authFullName">Full Name *</label>
+          <input id="authFullName" type="text" required autocomplete="name" maxlength="80" placeholder="e.g., Rahul Sharma" />
         </div>
         <div class="field">
-          <label for="authEmail">Email Address *</label>
-          <input id="authEmail" type="email" required autocomplete="email" placeholder="you@company.com" />
+          <label for="authMobile">10-Digit Mobile Number (+91) *</label>
+          <input id="authMobile" type="tel" inputmode="numeric" required maxlength="10" autocomplete="tel-national" placeholder="9820000000" />
+          <div id="authMobileHint" style="font-size:12px;color:#989082;margin-top:4px;">0 / 10 digits required</div>
         </div>
-        <button id="sendOtpBtn" type="submit" class="btn btn-gold btn-full">Send 6-Digit Login Code</button>
+        <button id="googleSignInBtn" type="submit" class="btn btn-gold btn-full">Continue with Google</button>
       </form>
 
-      <form id="otpVerifyForm" class="stack-12 hidden">
+      <form id="completeProfileForm" class="stack-12 hidden">
+        <div id="completeProfileEmail" style="font-size:12px;color:#d4af7a;font-weight:600;"></div>
         <div class="field">
-          <label for="authOtpCode">6-Digit Code Sent to Your Email *</label>
-          <input id="authOtpCode" type="text" inputmode="numeric" maxlength="8" autocomplete="one-time-code" placeholder="Enter 6-digit code" required />
+          <label for="completeFullName">Full Name *</label>
+          <input id="completeFullName" type="text" required autocomplete="name" maxlength="80" placeholder="e.g., Rahul Sharma" />
         </div>
-        <button id="verifyOtpBtn" type="submit" class="btn btn-gold btn-full">Verify &amp; Enter MILA App</button>
-        <button id="changeEmailBtn" type="button" class="btn btn-outline btn-full">Change Email / Resend Code</button>
+        <div class="field">
+          <label for="completeMobile">10-Digit Mobile Number (+91) *</label>
+          <input id="completeMobile" type="tel" inputmode="numeric" required maxlength="10" autocomplete="tel-national" placeholder="9820000000" />
+          <div id="completeMobileHint" style="font-size:12px;color:#989082;margin-top:4px;">0 / 10 digits required</div>
+        </div>
+        <button id="completeProfileSaveBtn" type="submit" class="btn btn-gold btn-full">Save &amp; Enter MILA App</button>
+        <button id="completeProfileSignOutBtn" type="button" class="btn btn-ghost btn-full">Use Different Google Account</button>
       </form>
 
-      <button id="guestBrowseBtn" type="button" class="btn btn-ghost btn-full" style="margin-top:4px;">
-        Browse Services Without Signing In
-      </button>
       <button id="authInstallBtn" type="button" class="btn btn-outline btn-full hidden">
         Install MILA App on iPhone (Free)
       </button>
@@ -139,6 +143,6 @@
   <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
   <script src="./config.js"></script>
-  <script src="./app.js?v=20261129e"></script>
+  <script src="./app.js?v=20261129f"></script>
 </body>
 </html>

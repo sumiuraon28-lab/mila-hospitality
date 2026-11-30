@@ -135,9 +135,9 @@ import com.example.ui.screens.AboutUsScreen
 import com.example.ui.screens.AdvisoryScreen
 import com.example.ui.screens.AtelierScreen
 import com.example.ui.screens.ClientLoginScreen
+import com.example.ui.screens.CompulsoryGoogleProfileScreen
 import com.example.ui.screens.ContactUsScreen
 import com.example.ui.screens.EnquiryConfirmationDialog
-import com.example.ui.screens.GoogleMobilePromptDialog
 import com.example.ui.screens.IndustriesWeServeScreen
 import com.example.ui.screens.JobSeekerLoginScreen
 import com.example.ui.screens.MilaAuthEntryScreen
@@ -638,26 +638,155 @@ private fun MilaAppShell(
 
     val clientProfile = (clientProfileState as? UiState.Success)?.data
     val candidateProfile = (candidateProfileState as? UiState.Success)?.data
-    var googleMobilePromptDismissed by remember(currentUser?.uid, supabaseSession?.userId) { mutableStateOf(false) }
+    var savedVerifiedMobile by remember(currentUser?.uid, supabaseSession?.userId) { mutableStateOf<String?>(null) }
+    var savedVerifiedName by remember(currentUser?.uid, supabaseSession?.userId) { mutableStateOf<String?>(null) }
     var isSavingGoogleMobile by remember { mutableStateOf(false) }
     var googleMobileError by remember { mutableStateOf<String?>(null) }
 
-    val existingGooglePhone = remember(clientProfile?.mobileNumber, supabaseSession?.metadata?.mobileNumber) {
-        clientProfile?.mobileNumber?.let { SupabaseAuthValidator.normalizePhoneE164(it) }
-            ?: supabaseSession?.metadata?.mobileNumber?.let { SupabaseAuthValidator.normalizePhoneE164(it) }
+    // If the user filled Name + 10-digit Mobile on the Google Sign-In screen before authenticating,
+    // immediately persist it into Firestore & Supabase without asking twice.
+    LaunchedEffect(currentUser?.uid, supabaseSession?.userId, clientProfileState) {
+        val pending = supabaseAuthClient.loadPendingGoogleProfile() ?: return@LaunchedEffect
+        val (pendingName, pendingMobile) = pending
+        savedVerifiedName = pendingName
+        savedVerifiedMobile = pendingMobile
+        val resolvedEmail = currentUser?.email?.takeIf { it.isNotBlank() }
+            ?: supabaseSession?.email.orEmpty()
+        if (supabaseSession != null) {
+            supabaseAuthClient.updateQuickMemberDetails(
+                fullName = pendingName,
+                mobileNumber = pendingMobile,
+                optionalEmail = resolvedEmail
+            )
+        }
+        if (mandatesViewModel != null && clientProfileState !is UiState.Loading) {
+            val baseProfile = clientProfile ?: ClientProfile(
+                fullName = pendingName,
+                email = resolvedEmail,
+                mobileNumber = pendingMobile,
+                companyName = "MILA Hospitality Member",
+                designation = "Client",
+                city = "India"
+            )
+            mandatesViewModel.saveClientProfile(
+                baseProfile.copy(
+                    fullName = pendingName,
+                    email = resolvedEmail.ifBlank { baseProfile.email },
+                    mobileNumber = pendingMobile
+                )
+            ) {}
+        }
+        supabaseAuthClient.clearPendingGoogleProfile()
     }
 
-    val shouldPromptGoogleMobile = remember(
-        currentUser?.uid,
-        supabaseSession?.userId,
-        clientProfileState,
-        existingGooglePhone,
-        googleMobilePromptDismissed
+    val existingGooglePhone = remember(
+        savedVerifiedMobile,
+        clientProfile?.mobileNumber,
+        supabaseSession?.metadata?.mobileNumber
     ) {
-        (currentUser != null || supabaseSession != null) &&
-            existingGooglePhone == null &&
-            clientProfileState !is UiState.Loading &&
-            !googleMobilePromptDismissed
+        savedVerifiedMobile?.let { SupabaseAuthValidator.validateStrict10DigitMobile(it) }
+            ?: clientProfile?.mobileNumber?.let { SupabaseAuthValidator.validateStrict10DigitMobile(it) }
+            ?: supabaseSession?.metadata?.mobileNumber?.let { SupabaseAuthValidator.validateStrict10DigitMobile(it) }
+    }
+
+    val existingGoogleName = remember(
+        savedVerifiedName,
+        clientProfile?.fullName,
+        supabaseSession?.metadata?.fullName
+    ) {
+        savedVerifiedName?.let { SupabaseAuthValidator.validateFullName(it) }
+            ?: clientProfile?.fullName?.takeIf { !it.equals("MILA Member", ignoreCase = true) }
+                ?.let { SupabaseAuthValidator.validateFullName(it) }
+            ?: supabaseSession?.metadata?.fullName?.takeIf { !it.equals("MILA Member", ignoreCase = true) }
+                ?.let { SupabaseAuthValidator.validateFullName(it) }
+    }
+
+    val isWaitingProfileLoad = (currentUser != null || supabaseSession != null) &&
+        existingGooglePhone == null &&
+        clientProfileState is UiState.Loading
+
+    val mustCompleteCompulsoryProfile = (currentUser != null || supabaseSession != null) &&
+        !isWaitingProfileLoad &&
+        (existingGooglePhone == null || existingGoogleName == null)
+
+    if (isWaitingProfileLoad) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(MilaCharcoalDeep),
+            contentAlignment = Alignment.Center
+        ) {
+            CircularProgressIndicator(color = MilaChampagneGold)
+        }
+        return
+    }
+
+    if (mustCompleteCompulsoryProfile) {
+        val promptEmail = currentUser?.email?.takeIf { it.isNotBlank() }
+            ?: supabaseSession?.email.orEmpty()
+        val initialGoogleName = remember(
+            currentUser?.uid,
+            supabaseSession?.userId,
+            clientProfile?.fullName,
+            supabaseSession?.metadata?.fullName,
+            currentUser?.displayName
+        ) {
+            clientProfile?.fullName?.trim()?.takeIf { it.length >= 2 && !it.equals("MILA Member", ignoreCase = true) }
+                ?: supabaseSession?.metadata?.fullName?.trim()?.takeIf { it.length >= 2 && !it.equals("MILA Member", ignoreCase = true) }
+                ?: currentUser?.displayName?.trim().orEmpty()
+        }
+        CompulsoryGoogleProfileScreen(
+            initialName = initialGoogleName,
+            userEmail = promptEmail,
+            isSaving = isSavingGoogleMobile,
+            errorMessage = googleMobileError,
+            onSave = { cleanName, normalizedMobile ->
+                scope.launch {
+                    isSavingGoogleMobile = true
+                    googleMobileError = null
+                    val baseProfile = clientProfile ?: ClientProfile(
+                        fullName = cleanName,
+                        email = promptEmail,
+                        mobileNumber = normalizedMobile,
+                        companyName = "MILA Hospitality Member",
+                        designation = "Client",
+                        city = "India"
+                    )
+                    if (supabaseSession != null) {
+                        val supaResult = supabaseAuthClient.updateQuickMemberDetails(
+                            fullName = cleanName,
+                            mobileNumber = normalizedMobile,
+                            optionalEmail = promptEmail
+                        )
+                        if (supaResult.isFailure && mandatesViewModel == null) {
+                            isSavingGoogleMobile = false
+                            googleMobileError = supaResult.exceptionOrNull()?.localizedMessage
+                                ?: "Could not save your mobile number. Please check your connection and try again."
+                            return@launch
+                        }
+                    }
+                    if (mandatesViewModel != null) {
+                        mandatesViewModel.saveClientProfile(
+                            baseProfile.copy(
+                                fullName = cleanName,
+                                email = promptEmail.ifBlank { baseProfile.email },
+                                mobileNumber = normalizedMobile
+                            )
+                        ) {
+                            isSavingGoogleMobile = false
+                            savedVerifiedName = cleanName
+                            savedVerifiedMobile = normalizedMobile
+                        }
+                    } else {
+                        isSavingGoogleMobile = false
+                        savedVerifiedName = cleanName
+                        savedVerifiedMobile = normalizedMobile
+                    }
+                }
+            },
+            onSignOut = onSignOut
+        )
+        return
     }
 
     val savedRoleIds: Set<String> = remember(savedRolesState, supabaseSavedRoles) {
@@ -1252,70 +1381,5 @@ private fun MilaAppShell(
                 }
             )
         }
-    }
-
-    if (shouldPromptGoogleMobile && (currentUser != null || supabaseSession != null)) {
-        val promptEmail = currentUser?.email?.takeIf { it.isNotBlank() }
-            ?: supabaseSession?.email.orEmpty()
-        val initialGoogleName = remember(
-            currentUser?.uid,
-            supabaseSession?.userId,
-            clientProfile?.fullName,
-            supabaseSession?.metadata?.fullName,
-            currentUser?.displayName
-        ) {
-            clientProfile?.fullName?.trim()?.takeIf { it.length >= 2 }
-                ?: supabaseSession?.metadata?.fullName?.trim()?.takeIf { it.length >= 2 && !it.equals("MILA Member", ignoreCase = true) }
-                ?: currentUser?.displayName?.trim().orEmpty()
-        }
-        GoogleMobilePromptDialog(
-            initialName = initialGoogleName,
-            userEmail = promptEmail,
-            isSaving = isSavingGoogleMobile,
-            errorMessage = googleMobileError,
-            onSave = { cleanName, normalizedMobile ->
-                scope.launch {
-                    isSavingGoogleMobile = true
-                    googleMobileError = null
-                    val baseProfile = clientProfile ?: ClientProfile(
-                        fullName = cleanName,
-                        email = promptEmail,
-                        mobileNumber = normalizedMobile,
-                        companyName = "MILA Hospitality Member",
-                        designation = "Client",
-                        city = "India"
-                    )
-                    if (supabaseSession != null) {
-                        supabaseAuthClient.updateQuickMemberDetails(
-                            fullName = cleanName,
-                            mobileNumber = normalizedMobile,
-                            optionalEmail = promptEmail
-                        )
-                    }
-                    if (mandatesViewModel != null) {
-                        mandatesViewModel.saveClientProfile(
-                            baseProfile.copy(
-                                fullName = cleanName,
-                                email = promptEmail.ifBlank { baseProfile.email },
-                                mobileNumber = normalizedMobile
-                            )
-                        ) {
-                            isSavingGoogleMobile = false
-                            googleMobilePromptDismissed = true
-                            scope.launch {
-                                snackbarHostState.showSnackbar("Welcome, $cleanName! Mobile number saved.")
-                            }
-                        }
-                    } else {
-                        isSavingGoogleMobile = false
-                        googleMobilePromptDismissed = true
-                        scope.launch {
-                            snackbarHostState.showSnackbar("Welcome, $cleanName! Mobile number saved.")
-                        }
-                    }
-                }
-            },
-            onSkip = { googleMobilePromptDismissed = true }
-        )
     }
 }

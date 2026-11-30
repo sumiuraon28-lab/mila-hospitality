@@ -2,9 +2,72 @@
   "use strict";
 
   const SHARED_PUBLIC_ENDPOINT_KEY = "mila_admin_public_endpoint_v1";
+  const PENDING_GOOGLE_PROFILE_KEY = "mila_pending_google_profile_v1";
   const SESSION_DB_NAME = "mila_ios_session_db_v1";
   const SESSION_STORE = "session";
   const SESSION_KEY = "active";
+
+  const BLOCKED_FAKE_MOBILES = new Set([
+    "1234567890",
+    "0123456789",
+    "9876543210",
+    "6789012345",
+    "7890123456",
+    "8901234567",
+    "9012345678"
+  ]);
+
+  function validateFullName(raw) {
+    const cleaned = String(raw || "").trim().replace(/\s+/g, " ");
+    const letters = (cleaned.match(/[a-zA-Z]/g) || []).length;
+    return cleaned.length >= 2 && letters >= 2 ? cleaned : null;
+  }
+
+  function validateStrict10DigitMobile(raw) {
+    const digits = String(raw || "").replace(/\D/g, "");
+    let local10 = "";
+    if (digits.length === 10) local10 = digits;
+    else if (digits.length === 12 && digits.startsWith("91")) local10 = digits.slice(2);
+    else if (digits.length === 11 && digits.startsWith("0")) local10 = digits.slice(1);
+    else return null;
+    if (local10.length !== 10) return null;
+    if (!/^[6-9]\d{9}$/.test(local10)) return null;
+    if (new Set(local10.split("")).size <= 1) return null;
+    if (BLOCKED_FAKE_MOBILES.has(local10)) return null;
+    return "+91" + local10;
+  }
+
+  function savePendingGoogleProfile(fullName, normalizedMobile) {
+    try {
+      window.localStorage.setItem(
+        PENDING_GOOGLE_PROFILE_KEY,
+        JSON.stringify({ fullName, mobileNumber: normalizedMobile, ts: Date.now() })
+      );
+    } catch {
+      // ignore
+    }
+  }
+
+  function loadPendingGoogleProfile() {
+    try {
+      const raw = JSON.parse(window.localStorage.getItem(PENDING_GOOGLE_PROFILE_KEY) || "null");
+      if (!raw) return null;
+      const name = validateFullName(raw.fullName);
+      const mobile = validateStrict10DigitMobile(raw.mobileNumber);
+      if (name && mobile) return { fullName: name, mobileNumber: mobile };
+    } catch {
+      // ignore
+    }
+    return null;
+  }
+
+  function clearPendingGoogleProfile() {
+    try {
+      window.localStorage.removeItem(PENDING_GOOGLE_PROFILE_KEY);
+    } catch {
+      // ignore
+    }
+  }
 
   function isSecretKey(raw) {
     const k = String(raw || "").trim();
@@ -618,6 +681,19 @@
     return json;
   }
 
+  async function fetchRemoteUserProfile() {
+    if (!state.user || !state.user.id || !state.accessToken) return null;
+    try {
+      const rows = await supaFetch(
+        "/rest/v1/user_profiles?id=eq." + encodeURIComponent(state.user.id) + "&select=full_name,mobile_number,email&limit=1"
+      );
+      if (Array.isArray(rows) && rows.length) return rows[0];
+    } catch {
+      // ignore
+    }
+    return null;
+  }
+
   async function syncLoggedInUserProfile() {
     if (!state.user || !state.user.id || !state.accessToken) return;
     const displayName = state.user.fullName || state.user.email.split("@")[0] || "MILA Member";
@@ -628,6 +704,9 @@
       account_type: "CLIENT",
       updated_at: new Date().toISOString()
     };
+    if (state.user.mobileNumber && validateStrict10DigitMobile(state.user.mobileNumber)) {
+      body.mobile_number = validateStrict10DigitMobile(state.user.mobileNumber);
+    }
     try {
       await supaFetch("/rest/v1/user_profiles?on_conflict=id", {
         method: "POST",
@@ -2215,112 +2294,234 @@
     showToast("Signed out.");
   }
 
-  // Auth OTP Flow
+  // Auth Google + Compulsory Name & 10-Digit Mobile Flow
   function setAuthMessage(errMsg, okMsg) {
     const e = document.getElementById("authError");
     const s = document.getElementById("authSuccess");
+    if (!e || !s) return;
     e.classList.toggle("hidden", !errMsg);
     s.classList.toggle("hidden", !okMsg);
     if (errMsg) e.textContent = errMsg;
     if (okMsg) s.textContent = okMsg;
   }
 
-  async function handleSendOtp(ev) {
-    ev.preventDefault();
-    setAuthMessage("", "");
-    const email = document.getElementById("authEmail").value.trim().toLowerCase();
-    const fullName = document.getElementById("authFullName").value.trim();
-    if (!email || !email.includes("@")) {
-      setAuthMessage("Please enter a valid email address.", "");
-      return;
-    }
-    if (!isConfigured()) {
-      setAuthMessage("Connect Supabase secrets during GitHub Actions build or tap Browse Services below.", "");
-      return;
-    }
-    const btn = document.getElementById("sendOtpBtn");
-    btn.disabled = true;
-    btn.textContent = "Sending 6-Digit Code...";
-    try {
-      const res = await fetch(state.supabaseUrl + "/auth/v1/otp", {
-        method: "POST",
-        headers: { apikey: state.supabaseAnonKey, "Content-Type": "application/json" },
-        body: JSON.stringify({
-          email,
-          create_user: true,
-          data: fullName ? { full_name: fullName } : {}
-        })
-      });
-      const json = await res.json().catch(() => null);
-      if (!res.ok) {
-        throw new Error((json && (json.msg || json.message || json.error_description)) || "Could not send login code.");
-      }
-      state.pendingOtpEmail = email;
-      state.pendingFullName = fullName;
-      document.getElementById("otpRequestForm").classList.add("hidden");
-      document.getElementById("otpVerifyForm").classList.remove("hidden");
-      setAuthMessage("", "6-digit verification code sent to " + email + ". Check your inbox.");
-    } catch (err) {
-      setAuthMessage(err.message || "Could not send verification code.", "");
-    } finally {
-      btn.disabled = false;
-      btn.textContent = "Send 6-Digit Login Code";
+  function updateMobileHint(inputEl, hintEl) {
+    if (!inputEl || !hintEl) return;
+    const digits = String(inputEl.value || "").replace(/\D/g, "").slice(0, 10);
+    if (inputEl.value !== digits) inputEl.value = digits;
+    const valid = Boolean(validateStrict10DigitMobile(digits));
+    if (valid) {
+      hintEl.textContent = "Valid 10-digit mobile number";
+      hintEl.style.color = "#4ade80";
+    } else if (digits.length === 10) {
+      hintEl.textContent = "Enter a real mobile number starting with 6–9";
+      hintEl.style.color = "#f87171";
+    } else {
+      hintEl.textContent = digits.length + " / 10 digits required";
+      hintEl.style.color = "#989082";
     }
   }
 
-  async function handleVerifyOtp(ev) {
+  function showGoogleEntryView() {
+    const entryForm = document.getElementById("googleEntryForm");
+    const completeForm = document.getElementById("completeProfileForm");
+    const sub = document.getElementById("authSubtitle");
+    if (entryForm) entryForm.classList.remove("hidden");
+    if (completeForm) completeForm.classList.add("hidden");
+    if (sub) sub.textContent = "Enter your full name and valid 10-digit mobile number, then continue with your Google account.";
+    const pending = loadPendingGoogleProfile();
+    if (pending) {
+      const fName = document.getElementById("authFullName");
+      const fMob = document.getElementById("authMobile");
+      if (fName && !fName.value) fName.value = pending.fullName;
+      if (fMob && !fMob.value) fMob.value = pending.mobileNumber.replace(/^\+91/, "");
+      updateMobileHint(fMob, document.getElementById("authMobileHint"));
+    }
+    showAuthGate();
+  }
+
+  function showCompulsoryProfileGate() {
+    const entryForm = document.getElementById("googleEntryForm");
+    const completeForm = document.getElementById("completeProfileForm");
+    const emailLabel = document.getElementById("completeProfileEmail");
+    const fName = document.getElementById("completeFullName");
+    const fMob = document.getElementById("completeMobile");
+    const sub = document.getElementById("authSubtitle");
+    if (entryForm) entryForm.classList.add("hidden");
+    if (completeForm) completeForm.classList.remove("hidden");
+    if (sub) sub.textContent = "One required step: enter your full name and a valid 10-digit mobile number to enter the MILA app.";
+    if (emailLabel && state.user && state.user.email) {
+      emailLabel.textContent = "Google Account: " + state.user.email;
+    }
+    if (fName && state.user && state.user.fullName && state.user.fullName.toLowerCase() !== "mila member") {
+      fName.value = state.user.fullName;
+    }
+    if (fMob) {
+      fMob.value = "";
+      updateMobileHint(fMob, document.getElementById("completeMobileHint"));
+    }
+    setAuthMessage("", "");
+    showAuthGate();
+  }
+
+  async function handleContinueWithGoogle(ev) {
     ev.preventDefault();
     setAuthMessage("", "");
-    const token = document.getElementById("authOtpCode").value.trim().replace(/\s+/g, "");
-    if (token.length < 6) {
-      setAuthMessage("Enter the 6-digit verification code from your email.", "");
+    const nameInput = document.getElementById("authFullName");
+    const mobInput = document.getElementById("authMobile");
+    const cleanName = validateFullName(nameInput ? nameInput.value : "");
+    if (!cleanName) {
+      setAuthMessage("Please enter your full name (minimum 2 letters) before continuing with Google.", "");
       return;
     }
-    const btn = document.getElementById("verifyOtpBtn");
-    btn.disabled = true;
-    btn.textContent = "Verifying Code...";
+    const normalizedMobile = validateStrict10DigitMobile(mobInput ? mobInput.value : "");
+    if (!normalizedMobile) {
+      setAuthMessage("Please enter a valid 10-digit mobile number (starting with 6–9) to log in.", "");
+      return;
+    }
+    if (!isConfigured()) {
+      setAuthMessage("Backend is not configured yet. Please retry after deployment.", "");
+      return;
+    }
+    savePendingGoogleProfile(cleanName, normalizedMobile);
+    const btn = document.getElementById("googleSignInBtn");
+    if (btn) {
+      btn.disabled = true;
+      btn.textContent = "Opening Google Sign-In...";
+    }
+    const redirectTo = window.location.origin + window.location.pathname;
+    const authUrl =
+      state.supabaseUrl +
+      "/auth/v1/authorize?provider=google&redirect_to=" +
+      encodeURIComponent(redirectTo);
+    window.location.href = authUrl;
+  }
+
+  async function handleGoogleRedirectCallback() {
+    const hashRaw = String(window.location.hash || "").replace(/^#/, "");
+    const searchParams = new URLSearchParams(window.location.search || "");
+    const hashParams = new URLSearchParams(hashRaw);
+    const errDesc = hashParams.get("error_description") || searchParams.get("error_description") || hashParams.get("error") || searchParams.get("error");
+    if (errDesc) {
+      setAuthMessage(decodeURIComponent(errDesc.replace(/\+/g, " ")), "");
+      try {
+        window.history.replaceState({}, document.title, window.location.pathname);
+      } catch {
+        // ignore
+      }
+      return false;
+    }
+    const accessToken = hashParams.get("access_token");
+    const refreshToken = hashParams.get("refresh_token");
+    const expiresIn = Number(hashParams.get("expires_in") || 3600);
+    if (!accessToken || !isConfigured()) return false;
+
     try {
-      let authJson = null;
-      for (const otpType of ["email", "signup"]) {
-        const res = await fetch(state.supabaseUrl + "/auth/v1/verify", {
-          method: "POST",
-          headers: { apikey: state.supabaseAnonKey, "Content-Type": "application/json" },
-          body: JSON.stringify({ email: state.pendingOtpEmail, token, type: otpType })
-        });
-        const parsed = await res.json().catch(() => null);
-        if (res.ok && parsed && parsed.access_token) {
-          authJson = parsed;
-          break;
+      const userRes = await fetch(state.supabaseUrl + "/auth/v1/user", {
+        headers: {
+          apikey: state.supabaseAnonKey,
+          Authorization: "Bearer " + accessToken
         }
-      }
-      if (!authJson || !authJson.access_token) {
-        throw new Error("Invalid or expired 6-digit code. Please request a fresh code.");
-      }
-      state.accessToken = authJson.access_token;
-      state.tokenExpiresAt = Date.now() + Math.max(60, Number(authJson.expires_in || 3600)) * 1000;
-      const u = authJson.user || {};
+      });
+      const userJson = await userRes.json().catch(() => null);
+      if (!userRes.ok || !userJson || !userJson.id) return false;
+
+      const pending = loadPendingGoogleProfile();
+      state.accessToken = accessToken;
+      state.tokenExpiresAt = Date.now() + Math.max(60, expiresIn) * 1000;
       state.user = {
-        id: u.id || "",
-        email: u.email || state.pendingOtpEmail,
-        fullName: state.pendingFullName || (u.user_metadata && u.user_metadata.full_name) || ""
+        id: userJson.id,
+        email: userJson.email || "",
+        fullName: (pending && pending.fullName) || (userJson.user_metadata && (userJson.user_metadata.full_name || userJson.user_metadata.name)) || "",
+        mobileNumber: (pending && pending.mobileNumber) || ""
       };
-      if (authJson.refresh_token) {
+      if (refreshToken) {
         await writeSavedSession({
-          refreshToken: authJson.refresh_token,
+          refreshToken,
           userId: state.user.id,
           email: state.user.email,
-          fullName: state.user.fullName
+          fullName: state.user.fullName,
+          mobileNumber: state.user.mobileNumber
         });
       }
+      if (pending) {
+        await syncLoggedInUserProfile();
+        clearPendingGoogleProfile();
+      }
+      try {
+        window.history.replaceState({}, document.title, window.location.pathname);
+      } catch {
+        // ignore
+      }
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  async function ensureValidMemberProfileOrGate() {
+    if (!state.user || !state.accessToken) {
+      showGoogleEntryView();
+      return;
+    }
+    const pending = loadPendingGoogleProfile();
+    if (pending) {
+      state.user.fullName = pending.fullName;
+      state.user.mobileNumber = pending.mobileNumber;
       await syncLoggedInUserProfile();
-      document.getElementById("authOtpCode").value = "";
+      clearPendingGoogleProfile();
+    }
+    const remote = await fetchRemoteUserProfile();
+    const resolvedName =
+      validateFullName(state.user.fullName) ||
+      validateFullName(remote && remote.full_name);
+    const resolvedMobile =
+      validateStrict10DigitMobile(state.user.mobileNumber) ||
+      validateStrict10DigitMobile(remote && remote.mobile_number);
+
+    if (resolvedName && resolvedMobile) {
+      state.user.fullName = resolvedName;
+      state.user.mobileNumber = resolvedMobile;
       enterAppShell();
-      showToast("Welcome to MILA Hospitality!");
+    } else {
+      if (resolvedName) state.user.fullName = resolvedName;
+      showCompulsoryProfileGate();
+    }
+  }
+
+  async function handleSaveCompulsoryProfile(ev) {
+    ev.preventDefault();
+    setAuthMessage("", "");
+    const fName = document.getElementById("completeFullName");
+    const fMob = document.getElementById("completeMobile");
+    const cleanName = validateFullName(fName ? fName.value : "");
+    if (!cleanName) {
+      setAuthMessage("Please enter your full name (minimum 2 letters).", "");
+      return;
+    }
+    const normalizedMobile = validateStrict10DigitMobile(fMob ? fMob.value : "");
+    if (!normalizedMobile) {
+      setAuthMessage("Please enter a valid 10-digit mobile number (starting with 6–9).", "");
+      return;
+    }
+    const btn = document.getElementById("completeProfileSaveBtn");
+    if (btn) {
+      btn.disabled = true;
+      btn.textContent = "Saving Details...";
+    }
+    try {
+      state.user.fullName = cleanName;
+      state.user.mobileNumber = normalizedMobile;
+      await syncLoggedInUserProfile();
+      enterAppShell();
+      showToast("Welcome, " + cleanName + "!");
     } catch (err) {
-      setAuthMessage(err.message || "Verification failed.", "");
+      setAuthMessage((err && err.message) || "Could not save your mobile number. Please try again.", "");
     } finally {
-      btn.disabled = false;
-      btn.textContent = "Verify & Enter MILA App";
+      if (btn) {
+        btn.disabled = false;
+        btn.textContent = "Save & Enter MILA App";
+      }
     }
   }
 
@@ -2471,17 +2672,27 @@
     registerServiceWorker();
     setupInstallUi();
 
-    document.getElementById("otpRequestForm").addEventListener("submit", handleSendOtp);
-    document.getElementById("otpVerifyForm").addEventListener("submit", handleVerifyOtp);
-    document.getElementById("changeEmailBtn").addEventListener("click", () => {
-      document.getElementById("otpVerifyForm").classList.add("hidden");
-      document.getElementById("otpRequestForm").classList.remove("hidden");
-      setAuthMessage("", "");
-    });
-    document.getElementById("guestBrowseBtn").addEventListener("click", () => {
-      state.guestMode = true;
-      enterAppShell();
-    });
+    const googleEntryForm = document.getElementById("googleEntryForm");
+    const completeProfileForm = document.getElementById("completeProfileForm");
+    const authMobileInput = document.getElementById("authMobile");
+    const completeMobileInput = document.getElementById("completeMobile");
+    const completeSignOutBtn = document.getElementById("completeProfileSignOutBtn");
+
+    if (googleEntryForm) googleEntryForm.addEventListener("submit", handleContinueWithGoogle);
+    if (completeProfileForm) completeProfileForm.addEventListener("submit", handleSaveCompulsoryProfile);
+    if (authMobileInput) {
+      authMobileInput.addEventListener("input", () => updateMobileHint(authMobileInput, document.getElementById("authMobileHint")));
+    }
+    if (completeMobileInput) {
+      completeMobileInput.addEventListener("input", () => updateMobileHint(completeMobileInput, document.getElementById("completeMobileHint")));
+    }
+    if (completeSignOutBtn) {
+      completeSignOutBtn.addEventListener("click", async () => {
+        clearPendingGoogleProfile();
+        await signOutUser();
+        showGoogleEntryView();
+      });
+    }
 
     document.querySelectorAll(".tab-item").forEach((btn) => {
       btn.addEventListener("click", () => switchTab(btn.getAttribute("data-tab")));
@@ -2501,14 +2712,20 @@
       }
     });
 
+    const fromGoogleCallback = await handleGoogleRedirectCallback();
+    if (fromGoogleCallback) {
+      await ensureValidMemberProfileOrGate();
+      return;
+    }
+
     const restored = await refreshSession();
     if (restored) {
-      enterAppShell();
+      await ensureValidMemberProfileOrGate();
     } else if (!isConfigured()) {
       state.guestMode = true;
       enterAppShell();
     } else {
-      showAuthGate();
+      showGoogleEntryView();
     }
   });
 })();

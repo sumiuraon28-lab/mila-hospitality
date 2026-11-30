@@ -27,11 +27,10 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Email
-import androidx.compose.material.icons.rounded.MarkEmailRead
+import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.PhoneAndroid
-import androidx.compose.material3.AlertDialog
+import androidx.compose.material.icons.rounded.VerifiedUser
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
@@ -79,6 +78,7 @@ import com.example.ui.theme.MilaCharcoalBorder
 import com.example.ui.theme.MilaCharcoalDeep
 import com.example.ui.theme.MilaCharcoalElevated
 import com.example.ui.theme.MilaCharcoalSurface
+import com.example.ui.theme.MilaEmerald
 import com.example.ui.theme.MilaGoldMuted
 import com.example.ui.theme.MilaGoldSubtle
 import com.example.ui.theme.MilaIvory
@@ -97,18 +97,11 @@ fun MilaAuthEntryScreen(
     onClearExternalAuthError: () -> Unit = {}
 ) {
     val context = LocalContext.current
-    val savedDraft = remember(supabaseAuthClient) { supabaseAuthClient.loadPendingEmailOtpDraft() }
-    var nameInput by rememberSaveable { mutableStateOf(savedDraft?.fullName.orEmpty()) }
+    val savedPending = remember(supabaseAuthClient) { supabaseAuthClient.loadPendingGoogleProfile() }
+    var nameInput by rememberSaveable { mutableStateOf(savedPending?.first.orEmpty()) }
     var mobileInput by rememberSaveable {
-        mutableStateOf(savedDraft?.mobileNumber?.removePrefix("+91").orEmpty())
+        mutableStateOf(savedPending?.second?.removePrefix("+91").orEmpty())
     }
-    var emailInput by rememberSaveable { mutableStateOf(savedDraft?.email.orEmpty()) }
-    var otpCode by rememberSaveable { mutableStateOf("") }
-    var otpSentToEmail by rememberSaveable { mutableStateOf<String?>(savedDraft?.email) }
-    var normalizedMobileForVerify by rememberSaveable {
-        mutableStateOf(savedDraft?.mobileNumber.orEmpty())
-    }
-    var isBusy by remember { mutableStateOf(false) }
     var isStartingGoogleOAuth by remember { mutableStateOf(false) }
     var inlineError by remember { mutableStateOf<String?>(null) }
 
@@ -116,6 +109,449 @@ fun MilaAuthEntryScreen(
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
 
+    val isMobileValid = remember(mobileInput) {
+        SupabaseAuthValidator.validateStrict10DigitMobile(mobileInput) != null
+    }
+
+    fun validateAndStorePendingGoogleProfile(): Boolean {
+        val cleanName = SupabaseAuthValidator.validateFullName(nameInput)
+        if (cleanName == null) {
+            inlineError = "Please enter your full name (minimum 2 letters) before continuing with Google."
+            return false
+        }
+        val normalizedPhone = SupabaseAuthValidator.validateStrict10DigitMobile(mobileInput)
+        if (normalizedPhone == null) {
+            inlineError = "Please enter a valid 10-digit mobile number (starting with 6–9) to log in."
+            return false
+        }
+        inlineError = null
+        onClearExternalAuthError()
+        supabaseAuthClient.savePendingGoogleProfile(cleanName, normalizedPhone)
+        return true
+    }
+
+    MilaAuthBackdropScaffold(snackbarHostState = snackbarHostState) {
+        MilaAuthBrandHeader()
+
+        Spacer(modifier = Modifier.height(24.dp))
+
+        Card(
+            colors = CardDefaults.cardColors(containerColor = MilaCharcoalSurface.copy(alpha = 0.96f)),
+            border = BorderStroke(1.dp, MilaGoldSubtle),
+            shape = MaterialTheme.shapes.large,
+            modifier = Modifier
+                .fillMaxWidth()
+                .widthIn(max = 440.dp)
+        ) {
+            Column(
+                modifier = Modifier.padding(22.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp)
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.VerifiedUser,
+                        contentDescription = null,
+                        tint = MilaChampagneGold,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Text(
+                        text = "MEMBER SIGN IN",
+                        style = MaterialTheme.typography.labelMedium.copy(
+                            color = MilaChampagneGold,
+                            letterSpacing = 1.6.sp,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    )
+                }
+
+                Text(
+                    text = "Continue with Google",
+                    style = MaterialTheme.typography.headlineSmall.copy(color = MilaIvory)
+                )
+
+                Text(
+                    text = "Enter your full name and valid 10-digit mobile number below, then sign in with your Google account.",
+                    style = MaterialTheme.typography.bodySmall.copy(color = MilaIvoryMuted)
+                )
+
+                OutlinedTextField(
+                    value = nameInput,
+                    onValueChange = { input ->
+                        if (input.length <= 80) {
+                            nameInput = input
+                            inlineError = null
+                        }
+                    },
+                    label = { Text("Full Name *", color = MilaWarmStone) },
+                    placeholder = { Text("e.g., Rahul Sharma", color = MilaWarmStone) },
+                    leadingIcon = {
+                        Icon(
+                            imageVector = Icons.Rounded.Person,
+                            contentDescription = null,
+                            tint = MilaChampagneGold
+                        )
+                    },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
+                    colors = milaFieldColors(),
+                    shape = MaterialTheme.shapes.small,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("google_login_full_name_input")
+                )
+
+                OutlinedTextField(
+                    value = mobileInput,
+                    onValueChange = { input ->
+                        val digitsOnly = input.filter { it.isDigit() }.take(10)
+                        mobileInput = digitsOnly
+                        inlineError = null
+                    },
+                    label = { Text("10-Digit Mobile Number *", color = MilaWarmStone) },
+                    placeholder = { Text("98200 00000", color = MilaWarmStone) },
+                    leadingIcon = {
+                        Icon(
+                            imageVector = Icons.Rounded.PhoneAndroid,
+                            contentDescription = null,
+                            tint = MilaChampagneGold
+                        )
+                    },
+                    prefix = {
+                        Text(
+                            text = "+91 ",
+                            color = MilaChampagneGold,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    },
+                    trailingIcon = {
+                        if (isMobileValid) {
+                            Icon(
+                                imageVector = Icons.Rounded.CheckCircle,
+                                contentDescription = "Valid 10-digit mobile number",
+                                tint = MilaEmerald
+                            )
+                        }
+                    },
+                    supportingText = {
+                        val count = mobileInput.length
+                        val helperText = when {
+                            isMobileValid -> "Valid 10-digit mobile number"
+                            count == 10 -> "Enter a real mobile number starting with 6–9"
+                            else -> "$count / 10 digits required"
+                        }
+                        Text(
+                            text = helperText,
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                color = when {
+                                    isMobileValid -> MilaEmerald
+                                    count == 10 -> MilaTerracotta
+                                    else -> MilaWarmStone
+                                }
+                            )
+                        )
+                    },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    colors = milaFieldColors(),
+                    shape = MaterialTheme.shapes.small,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("google_login_mobile_number_input")
+                )
+
+                displayedError?.let { errMsg ->
+                    Card(
+                        colors = CardDefaults.cardColors(containerColor = Color(0xFF2B1715)),
+                        border = BorderStroke(1.dp, MilaTerracotta),
+                        shape = MaterialTheme.shapes.small,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("auth_inline_error_banner")
+                    ) {
+                        Text(
+                            text = errMsg,
+                            style = MaterialTheme.typography.bodySmall.copy(
+                                color = Color(0xFFF6B7B0),
+                                lineHeight = 18.sp
+                            ),
+                            modifier = Modifier.padding(12.dp)
+                        )
+                    }
+                }
+
+                GoogleSignInButton(
+                    label = if (isOAuthCompleting) "Completing Google Sign-In..." else "Continue with Google",
+                    outlined = false,
+                    externalLoading = isStartingGoogleOAuth || isOAuthCompleting,
+                    onBeforeClick = { validateAndStorePendingGoogleProfile() },
+                    onAuthSuccess = {
+                        inlineError = null
+                        onClearExternalAuthError()
+                    },
+                    onAuthError = { msg -> inlineError = msg },
+                    onIdTokenReceived = onGoogleIdToken,
+                    onFallbackOAuth = {
+                        if (!validateAndStorePendingGoogleProfile()) return@GoogleSignInButton
+                        scope.launch {
+                            inlineError = null
+                            onClearExternalAuthError()
+                            isStartingGoogleOAuth = true
+                            val res = supabaseAuthClient.startGoogleOAuthUrl()
+                            isStartingGoogleOAuth = false
+                            res.fold(
+                                onSuccess = { authUrl ->
+                                    runCatching {
+                                        val intent = Intent(Intent.ACTION_VIEW, Uri.parse(authUrl)).apply {
+                                            addCategory(Intent.CATEGORY_BROWSABLE)
+                                        }
+                                        context.startActivity(intent)
+                                    }.onFailure { launchErr ->
+                                        inlineError = launchErr.localizedMessage
+                                            ?: "Could not open browser for Google Sign-In."
+                                    }
+                                },
+                                onFailure = { err ->
+                                    inlineError = err.localizedMessage
+                                        ?: "Could not start Google Sign-In right now. Please try again."
+                                }
+                            )
+                        }
+                    }
+                )
+
+                Text(
+                    text = "Your name and 10-digit mobile number are required to activate your MILA Hospitality account.",
+                    style = MaterialTheme.typography.labelSmall.copy(
+                        color = MilaWarmStone,
+                        textAlign = TextAlign.Center
+                    ),
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+        }
+    }
+}
+
+/**
+ * Full-screen mandatory gate shown whenever an authenticated Google account does not yet have
+ * a valid Full Name and valid 10-digit Mobile Number on file. Cannot be skipped or dismissed.
+ */
+@Composable
+fun CompulsoryGoogleProfileScreen(
+    initialName: String,
+    userEmail: String,
+    isSaving: Boolean,
+    errorMessage: String?,
+    onSave: (fullName: String, normalizedMobile: String) -> Unit,
+    onSignOut: () -> Unit
+) {
+    var nameInput by rememberSaveable(initialName) { mutableStateOf(initialName) }
+    var mobileInput by rememberSaveable { mutableStateOf("") }
+    var localError by remember { mutableStateOf<String?>(null) }
+
+    val displayedError = localError ?: errorMessage
+    val isMobileValid = remember(mobileInput) {
+        SupabaseAuthValidator.validateStrict10DigitMobile(mobileInput) != null
+    }
+
+    MilaAuthBackdropScaffold {
+        MilaAuthBrandHeader()
+
+        Spacer(modifier = Modifier.height(24.dp))
+
+        Card(
+            colors = CardDefaults.cardColors(containerColor = MilaCharcoalSurface.copy(alpha = 0.96f)),
+            border = BorderStroke(1.dp, MilaGoldSubtle),
+            shape = MaterialTheme.shapes.large,
+            modifier = Modifier
+                .fillMaxWidth()
+                .widthIn(max = 440.dp)
+        ) {
+            Column(
+                modifier = Modifier.padding(22.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp)
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.PhoneAndroid,
+                        contentDescription = null,
+                        tint = MilaChampagneGold,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Text(
+                        text = "REQUIRED TO CONTINUE",
+                        style = MaterialTheme.typography.labelMedium.copy(
+                            color = MilaChampagneGold,
+                            letterSpacing = 1.6.sp,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    )
+                }
+
+                Text(
+                    text = "Complete Your Details",
+                    style = MaterialTheme.typography.headlineSmall.copy(color = MilaIvory)
+                )
+
+                Text(
+                    text = "Please provide your full name and a valid 10-digit mobile number to enter the MILA Hospitality app.",
+                    style = MaterialTheme.typography.bodySmall.copy(color = MilaIvoryMuted)
+                )
+
+                if (userEmail.isNotBlank()) {
+                    Text(
+                        text = "Google Account: $userEmail",
+                        style = MaterialTheme.typography.labelSmall.copy(color = MilaChampagneGold)
+                    )
+                }
+
+                OutlinedTextField(
+                    value = nameInput,
+                    onValueChange = { input ->
+                        if (input.length <= 80) {
+                            nameInput = input
+                            localError = null
+                        }
+                    },
+                    label = { Text("Full Name *", color = MilaWarmStone) },
+                    placeholder = { Text("e.g., Rahul Sharma", color = MilaWarmStone) },
+                    leadingIcon = {
+                        Icon(
+                            imageVector = Icons.Rounded.Person,
+                            contentDescription = null,
+                            tint = MilaChampagneGold
+                        )
+                    },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
+                    colors = milaFieldColors(),
+                    shape = MaterialTheme.shapes.small,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("google_mobile_prompt_name")
+                )
+
+                OutlinedTextField(
+                    value = mobileInput,
+                    onValueChange = { input ->
+                        mobileInput = input.filter { it.isDigit() }.take(10)
+                        localError = null
+                    },
+                    label = { Text("10-Digit Mobile Number *", color = MilaWarmStone) },
+                    placeholder = { Text("98200 00000", color = MilaWarmStone) },
+                    leadingIcon = {
+                        Icon(
+                            imageVector = Icons.Rounded.PhoneAndroid,
+                            contentDescription = null,
+                            tint = MilaChampagneGold
+                        )
+                    },
+                    prefix = {
+                        Text(
+                            text = "+91 ",
+                            color = MilaChampagneGold,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    },
+                    trailingIcon = {
+                        if (isMobileValid) {
+                            Icon(
+                                imageVector = Icons.Rounded.CheckCircle,
+                                contentDescription = "Valid 10-digit mobile number",
+                                tint = MilaEmerald
+                            )
+                        }
+                    },
+                    supportingText = {
+                        val count = mobileInput.length
+                        val helperText = when {
+                            isMobileValid -> "Valid 10-digit mobile number"
+                            count == 10 -> "Enter a real mobile number starting with 6–9"
+                            else -> "$count / 10 digits required"
+                        }
+                        Text(
+                            text = helperText,
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                color = when {
+                                    isMobileValid -> MilaEmerald
+                                    count == 10 -> MilaTerracotta
+                                    else -> MilaWarmStone
+                                }
+                            )
+                        )
+                    },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    colors = milaFieldColors(),
+                    shape = MaterialTheme.shapes.small,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("google_mobile_prompt_number")
+                )
+
+                displayedError?.let { err ->
+                    Card(
+                        colors = CardDefaults.cardColors(containerColor = Color(0xFF2B1715)),
+                        border = BorderStroke(1.dp, MilaTerracotta),
+                        shape = MaterialTheme.shapes.small,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(
+                            text = err,
+                            style = MaterialTheme.typography.bodySmall.copy(color = Color(0xFFF6B7B0)),
+                            modifier = Modifier.padding(12.dp)
+                        )
+                    }
+                }
+
+                GoldFilledButton(
+                    text = if (isSaving) "Saving Details..." else "Save & Enter MILA App",
+                    enabled = !isSaving,
+                    testTag = "google_mobile_prompt_save_button",
+                    modifier = Modifier.fillMaxWidth(),
+                    onClick = {
+                        val cleanName = SupabaseAuthValidator.validateFullName(nameInput)
+                        if (cleanName == null) {
+                            localError = "Please enter your full name (minimum 2 letters)."
+                            return@GoldFilledButton
+                        }
+                        val normalized = SupabaseAuthValidator.validateStrict10DigitMobile(mobileInput)
+                        if (normalized == null) {
+                            localError = "Please enter a valid 10-digit mobile number (starting with 6–9)."
+                            return@GoldFilledButton
+                        }
+                        localError = null
+                        onSave(cleanName, normalized)
+                    }
+                )
+
+                TextButton(
+                    onClick = onSignOut,
+                    enabled = !isSaving,
+                    modifier = Modifier
+                        .align(Alignment.CenterHorizontally)
+                        .minimumInteractiveComponentSize()
+                        .testTag("google_mobile_prompt_signout_button")
+                ) {
+                    Text("Use Different Google Account", color = MilaIvoryMuted)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun MilaAuthBackdropScaffold(
+    snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
+    content: @Composable () -> Unit
+) {
     Scaffold(
         containerColor = MilaCharcoalDeep,
         snackbarHost = {
@@ -130,15 +566,12 @@ fun MilaAuthEntryScreen(
         }
     ) { innerPadding ->
         Box(modifier = Modifier.fillMaxSize()) {
-            // Full-bleed luxury architectural backdrop
             Image(
                 painter = painterResource(id = R.drawable.img_hero_hotel_1795637232836),
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize()
             )
-
-            // Deep luxury charcoal & champagne-gold atmospheric scrim
             Box(
                 modifier = Modifier
                     .fillMaxSize()
@@ -164,7 +597,6 @@ fun MilaAuthEntryScreen(
                         )
                     )
             )
-
             BoxWithConstraints(
                 modifier = Modifier
                     .fillMaxSize()
@@ -174,7 +606,6 @@ fun MilaAuthEntryScreen(
                     .imePadding()
             ) {
                 val viewportMinHeight = maxHeight
-
                 Column(
                     modifier = Modifier
                         .fillMaxSize()
@@ -184,443 +615,7 @@ fun MilaAuthEntryScreen(
                     verticalArrangement = Arrangement.Center,
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    // Editorial luxury hospitality brand header
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .widthIn(max = 440.dp)
-                    ) {
-                        Image(
-                            painter = painterResource(id = R.drawable.ic_launcher_crest_1795637231719),
-                            contentDescription = "MILA Hospitality Crest",
-                            contentScale = ContentScale.Crop,
-                            modifier = Modifier
-                                .size(72.dp)
-                                .clip(MaterialTheme.shapes.medium)
-                                .border(1.25.dp, MilaChampagneGold, MaterialTheme.shapes.medium)
-                                .testTag("auth_brand_crest_container")
-                        )
-
-                        Spacer(modifier = Modifier.height(14.dp))
-
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.Center,
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            HorizontalDivider(
-                                color = MilaGoldMuted,
-                                thickness = 0.75.dp,
-                                modifier = Modifier.width(34.dp)
-                            )
-                            Spacer(modifier = Modifier.width(10.dp))
-                            Text(
-                                text = "MILA HOSPITALITY",
-                                style = MaterialTheme.typography.labelMedium.copy(
-                                    color = MilaChampagneGold,
-                                    letterSpacing = 3.sp,
-                                    fontWeight = FontWeight.SemiBold
-                                )
-                            )
-                            Spacer(modifier = Modifier.width(10.dp))
-                            HorizontalDivider(
-                                color = MilaGoldMuted,
-                                thickness = 0.75.dp,
-                                modifier = Modifier.width(34.dp)
-                            )
-                        }
-
-                        Spacer(modifier = Modifier.height(10.dp))
-
-                        Text(
-                            text = "Your Partner in\nHospitality Growth",
-                            style = MaterialTheme.typography.headlineLarge.copy(
-                                color = MilaIvory,
-                                textAlign = TextAlign.Center,
-                                lineHeight = 36.sp
-                            ),
-                            textAlign = TextAlign.Center
-                        )
-
-                        Spacer(modifier = Modifier.height(8.dp))
-
-                        Text(
-                            text = "Concept to Launch  •  SOP Systems  •  Hospitality Hiring",
-                            style = MaterialTheme.typography.bodySmall.copy(
-                                color = MilaIvoryMuted,
-                                letterSpacing = 0.4.sp,
-                                textAlign = TextAlign.Center
-                            ),
-                            textAlign = TextAlign.Center,
-                            modifier = Modifier.padding(horizontal = 8.dp)
-                        )
-                    }
-
-                    Spacer(modifier = Modifier.height(24.dp))
-
-                    // Free Email OTP (6-digit code via Email) + Name & Mobile card
-                    Card(
-                        colors = CardDefaults.cardColors(containerColor = MilaCharcoalSurface.copy(alpha = 0.95f)),
-                        border = BorderStroke(1.dp, MilaGoldSubtle),
-                        shape = MaterialTheme.shapes.large,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .widthIn(max = 440.dp)
-                    ) {
-                        Column(
-                            modifier = Modifier.padding(22.dp),
-                            verticalArrangement = Arrangement.spacedBy(14.dp)
-                        ) {
-                            if (otpSentToEmail != null) {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Rounded.MarkEmailRead,
-                                        contentDescription = null,
-                                        tint = MilaChampagneGold,
-                                        modifier = Modifier.size(18.dp)
-                                    )
-                                    Text(
-                                        text = "VERIFY EMAIL OTP",
-                                        style = MaterialTheme.typography.labelMedium.copy(
-                                            color = MilaChampagneGold,
-                                            letterSpacing = 1.6.sp,
-                                            fontWeight = FontWeight.SemiBold
-                                        )
-                                    )
-                                }
-                            }
-
-                            Text(
-                                text = if (otpSentToEmail == null) {
-                                    "Sign In with Email OTP"
-                                } else {
-                                    "Enter 6-Digit Email Code"
-                                },
-                                style = MaterialTheme.typography.headlineSmall.copy(color = MilaIvory)
-                            )
-
-                            Text(
-                                text = if (otpSentToEmail == null) {
-                                    "Enter your name, mobile number, and email address. We'll send a free 6-digit verification code to your email inbox."
-                                } else {
-                                    "We sent a 6-digit verification code to $otpSentToEmail. Check your inbox or spam folder."
-                                },
-                                style = MaterialTheme.typography.bodySmall.copy(color = MilaIvoryMuted)
-                            )
-
-                            if (otpSentToEmail == null) {
-                                OutlinedTextField(
-                                    value = nameInput,
-                                    onValueChange = { input ->
-                                        if (input.length <= 80) {
-                                            nameInput = input
-                                            inlineError = null
-                                        }
-                                    },
-                                    label = { Text("Your Name *", color = MilaWarmStone) },
-                                    placeholder = { Text("e.g., Rahul Sharma", color = MilaWarmStone) },
-                                    leadingIcon = {
-                                        Icon(
-                                            imageVector = Icons.Rounded.Person,
-                                            contentDescription = null,
-                                            tint = MilaChampagneGold
-                                        )
-                                    },
-                                    singleLine = true,
-                                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
-                                    colors = milaFieldColors(),
-                                    shape = MaterialTheme.shapes.small,
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .testTag("email_otp_full_name_input")
-                                )
-
-                                OutlinedTextField(
-                                    value = mobileInput,
-                                    onValueChange = { input ->
-                                        if (input.length <= 15) {
-                                            mobileInput = input
-                                            inlineError = null
-                                        }
-                                    },
-                                    label = { Text("Mobile Number *", color = MilaWarmStone) },
-                                    placeholder = { Text("98200 00000", color = MilaWarmStone) },
-                                    leadingIcon = {
-                                        Icon(
-                                            imageVector = Icons.Rounded.PhoneAndroid,
-                                            contentDescription = null,
-                                            tint = MilaChampagneGold
-                                        )
-                                    },
-                                    prefix = {
-                                        Text(
-                                            text = "+91 ",
-                                            color = MilaChampagneGold,
-                                            fontWeight = FontWeight.SemiBold
-                                        )
-                                    },
-                                    singleLine = true,
-                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
-                                    colors = milaFieldColors(),
-                                    shape = MaterialTheme.shapes.small,
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .testTag("email_otp_mobile_number_input")
-                                )
-
-                                OutlinedTextField(
-                                    value = emailInput,
-                                    onValueChange = { input ->
-                                        if (input.length <= 120) {
-                                            emailInput = input
-                                            inlineError = null
-                                        }
-                                    },
-                                    label = { Text("Email Address *", color = MilaWarmStone) },
-                                    placeholder = { Text("you@example.com", color = MilaWarmStone) },
-                                    leadingIcon = {
-                                        Icon(
-                                            imageVector = Icons.Rounded.Email,
-                                            contentDescription = null,
-                                            tint = MilaChampagneGold
-                                        )
-                                    },
-                                    singleLine = true,
-                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
-                                    colors = milaFieldColors(),
-                                    shape = MaterialTheme.shapes.small,
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .testTag("email_otp_address_input")
-                                )
-                            } else {
-                                OutlinedTextField(
-                                    value = otpCode,
-                                    onValueChange = { input ->
-                                        if (input.length <= 8 && input.all { it.isDigit() }) {
-                                            otpCode = input
-                                            inlineError = null
-                                        }
-                                    },
-                                    label = { Text("6-Digit Email OTP *", color = MilaWarmStone) },
-                                    placeholder = { Text("Enter 6-digit code", color = MilaWarmStone) },
-                                    singleLine = true,
-                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                                    colors = milaFieldColors(),
-                                    shape = MaterialTheme.shapes.small,
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .testTag("email_otp_code_input")
-                                )
-
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    TextButton(
-                                        onClick = {
-                                            supabaseAuthClient.clearPendingEmailOtpDraft()
-                                            otpSentToEmail = null
-                                            otpCode = ""
-                                            inlineError = null
-                                        },
-                                        enabled = !isBusy,
-                                        modifier = Modifier
-                                            .minimumInteractiveComponentSize()
-                                            .testTag("email_otp_change_details_button")
-                                    ) {
-                                        Text("Change Details", color = MilaIvoryMuted)
-                                    }
-                                    TextButton(
-                                        onClick = {
-                                            val targetEmail = otpSentToEmail ?: return@TextButton
-                                            scope.launch {
-                                                inlineError = null
-                                                isBusy = true
-                                                val res = supabaseAuthClient.sendEmailOtp(
-                                                    email = targetEmail,
-                                                    fullName = nameInput.trim(),
-                                                    rawPhone = normalizedMobileForVerify.ifBlank { mobileInput }
-                                                )
-                                                isBusy = false
-                                                res.fold(
-                                                    onSuccess = { sent ->
-                                                        snackbarHostState.showSnackbar("New OTP code sent to $sent")
-                                                    },
-                                                    onFailure = { err ->
-                                                        inlineError = err.localizedMessage
-                                                            ?: "Could not resend code right now."
-                                                    }
-                                                )
-                                            }
-                                        },
-                                        enabled = !isBusy,
-                                        modifier = Modifier
-                                            .minimumInteractiveComponentSize()
-                                            .testTag("email_otp_resend_button")
-                                    ) {
-                                        Text("Resend Code", color = MilaChampagneGold)
-                                    }
-                                }
-                            }
-
-                            displayedError?.let { errMsg ->
-                                Card(
-                                    colors = CardDefaults.cardColors(containerColor = Color(0xFF2B1715)),
-                                    border = BorderStroke(1.dp, MilaTerracotta),
-                                    shape = MaterialTheme.shapes.small,
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .testTag("auth_inline_error_banner")
-                                ) {
-                                    Text(
-                                        text = errMsg,
-                                        style = MaterialTheme.typography.bodySmall.copy(
-                                            color = Color(0xFFF6B7B0),
-                                            lineHeight = 18.sp
-                                        ),
-                                        modifier = Modifier.padding(12.dp)
-                                    )
-                                }
-                            }
-
-                            GoldFilledButton(
-                                text = when {
-                                    isBusy && otpSentToEmail == null -> "Sending Email OTP..."
-                                    isBusy && otpSentToEmail != null -> "Verifying Code..."
-                                    otpSentToEmail == null -> "Send 6-Digit Email OTP"
-                                    else -> "Verify & Sign In"
-                                },
-                                enabled = !isBusy,
-                                testTag = if (otpSentToEmail == null) "send_email_otp_button" else "verify_email_otp_button",
-                                modifier = Modifier.fillMaxWidth(),
-                                onClick = {
-                                    if (otpSentToEmail == null) {
-                                        val cleanName = nameInput.trim()
-                                        if (cleanName.length < 2) {
-                                            inlineError = "Please enter your full name."
-                                            return@GoldFilledButton
-                                        }
-                                        val normalizedPhone = SupabaseAuthValidator.normalizePhoneE164(mobileInput)
-                                        if (normalizedPhone == null) {
-                                            inlineError = "Please enter a valid 10-digit mobile number."
-                                            return@GoldFilledButton
-                                        }
-                                        val cleanEmail = emailInput.trim().lowercase()
-                                        if (!SupabaseAuthValidator.isValidEmail(cleanEmail)) {
-                                            inlineError = "Please enter a valid email address."
-                                            return@GoldFilledButton
-                                        }
-                                        scope.launch {
-                                            inlineError = null
-                                            isBusy = true
-                                            val result = supabaseAuthClient.sendEmailOtp(
-                                                email = cleanEmail,
-                                                fullName = cleanName,
-                                                rawPhone = normalizedPhone
-                                            )
-                                            isBusy = false
-                                            result.fold(
-                                                onSuccess = { sentEmail ->
-                                                    normalizedMobileForVerify = normalizedPhone
-                                                    otpSentToEmail = sentEmail
-                                                    otpCode = ""
-                                                    snackbarHostState.showSnackbar("6-digit OTP sent to $sentEmail")
-                                                },
-                                                onFailure = { err ->
-                                                    inlineError = err.localizedMessage
-                                                        ?: "Could not send Email OTP. Please try again or use Continue with Google."
-                                                }
-                                            )
-                                        }
-                                    } else {
-                                        val targetEmail = otpSentToEmail ?: return@GoldFilledButton
-                                        if (otpCode.trim().length < 6) {
-                                            inlineError = "Please enter the 6-digit OTP sent to your email."
-                                            return@GoldFilledButton
-                                        }
-                                        scope.launch {
-                                            inlineError = null
-                                            isBusy = true
-                                            val result = supabaseAuthClient.verifyEmailOtp(
-                                                email = targetEmail,
-                                                otpCode = otpCode.trim(),
-                                                fullName = nameInput.trim(),
-                                                rawPhone = normalizedMobileForVerify.ifBlank { mobileInput }
-                                            )
-                                            isBusy = false
-                                            result.onFailure { err ->
-                                                inlineError = err.localizedMessage
-                                                    ?: "Invalid or expired OTP code. Please check your inbox and try again."
-                                            }
-                                        }
-                                    }
-                                }
-                            )
-
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                modifier = Modifier.fillMaxWidth()
-                            ) {
-                                HorizontalDivider(
-                                    color = MilaGoldSubtle,
-                                    modifier = Modifier.weight(1f)
-                                )
-                                Text(
-                                    text = "or",
-                                    style = MaterialTheme.typography.bodySmall.copy(color = MilaWarmStone),
-                                    modifier = Modifier.padding(horizontal = 12.dp)
-                                )
-                                HorizontalDivider(
-                                    color = MilaGoldSubtle,
-                                    modifier = Modifier.weight(1f)
-                                )
-                            }
-
-                            GoogleSignInButton(
-                                label = if (isOAuthCompleting) "Completing Google Sign-In..." else "Continue with Google",
-                                outlined = true,
-                                externalLoading = isStartingGoogleOAuth || isOAuthCompleting,
-                                onAuthSuccess = {
-                                    inlineError = null
-                                    onClearExternalAuthError()
-                                },
-                                onAuthError = { msg -> inlineError = msg },
-                                onIdTokenReceived = onGoogleIdToken,
-                                onFallbackOAuth = {
-                                    scope.launch {
-                                        inlineError = null
-                                        onClearExternalAuthError()
-                                        isStartingGoogleOAuth = true
-                                        val res = supabaseAuthClient.startGoogleOAuthUrl()
-                                        isStartingGoogleOAuth = false
-                                        res.fold(
-                                            onSuccess = { authUrl ->
-                                                runCatching {
-                                                    val intent = Intent(Intent.ACTION_VIEW, Uri.parse(authUrl)).apply {
-                                                        addCategory(Intent.CATEGORY_BROWSABLE)
-                                                    }
-                                                    context.startActivity(intent)
-                                                }.onFailure { launchErr ->
-                                                    inlineError = launchErr.localizedMessage
-                                                        ?: "Could not open browser for Google Sign-In."
-                                                }
-                                            },
-                                            onFailure = { err ->
-                                                inlineError = err.localizedMessage
-                                                    ?: "Google Sign-In is not enabled yet. Please sign in with Email OTP above."
-                                            }
-                                        )
-                                    }
-                                }
-                            )
-                        }
-                    }
+                    content()
                 }
             }
         }
@@ -628,151 +623,78 @@ fun MilaAuthEntryScreen(
 }
 
 @Composable
-fun GoogleMobilePromptDialog(
-    initialName: String,
-    userEmail: String,
-    isSaving: Boolean,
-    errorMessage: String?,
-    onSave: (fullName: String, normalizedMobile: String) -> Unit,
-    onSkip: () -> Unit
-) {
-    var nameInput by remember(initialName) { mutableStateOf(initialName) }
-    var mobileInput by remember { mutableStateOf("") }
-    var localError by remember { mutableStateOf<String?>(null) }
+private fun MilaAuthBrandHeader() {
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = Modifier
+            .fillMaxWidth()
+            .widthIn(max = 440.dp)
+    ) {
+        Image(
+            painter = painterResource(id = R.drawable.ic_launcher_crest_1795637231719),
+            contentDescription = "MILA Hospitality Crest",
+            contentScale = ContentScale.Crop,
+            modifier = Modifier
+                .size(72.dp)
+                .clip(MaterialTheme.shapes.medium)
+                .border(1.25.dp, MilaChampagneGold, MaterialTheme.shapes.medium)
+                .testTag("auth_brand_crest_container")
+        )
 
-    val displayedError = localError ?: errorMessage
+        Spacer(modifier = Modifier.height(14.dp))
 
-    AlertDialog(
-        onDismissRequest = { if (!isSaving) onSkip() },
-        containerColor = MilaCharcoalSurface,
-        titleContentColor = MilaIvory,
-        textContentColor = MilaIvoryMuted,
-        title = {
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.PhoneAndroid,
-                        contentDescription = null,
-                        tint = MilaChampagneGold,
-                        modifier = Modifier.size(18.dp)
-                    )
-                    Text(
-                        text = "ONE QUICK STEP",
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            color = MilaChampagneGold,
-                            letterSpacing = 1.6.sp,
-                            fontWeight = FontWeight.SemiBold
-                        )
-                    )
-                }
-                Text(
-                    text = "Add Your Mobile Number",
-                    style = MaterialTheme.typography.headlineSmall.copy(color = MilaIvory)
-                )
-            }
-        },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text(
-                    text = "Add your mobile number so MILA Hospitality consultants can reach you for openings, advisory, and career updates.",
-                    style = MaterialTheme.typography.bodySmall.copy(color = MilaIvoryMuted)
-                )
-
-                if (userEmail.isNotBlank()) {
-                    Text(
-                        text = "Signed in as $userEmail",
-                        style = MaterialTheme.typography.labelSmall.copy(color = MilaChampagneGold)
-                    )
-                }
-
-                OutlinedTextField(
-                    value = nameInput,
-                    onValueChange = { input ->
-                        if (input.length <= 80) {
-                            nameInput = input
-                            localError = null
-                        }
-                    },
-                    label = { Text("Your Name *", color = MilaWarmStone) },
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
-                    colors = milaFieldColors(),
-                    shape = MaterialTheme.shapes.small,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .testTag("google_mobile_prompt_name")
-                )
-
-                OutlinedTextField(
-                    value = mobileInput,
-                    onValueChange = { input ->
-                        if (input.length <= 15) {
-                            mobileInput = input
-                            localError = null
-                        }
-                    },
-                    label = { Text("Mobile Number *", color = MilaWarmStone) },
-                    placeholder = { Text("98200 00000", color = MilaWarmStone) },
-                    prefix = {
-                        Text(
-                            text = "+91 ",
-                            color = MilaChampagneGold,
-                            fontWeight = FontWeight.SemiBold
-                        )
-                    },
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
-                    colors = milaFieldColors(),
-                    shape = MaterialTheme.shapes.small,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .testTag("google_mobile_prompt_number")
-                )
-
-                displayedError?.let { err ->
-                    Text(
-                        text = err,
-                        style = MaterialTheme.typography.bodySmall.copy(color = Color(0xFFF6B7B0))
-                    )
-                }
-            }
-        },
-        confirmButton = {
-            GoldFilledButton(
-                text = if (isSaving) "Saving..." else "Save & Continue",
-                enabled = !isSaving,
-                testTag = "google_mobile_prompt_save_button",
-                onClick = {
-                    val cleanName = nameInput.trim()
-                    if (cleanName.length < 2) {
-                        localError = "Please enter your name."
-                        return@GoldFilledButton
-                    }
-                    val normalized = SupabaseAuthValidator.normalizePhoneE164(mobileInput)
-                    if (normalized == null) {
-                        localError = "Please enter a valid 10-digit mobile number."
-                        return@GoldFilledButton
-                    }
-                    localError = null
-                    onSave(cleanName, normalized)
-                }
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.Center,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            HorizontalDivider(
+                color = MilaGoldMuted,
+                thickness = 0.75.dp,
+                modifier = Modifier.width(34.dp)
             )
-        },
-        dismissButton = {
-            TextButton(
-                onClick = onSkip,
-                enabled = !isSaving,
-                modifier = Modifier
-                    .minimumInteractiveComponentSize()
-                    .testTag("google_mobile_prompt_skip_button")
-            ) {
-                Text("Not Now", color = MilaIvoryMuted)
-            }
+            Spacer(modifier = Modifier.width(10.dp))
+            Text(
+                text = "MILA HOSPITALITY",
+                style = MaterialTheme.typography.labelMedium.copy(
+                    color = MilaChampagneGold,
+                    letterSpacing = 3.sp,
+                    fontWeight = FontWeight.SemiBold
+                )
+            )
+            Spacer(modifier = Modifier.width(10.dp))
+            HorizontalDivider(
+                color = MilaGoldMuted,
+                thickness = 0.75.dp,
+                modifier = Modifier.width(34.dp)
+            )
         }
-    )
+
+        Spacer(modifier = Modifier.height(10.dp))
+
+        Text(
+            text = "Your Partner in\nHospitality Growth",
+            style = MaterialTheme.typography.headlineLarge.copy(
+                color = MilaIvory,
+                textAlign = TextAlign.Center,
+                lineHeight = 36.sp
+            ),
+            textAlign = TextAlign.Center
+        )
+
+        Spacer(modifier = Modifier.height(8.dp))
+
+        Text(
+            text = "Concept to Launch  •  SOP Systems  •  Hospitality Hiring",
+            style = MaterialTheme.typography.bodySmall.copy(
+                color = MilaIvoryMuted,
+                letterSpacing = 0.4.sp,
+                textAlign = TextAlign.Center
+            ),
+            textAlign = TextAlign.Center,
+            modifier = Modifier.padding(horizontal = 8.dp)
+        )
+    }
 }
 
 @Composable

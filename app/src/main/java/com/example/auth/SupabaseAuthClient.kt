@@ -148,17 +148,49 @@ object SupabaseAuthValidator {
         }
     }
 
-    fun normalizePhoneE164(rawInput: String): String? {
-        val cleaned = rawInput.trim().replace(Regex("[\\s\\-()]"), "")
-        if (cleaned.isEmpty()) return null
-        val normalized = when {
-            cleaned.startsWith("+") -> cleaned
-            cleaned.length == 10 && cleaned.all { it.isDigit() } -> "+91$cleaned"
-            cleaned.length in 11..15 && cleaned.all { it.isDigit() } -> "+$cleaned"
+    private val blockedFakeMobiles = setOf(
+        "1234567890", "0123456789", "9876543210", "6789012345",
+        "7890123456", "8901234567", "9012345678"
+    )
+
+    fun validateFullName(rawInput: String): String? {
+        val cleaned = rawInput.trim().replace(Regex("\\s+"), " ")
+        val letterCount = cleaned.count { it.isLetter() }
+        return if (cleaned.length >= 2 && letterCount >= 2) cleaned else null
+    }
+
+    /**
+     * Strictly validates a 10-digit mobile number (Indian 10-digit format starting with 6–9),
+     * rejecting short numbers, all-same-digit placeholders (e.g. 9999999999), and sequential fakes.
+     * Returns normalized E.164 `+91XXXXXXXXXX` when valid, or null if invalid.
+     */
+    fun validateStrict10DigitMobile(rawInput: String): String? {
+        val digitsOnly = rawInput.filter { it.isDigit() }
+        val local10 = when {
+            digitsOnly.length == 10 -> digitsOnly
+            digitsOnly.length == 12 && digitsOnly.startsWith("91") -> digitsOnly.substring(2)
+            digitsOnly.length == 11 && digitsOnly.startsWith("0") -> digitsOnly.substring(1)
             else -> return null
         }
-        val digits = normalized.removePrefix("+")
-        return if (digits.length in 10..15 && digits.all { it.isDigit() }) normalized else null
+        if (local10.length != 10) return null
+        if (local10.first() !in '6'..'9') return null
+        if (local10.toSet().size <= 1) return null
+        if (local10 in blockedFakeMobiles) return null
+        return "+91$local10"
+    }
+
+    fun normalizePhoneE164(rawInput: String): String? {
+        val strict = validateStrict10DigitMobile(rawInput)
+        if (strict != null) return strict
+        val cleaned = rawInput.trim().replace(Regex("[\\s\\-()]"), "")
+        if (cleaned.isEmpty()) return null
+        if (cleaned.startsWith("+")) {
+            val digits = cleaned.removePrefix("+")
+            if (digits.length in 10..15 && digits.all { it.isDigit() } && digits.toSet().size > 1) {
+                return cleaned
+            }
+        }
+        return null
     }
 
     fun isValidEmail(email: String): Boolean = emailRegex.matches(email.trim())
@@ -202,6 +234,10 @@ class SupabaseAuthClient(
     private var lastPkceVerifier: String? = null
     @Volatile
     private var lastHandledAuthCode: String? = null
+    @Volatile
+    private var pendingGoogleName: String? = null
+    @Volatile
+    private var pendingGoogleMobile: String? = null
 
     private val _session = MutableStateFlow<SupabaseSession?>(null)
     val session: StateFlow<SupabaseSession?> = _session.asStateFlow()
@@ -217,6 +253,35 @@ class SupabaseAuthClient(
     }
 
     fun isConfigured(): Boolean = SupabaseConfig.isConfigured(supabaseUrl, supabaseAnonKey)
+
+    fun savePendingGoogleProfile(fullName: String, normalizedMobile: String) {
+        val cleanName = fullName.trim()
+        val cleanMobile = normalizedMobile.trim()
+        pendingGoogleName = cleanName
+        pendingGoogleMobile = cleanMobile
+        sessionPrefs?.edit()
+            ?.putString(KEY_PENDING_GOOGLE_NAME, cleanName)
+            ?.putString(KEY_PENDING_GOOGLE_MOBILE, cleanMobile)
+            ?.commit()
+    }
+
+    fun loadPendingGoogleProfile(): Pair<String, String>? {
+        val name = pendingGoogleName?.trim()?.takeIf { it.length >= 2 }
+            ?: sessionPrefs?.getString(KEY_PENDING_GOOGLE_NAME, null)?.trim()?.takeIf { it.length >= 2 }
+        val mobile = pendingGoogleMobile?.trim()?.takeIf { SupabaseAuthValidator.validateStrict10DigitMobile(it) != null }
+            ?: sessionPrefs?.getString(KEY_PENDING_GOOGLE_MOBILE, null)?.trim()
+                ?.takeIf { SupabaseAuthValidator.validateStrict10DigitMobile(it) != null }
+        return if (name != null && mobile != null) name to mobile else null
+    }
+
+    fun clearPendingGoogleProfile() {
+        pendingGoogleName = null
+        pendingGoogleMobile = null
+        sessionPrefs?.edit()
+            ?.remove(KEY_PENDING_GOOGLE_NAME)
+            ?.remove(KEY_PENDING_GOOGLE_MOBILE)
+            ?.apply()
+    }
 
     fun hasSavedSession(): Boolean =
         _session.value != null || sessionPrefs?.getBoolean(KEY_IS_LOGGED_IN, false) == true
@@ -498,16 +563,20 @@ class SupabaseAuthClient(
                     }
 
                     val remoteProfile = dbClient.fetchClientProfile(accessToken, userId).getOrNull()
-                    val resolvedName = displayName?.trim()?.takeIf { it.length >= 2 }
-                        ?: remoteProfile?.fullName?.trim()?.takeIf { it.length >= 2 }
+                    val pendingGoogle = loadPendingGoogleProfile()
+                    val resolvedName = pendingGoogle?.first?.takeIf { it.length >= 2 }
+                        ?: remoteProfile?.fullName?.trim()?.takeIf { it.length >= 2 && !it.equals("MILA Member", ignoreCase = true) }
+                        ?: displayName?.trim()?.takeIf { it.length >= 2 }
                         ?: metaObj?.optString("full_name")?.trim()?.takeIf { it.length >= 2 }
                         ?: metaObj?.optString("name")?.trim()?.takeIf { it.length >= 2 }
                         ?: resolvedEmail.substringBefore("@").takeIf { it.length >= 2 }
                         ?: "MILA Member"
-                    val resolvedMobile = remoteProfile?.mobileNumber?.trim()
-                        ?.takeIf { it.length >= 7 && it != "Not Provided" }
-                        ?: metaObj?.optString("mobile_number")?.trim()?.takeIf { it.length >= 7 }
-                        ?: "Not Provided"
+                    val resolvedMobile = pendingGoogle?.second
+                        ?: remoteProfile?.mobileNumber?.trim()
+                            ?.let { SupabaseAuthValidator.validateStrict10DigitMobile(it) }
+                        ?: metaObj?.optString("mobile_number")?.trim()
+                            ?.let { SupabaseAuthValidator.validateStrict10DigitMobile(it) }
+                        ?: ""
 
                     val metadata = SupabaseClientMetadata(
                         fullName = resolvedName,
@@ -529,6 +598,9 @@ class SupabaseAuthClient(
                     )
 
                     syncClientTables(session, metadata, userProfileEmailOverride = resolvedEmail)
+                    if (pendingGoogle != null) {
+                        clearPendingGoogleProfile()
+                    }
                     persistSession(session)
                     lastRefreshSuccessAtMs = System.currentTimeMillis()
                     _session.value = session
@@ -722,12 +794,16 @@ class SupabaseAuthClient(
         if (accessToken.isBlank() || userId.isBlank()) {
             return Result.failure(IllegalStateException("Google Sign-In did not return a valid session."))
         }
-        val initialName = metaObj?.optString("full_name")?.trim()?.takeIf { it.length >= 2 }
+        val pendingGoogle = loadPendingGoogleProfile()
+        val initialName = pendingGoogle?.first?.takeIf { it.length >= 2 }
+            ?: metaObj?.optString("full_name")?.trim()?.takeIf { it.length >= 2 }
             ?: metaObj?.optString("name")?.trim()?.takeIf { it.length >= 2 }
             ?: resolvedEmail.substringBefore("@").takeIf { it.length >= 2 }
             ?: "MILA Member"
-        val initialMobile = metaObj?.optString("mobile_number")?.trim()?.takeIf { it.length >= 7 }
-            ?: "Not Provided"
+        val initialMobile = pendingGoogle?.second
+            ?: metaObj?.optString("mobile_number")?.trim()
+                ?.let { SupabaseAuthValidator.validateStrict10DigitMobile(it) }
+            ?: ""
 
         val initialMetadata = SupabaseClientMetadata(
             fullName = initialName,
@@ -754,10 +830,12 @@ class SupabaseAuthClient(
 
         val finalSession = runCatching {
             val remoteProfile = dbClient.fetchClientProfile(accessToken, userId).getOrNull()
-            val resolvedName = remoteProfile?.fullName?.trim()?.takeIf { it.length >= 2 }
+            val resolvedName = pendingGoogle?.first?.takeIf { it.length >= 2 }
+                ?: remoteProfile?.fullName?.trim()?.takeIf { it.length >= 2 && !it.equals("MILA Member", ignoreCase = true) }
                 ?: initialName
-            val resolvedMobile = remoteProfile?.mobileNumber?.trim()
-                ?.takeIf { it.length >= 7 && it != "Not Provided" }
+            val resolvedMobile = pendingGoogle?.second
+                ?: remoteProfile?.mobileNumber?.trim()
+                    ?.let { SupabaseAuthValidator.validateStrict10DigitMobile(it) }
                 ?: initialMobile
             val enrichedMetadata = SupabaseClientMetadata(
                 fullName = resolvedName,
@@ -772,6 +850,9 @@ class SupabaseAuthClient(
             )
             val enrichedSession = initialSession.copy(metadata = enrichedMetadata)
             syncClientTables(enrichedSession, enrichedMetadata, userProfileEmailOverride = resolvedEmail)
+            if (pendingGoogle != null) {
+                clearPendingGoogleProfile()
+            }
             persistSession(enrichedSession)
             _session.value = enrichedSession
             _pendingDraftProfile.value = enrichedMetadata
@@ -1480,14 +1561,10 @@ class SupabaseAuthClient(
     ): Result<SupabaseSession> {
         val currentSession = _session.value
             ?: return Result.failure(IllegalStateException("No active session."))
-        val cleanName = fullName.trim()
-        val cleanMobile = mobileNumber.trim()
-        if (cleanName.length < 2) {
-            return Result.failure(IllegalArgumentException("Please enter your full name."))
-        }
-        if (cleanMobile.length < 7) {
-            return Result.failure(IllegalArgumentException("Please enter a valid mobile number."))
-        }
+        val cleanName = SupabaseAuthValidator.validateFullName(fullName)
+            ?: return Result.failure(IllegalArgumentException("Please enter your full name (minimum 2 letters)."))
+        val cleanMobile = SupabaseAuthValidator.validateStrict10DigitMobile(mobileNumber)
+            ?: return Result.failure(IllegalArgumentException("Please enter a valid 10-digit mobile number."))
         val resolvedEmail = optionalEmail.trim().takeIf { it.contains("@") }
             ?: currentSession.email
         val updatedMetadata = currentSession.metadata.copy(
@@ -1858,6 +1935,8 @@ class SupabaseAuthClient(
         private const val KEY_PENDING_OTP_SENT_AT = "pending_otp_sent_at"
         private const val KEY_PKCE_VERIFIER = "google_oauth_pkce_verifier"
         private const val KEY_PKCE_CREATED_AT = "google_oauth_pkce_created_at"
+        private const val KEY_PENDING_GOOGLE_NAME = "pending_google_full_name"
+        private const val KEY_PENDING_GOOGLE_MOBILE = "pending_google_mobile_number"
         private const val PENDING_OTP_TTL_MS = 30L * 60L * 1000L
         private const val REFRESH_MIN_INTERVAL_MS = 5L * 60L * 1000L
         const val OAUTH_REDIRECT_URI = "milahospitality://auth-callback"

@@ -254,6 +254,7 @@ fun GoogleSignInButton(
     label: String = stringResource(R.string.sign_in_google),
     outlined: Boolean = false,
     externalLoading: Boolean = false,
+    onBeforeClick: () -> Boolean = { true },
     onIdTokenReceived: ((idToken: String, displayName: String?, email: String?) -> Unit)? = null,
     onFallbackOAuth: (() -> Unit)? = null
 ) {
@@ -276,6 +277,7 @@ fun GoogleSignInButton(
 
     Button(
         onClick = {
+            if (!onBeforeClick()) return@Button
             isLoading = true
             onGoogleSignInClicked(
                 context = context,
