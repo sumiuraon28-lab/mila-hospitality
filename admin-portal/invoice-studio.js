@@ -528,41 +528,68 @@
       loadImageSafe(biz.signatureDataUrl || "")
     ]);
 
-    // ---- HEADER ----
-    let y = 62;
+    // ---- TOP DOCUMENT TITLE BANNER (Centered above logo & details — never overlaps) ----
+    const isQuote = isQuotationDoc(inv);
+    const docTitleText = getDocLabel(inv.docType);
+    let y = 58;
+    ctx.textAlign = "center";
+    ctx.fillStyle = "#8f6f39";
+    ctx.font = "bold 32px Georgia, serif";
+    const titleMetrics = ctx.measureText(docTitleText);
+    const halfTitleW = Math.min(CW / 2 - 40, titleMetrics.width / 2 + 24);
+    ctx.strokeStyle = "#dfd2b9";
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(M, y - 10);
+    ctx.lineTo(W / 2 - halfTitleW, y - 10);
+    ctx.moveTo(W / 2 + halfTitleW, y - 10);
+    ctx.lineTo(W - M, y - 10);
+    ctx.stroke();
+    ctx.fillText(docTitleText, W / 2, y);
+
+    y += 22;
+    ctx.strokeStyle = "#efe8da";
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.moveTo(M, y);
+    ctx.lineTo(W - M, y);
+    ctx.stroke();
+
+    // ---- HEADER (Left: MILA Crest & Company Details | Right: Status & Quote/Invoice Meta) ----
+    y += 22;
     let brandTextX = M;
     if (logoImg) {
       ctx.save();
-      drawRoundedRect(ctx, M, y, 108, 108, 18);
+      drawRoundedRect(ctx, M, y, 104, 104, 18);
       ctx.fillStyle = "#141816";
       ctx.fill();
       ctx.clip();
-      ctx.drawImage(logoImg, M, y, 108, 108);
+      ctx.drawImage(logoImg, M, y, 104, 104);
       ctx.restore();
       ctx.strokeStyle = "#c9ac78";
       ctx.lineWidth = 2.5;
-      drawRoundedRect(ctx, M, y, 108, 108, 18);
+      drawRoundedRect(ctx, M, y, 104, 104, 18);
       ctx.stroke();
-      brandTextX = M + 130;
+      brandTextX = M + 124;
     }
 
     // Left: Company Details
-    let leftY = y + 32;
+    let leftY = y + 28;
     ctx.fillStyle = "#171410";
-    ctx.font = "bold 33px Georgia, serif";
+    ctx.font = "bold 31px Georgia, serif";
     ctx.textAlign = "left";
     ctx.fillText(biz.name || "MILA Hospitality Consultant", brandTextX, leftY);
-    leftY += 26;
+    leftY += 25;
 
     if (biz.tagline) {
       ctx.fillStyle = "#8f6f39";
-      ctx.font = "bold 16px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
+      ctx.font = "bold 15px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
       ctx.fillText(biz.tagline.toUpperCase(), brandTextX, leftY);
-      leftY += 26;
+      leftY += 24;
     }
 
     ctx.fillStyle = "#4e473e";
-    ctx.font = "18px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
+    ctx.font = "17.5px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
     const bizMetaLines = [];
     if (biz.address) bizMetaLines.push(...wrapCanvasText(ctx, biz.address, 520));
     const contactLine = [biz.phone, biz.email].filter(Boolean).join("   |   ");
@@ -572,20 +599,14 @@
 
     bizMetaLines.slice(0, 4).forEach((line) => {
       ctx.fillText(line, brandTextX, leftY);
-      leftY += 24;
+      leftY += 23;
     });
 
-    // Right: Document Title & Meta
+    // Right: Status Pill & Quotation/Invoice Metadata
     const rightX = W - M;
-    let rightY = y + 32;
+    let rightY = y + 22;
     ctx.textAlign = "right";
-    ctx.fillStyle = "#8f6f39";
-    ctx.font = "bold 36px Georgia, serif";
-    ctx.fillText(getDocLabel(inv.docType), rightX, rightY);
-    rightY += 32;
 
-    // Status pill
-    const isQuote = isQuotationDoc(inv);
     const statusText = getStatusLabel(inv).toUpperCase();
     ctx.font = "bold 15px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
     const pillW = ctx.measureText(statusText).width + 28;
@@ -602,7 +623,7 @@
     ctx.stroke();
     ctx.fillStyle = pillInk;
     ctx.fillText(statusText, rightX - 14, rightY);
-    rightY += 32;
+    rightY += 34;
 
     const metaPairs = [
       [isQuote ? "Quotation No:" : "Invoice No:", inv.invoiceNumber || "—"],
@@ -611,16 +632,16 @@
     ].filter(Boolean);
 
     metaPairs.forEach(([k, v]) => {
-      ctx.font = "600 18px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
+      ctx.font = "600 17.5px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
       ctx.fillStyle = "#766d5f";
-      ctx.fillText(k, rightX - 175, rightY);
-      ctx.font = "bold 18px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
+      ctx.fillText(k, rightX - 215, rightY);
+      ctx.font = "bold 17.5px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
       ctx.fillStyle = "#171410";
       ctx.fillText(v, rightX, rightY);
       rightY += 26;
     });
 
-    y = Math.max(leftY, rightY, y + 120) + 18;
+    y = Math.max(leftY, rightY, y + 114) + 16;
     ctx.strokeStyle = "#e7decb";
     ctx.lineWidth = 2;
     ctx.beginPath();
@@ -1531,6 +1552,17 @@
         return node;
       }
 
+      // Top Centered Document Title Banner
+      const docTitleBanner = el("div", { className: "mila-p-topbanner" }, [
+        el("span", { className: "mila-p-topbanner-rule", "aria-hidden": "true" }),
+        el("select", {
+          className: "mila-p-select mila-p-doctype",
+          value: d.docType,
+          onChange: (e) => { d.docType = e.target.value; persistDraft(); }
+        }, DOC_LIST.map((dt) => el("option", { value: dt.id, text: dt.label, selected: d.docType === dt.id ? "selected" : null }))),
+        el("span", { className: "mila-p-topbanner-rule", "aria-hidden": "true" })
+      ]);
+
       // Header
       const header = el("div", { className: "mila-p-header" }, [
         el("div", { className: "mila-p-brand" }, [
@@ -1556,11 +1588,6 @@
           ])
         ]),
         el("div", { className: "mila-p-docmeta" }, [
-          el("select", {
-            className: "mila-p-select mila-p-doctype",
-            value: d.docType,
-            onChange: (e) => { d.docType = e.target.value; persistDraft(); }
-          }, DOC_LIST.map((dt) => el("option", { value: dt.id, text: dt.label, selected: d.docType === dt.id ? "selected" : null }))),
           (() => {
             const stSel = el("select", {
               className: `mila-p-select mila-p-status st-${d.status}`,
@@ -1894,6 +1921,7 @@
       ]);
 
       const inner = el("div", { className: "mila-pdf-inner" }, [
+        docTitleBanner,
         header,
         parties,
         el("div", { className: "mila-p-tablewrap" }, table),
