@@ -76,13 +76,28 @@ jobs:
             echo "Warning: SUPABASE_URL / SUPABASE_ANON_KEY secrets not set in GitHub yet; using .env.example placeholders."
           fi
 
-      - name: Restore Firebase google-services.json (optional secret)
+      - name: Restore Firebase google-services.json
         env:
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
           GOOGLE_SERVICES_JSON_BASE64: ${{ secrets.GOOGLE_SERVICES_JSON_BASE64 }}
         run: |
-          if [ ! -f app/google-services.json ] && [ -n "$GOOGLE_SERVICES_JSON_BASE64" ]; then
-            printf '%s' "$GOOGLE_SERVICES_JSON_BASE64" | tr -d '\n\r\t ' | base64 --decode > app/google-services.json
-            echo "Restored app/google-services.json from GitHub secret."
+          if [ ! -f app/google-services.json ]; then
+            RAW_CFG="${GOOGLE_SERVICES_JSON:-$GOOGLE_SERVICES_JSON_BASE64}"
+            if [ -n "$RAW_CFG" ]; then
+              TRIMMED="$(printf '%s' "$RAW_CFG" | sed -e 's/^[[:space:]]*//')"
+              case "$TRIMMED" in
+                \{*)
+                  printf '%s\n' "$RAW_CFG" > app/google-services.json
+                  echo "Restored app/google-services.json from plain JSON GitHub secret."
+                  ;;
+                *)
+                  printf '%s' "$RAW_CFG" | tr -d '\n\r\t ' | base64 --decode > app/google-services.json
+                  echo "Restored app/google-services.json from Base64 GitHub secret."
+                  ;;
+              esac
+            else
+              echo "::warning::app/google-services.json is missing! Add a GitHub Secret named GOOGLE_SERVICES_JSON (paste contents of app/google-services.json) so Firebase AI Concierge works in the APK."
+            fi
           fi
 
       - name: Build Android APK
