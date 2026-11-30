@@ -8009,7 +8009,7 @@
       "Create branded MILA Hospitality Tax Invoices, Proforma Invoices, Quotations & Payment Receipts (PDF & WhatsApp).",
       el("a", {
         className: "btn btn-gold btn-sm",
-        href: "../invoice/",
+        href: "./invoice/",
         target: "_blank",
         rel: "noopener noreferrer",
         text: "Open MILA Invoice Studio"
@@ -8029,14 +8029,14 @@
       el("div", { style: "display:flex;gap:10px;flex-wrap:wrap;margin-top:12px;" }, [
         el("a", {
           className: "btn btn-gold btn-sm",
-          href: "../invoice/?new=1",
+          href: "./invoice/?new=1",
           target: "_blank",
           rel: "noopener noreferrer",
           text: "+ Create Blank Invoice"
         }),
         el("a", {
           className: "btn btn-outline btn-sm",
-          href: "../invoice/",
+          href: "./invoice/",
           target: "_blank",
           rel: "noopener noreferrer",
           text: "View Saved Invoices & Settings"
@@ -8072,7 +8072,7 @@
             ]),
             el("a", {
               className: "btn btn-gold btn-sm",
-              href: "../invoice/?" + params.toString(),
+              href: "./invoice/?" + params.toString(),
               target: "_blank",
               rel: "noopener noreferrer",
               text: "Create Invoice"
