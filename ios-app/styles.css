@@ -449,11 +449,13 @@ html, body {
 }
 
 .service-cover {
+  display: block;
   width: 100%;
-  height: 168px;
+  height: 176px;
   object-fit: cover;
   border-radius: 14px;
   border: 1px solid var(--border);
+  background: #101311;
 }
 
 .bullet-list {

@@ -1,9 +1,9 @@
-const CACHE_NAME = "mila-ios-pwa-v19";
+const CACHE_NAME = "mila-ios-pwa-v20";
 const SHELL_ASSETS = [
   "./",
   "./index.html",
-  "./styles.css?v=20261129d",
-  "./app.js?v=20261129d",
+  "./styles.css?v=20261129e",
+  "./app.js?v=20261129e",
   "./manifest.json",
   "./apple-touch-icon.png",
   "./icon-192.png",
@@ -37,8 +37,14 @@ self.addEventListener("fetch", (event) => {
   if (req.headers.has("Authorization") || req.headers.has("apikey")) return;
   if (url.pathname.endsWith("/config.js")) return;
 
-  // Network-first for HTML navigation so app updates arrive promptly
-  if (req.mode === "navigate" || url.pathname.endsWith("/index.html") || url.pathname.endsWith("/")) {
+  // Network-first for HTML, JS, and CSS so app updates always arrive immediately
+  if (
+    req.mode === "navigate" ||
+    url.pathname.endsWith("/index.html") ||
+    url.pathname.endsWith("/") ||
+    url.pathname.endsWith(".js") ||
+    url.pathname.endsWith(".css")
+  ) {
     event.respondWith(
       fetch(req)
         .then((res) => {
@@ -48,12 +54,12 @@ self.addEventListener("fetch", (event) => {
           }
           return res;
         })
-        .catch(() => caches.match(req).then((hit) => hit || caches.match("./index.html")))
+        .catch(() => caches.match(req).then((hit) => hit || (req.mode === "navigate" ? caches.match("./index.html") : undefined)))
     );
     return;
   }
 
-  // Stale-while-revalidate for static assets (CSS, JS, PNG/JPG icons)
+  // Stale-while-revalidate for static image assets (PNG/JPG icons & banners)
   event.respondWith(
     caches.match(req).then((cached) => {
       const networkPromise = fetch(req)

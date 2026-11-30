@@ -598,7 +598,7 @@
     if (state.accessToken && !headers.Authorization) {
       headers.Authorization = "Bearer " + state.accessToken;
     }
-    const res = await fetch(state.supabaseUrl + path, Object.assign({}, options || {}, { headers }));
+    const res = await fetch(state.supabaseUrl + path, Object.assign({ cache: "no-store" }, options || {}, { headers }));
     if (res.status === 401 && !retried && state.accessToken) {
       if (await refreshSession()) {
         const nextOpts = Object.assign({}, options || {});
@@ -1536,6 +1536,41 @@
       );
     }
 
+    // Selected Portfolio Preview on Home (shows uploaded hotel/restaurant/bar photos & logos live)
+    const homePortItems = state.data.portfolio || [];
+    if (homePortItems.length > 0) {
+      const portPreviewWrap = el("div", { className: "stack-12" }, [
+        el("div", { className: "section-heading" }, [
+          el("div", { className: "eyebrow", text: "PORTFOLIO HIGHLIGHTS" }),
+          el("h2", { className: "serif", text: "Selected Projects & Brands" }),
+          el("p", { className: "muted-copy", style: "margin-top:4px;", text: "Hotels, restaurants, cafés & bars commissioned with MILA Hospitality." })
+        ])
+      ]);
+      homePortItems.slice(0, 4).forEach((p) => {
+        const coverSrc = resolvePortfolioImageSrc(p);
+        portPreviewWrap.appendChild(
+          el("div", { className: "card", style: "cursor:pointer;", onClick: () => switchTab("portfolio") }, [
+            coverSrc
+              ? el("img", {
+                  src: coverSrc,
+                  alt: p.property_name || "Hospitality Project",
+                  className: "service-cover",
+                  style: "margin-bottom:6px;"
+                })
+              : null,
+            el("span", { className: "pill pill-gold", text: p.category || "Hospitality Project" }),
+            el("div", { className: "serif", style: "font-size:19px;", text: p.property_name || "" }),
+            el("div", { style: "color:#d4af7a;font-size:13px;", text: (p.location || "") + (p.scale ? " • " + p.scale : "") }),
+            p.summary ? el("p", { className: "muted-copy", text: p.summary }) : null
+          ])
+        );
+      });
+      portPreviewWrap.appendChild(
+        el("button", { className: "btn btn-outline btn-full", type: "button", text: "View Full Portfolio", onClick: () => switchTab("portfolio") })
+      );
+      root.appendChild(portPreviewWrap);
+    }
+
     // Live Partner Reviews & Voices of Trust
     const revCfg = frontEnd.reviews || DEFAULT_HOME_FRONTEND.reviews;
     if (revCfg.visible !== false) {
@@ -1752,6 +1787,13 @@
     );
   }
 
+  function resolvePortfolioImageSrc(p) {
+    if (p && isSafeImageSrc(p.image_url)) return p.image_url;
+    const key = String((p && p.image_key) || "").toLowerCase();
+    if (key.includes("mixology") || key.includes("bar")) return "./mixology-bar.jpg";
+    return "./hero-hotel.jpg";
+  }
+
   function renderPortfolio(root) {
     const items = state.data.portfolio || [];
     const portCfg = (state.data.innerPages && state.data.innerPages.portfolio) || DEFAULT_INNER_PAGES.portfolio;
@@ -1770,9 +1812,10 @@
 
     items.forEach((p) => {
       const outcomes = Array.isArray(p.outcomes) ? p.outcomes : [];
-      const customCover = isSafeImageSrc(p.image_url)
+      const coverSrc = resolvePortfolioImageSrc(p);
+      const coverImg = coverSrc
         ? el("img", {
-            src: p.image_url,
+            src: coverSrc,
             alt: p.property_name || "Hospitality Project",
             className: "service-cover",
             style: "margin-bottom:10px;"
@@ -1780,7 +1823,7 @@
         : null;
       root.appendChild(
         el("div", { className: "card" }, [
-          customCover,
+          coverImg,
           el("span", { className: "pill pill-gold", text: p.category || "Hospitality Project" }),
           el("div", { className: "serif", style: "font-size:20px;", text: p.property_name || "" }),
           el("div", { style: "color:#d4af7a;font-size:13px;", text: (p.location || "") + (p.scale ? " • " + p.scale : "") }),
@@ -2413,7 +2456,12 @@
   function registerServiceWorker() {
     if (!("serviceWorker" in navigator)) return;
     const doRegister = () => {
-      navigator.serviceWorker.register("./sw.js").catch(() => {});
+      navigator.serviceWorker
+        .register("./sw.js")
+        .then((reg) => {
+          if (reg && typeof reg.update === "function") reg.update().catch(() => {});
+        })
+        .catch(() => {});
     };
     if (document.readyState === "complete") doRegister();
     else window.addEventListener("load", doRegister, { once: true });

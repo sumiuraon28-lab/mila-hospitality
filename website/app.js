@@ -375,6 +375,7 @@
     const { url, key } = loadConfig();
     if (!url || !key) return null;
     const res = await fetch(url + path, {
+      cache: "no-store",
       headers: {
         apikey: key,
         Authorization: "Bearer " + key
@@ -639,7 +640,7 @@
     clear(grid);
 
     const list = state.portfolio.length ? state.portfolio : DEFAULT_PORTFOLIO;
-    list.slice(0, 6).forEach((item, idx) => {
+    list.forEach((item, idx) => {
       const projectName = item.property_name || item.title || "Hospitality Engagement";
       const firstOutcome =
         (Array.isArray(item.outcomes) && item.outcomes.length ? item.outcomes[0] : "") ||
