@@ -60,7 +60,8 @@ data class CaseStudy(
     val scale: String,
     val summary: String,
     val outcomes: List<String>,
-    @DrawableRes val imageRes: Int
+    @DrawableRes val imageRes: Int,
+    val imageUrl: String? = null
 )
 
 data class IndustrySector(

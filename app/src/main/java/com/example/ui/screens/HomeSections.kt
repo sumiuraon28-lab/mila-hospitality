@@ -640,12 +640,22 @@ fun CaseStudyCard(
                     .fillMaxWidth()
                     .height(176.dp)
             ) {
-                Image(
-                    painter = painterResource(id = study.imageRes),
-                    contentDescription = study.propertyName,
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier.fillMaxSize()
-                )
+                val cardBitmap = rememberRemoteOrDataBitmap(study.imageUrl)
+                if (cardBitmap != null) {
+                    Image(
+                        bitmap = cardBitmap,
+                        contentDescription = study.propertyName,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize()
+                    )
+                } else {
+                    Image(
+                        painter = painterResource(id = study.imageRes),
+                        contentDescription = study.propertyName,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize()
+                    )
+                }
                 Surface(
                     color = Color(0xCC111412),
                     shape = MaterialTheme.shapes.extraSmall,
@@ -800,15 +810,28 @@ fun CaseStudyDetailSheet(
             .padding(bottom = 32.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        Image(
-            painter = painterResource(id = study.imageRes),
-            contentDescription = study.propertyName,
-            contentScale = ContentScale.Crop,
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(200.dp)
-                .clip(MaterialTheme.shapes.medium)
-        )
+        val sheetBitmap = rememberRemoteOrDataBitmap(study.imageUrl)
+        if (sheetBitmap != null) {
+            Image(
+                bitmap = sheetBitmap,
+                contentDescription = study.propertyName,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(200.dp)
+                    .clip(MaterialTheme.shapes.medium)
+            )
+        } else {
+            Image(
+                painter = painterResource(id = study.imageRes),
+                contentDescription = study.propertyName,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(200.dp)
+                    .clip(MaterialTheme.shapes.medium)
+            )
+        }
         StatusPill(label = study.category, tone = StatusTone.GOLD)
         Text(study.propertyName, style = MaterialTheme.typography.headlineMedium.copy(color = MilaIvory))
         Text("${study.location} • ${study.scale}", style = MaterialTheme.typography.titleSmall.copy(color = MilaChampagneGold))

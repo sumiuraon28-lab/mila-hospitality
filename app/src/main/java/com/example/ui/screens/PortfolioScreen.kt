@@ -148,15 +148,28 @@ fun OurPortfolioScreen(
                     .padding(bottom = 32.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
-                Image(
-                    painter = painterResource(id = study.imageRes),
-                    contentDescription = study.propertyName,
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(190.dp)
-                        .clip(MaterialTheme.shapes.medium)
-                )
+                val sheetBitmap = rememberRemoteOrDataBitmap(study.imageUrl)
+                if (sheetBitmap != null) {
+                    Image(
+                        bitmap = sheetBitmap,
+                        contentDescription = study.propertyName,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(190.dp)
+                            .clip(MaterialTheme.shapes.medium)
+                    )
+                } else {
+                    Image(
+                        painter = painterResource(id = study.imageRes),
+                        contentDescription = study.propertyName,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(190.dp)
+                            .clip(MaterialTheme.shapes.medium)
+                    )
+                }
                 StatusPill(label = study.category, tone = StatusTone.GOLD)
                 Text(
                     text = study.propertyName,
@@ -226,12 +239,22 @@ private fun PortfolioCaseCard(
                     .fillMaxWidth()
                     .height(172.dp)
             ) {
-                Image(
-                    painter = painterResource(id = study.imageRes),
-                    contentDescription = study.propertyName,
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier.fillMaxSize()
-                )
+                val cardBitmap = rememberRemoteOrDataBitmap(study.imageUrl)
+                if (cardBitmap != null) {
+                    Image(
+                        bitmap = cardBitmap,
+                        contentDescription = study.propertyName,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize()
+                    )
+                } else {
+                    Image(
+                        painter = painterResource(id = study.imageRes),
+                        contentDescription = study.propertyName,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize()
+                    )
+                }
                 Box(
                     modifier = Modifier
                         .fillMaxSize()

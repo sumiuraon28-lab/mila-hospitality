@@ -351,7 +351,8 @@ data class PortfolioItemRecord(
         scale = scale,
         summary = summary,
         outcomes = outcomes,
-        imageRes = ServiceCatalogRepository.resolveDrawableForKey(imageKey)
+        imageRes = ServiceCatalogRepository.resolveDrawableForKey(imageKey),
+        imageUrl = imageUrl
     )
 
     fun toAdminMap(): Map<String, Any> {

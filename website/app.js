@@ -314,6 +314,7 @@
     const val = String(url || "").trim();
     if (!val) return false;
     if (val.startsWith("./") || val.startsWith("assets/")) return true;
+    if (/^data:image\/(png|jpeg|jpg|webp|gif);base64,/i.test(val)) return true;
     try {
       const parsed = new URL(val);
       return parsed.protocol === "https:";
@@ -346,6 +347,14 @@
   function portfolioImageFor(item, idx) {
     if (isSafeImage(item.image_url)) return item.image_url;
     if (isSafeImage(item.image)) return item.image;
+    const key = String(item.image_key || "").toLowerCase();
+    if (key.includes("mixology") || key.includes("bar")) return "./assets/mixology-bar.jpg";
+    if (key.includes("dining") || key.includes("restaurant")) return "./assets/fine-dining.jpg";
+    if (key.includes("hero") || key.includes("hotel")) return "./assets/hero-hotel.jpg";
+    if (key.includes("concept") || key.includes("cafe")) return "./assets/concept-design.jpg";
+    if (key.includes("manage") || key.includes("sop")) return "./assets/management-solutions.jpg";
+    if (key.includes("recruit")) return "./assets/executive-recruitment.jpg";
+    if (key.includes("train")) return "./assets/hospitality-training.jpg";
     const pool = [
       "./assets/palace-resort.jpg",
       "./assets/mixology-bar.jpg",
@@ -631,38 +640,46 @@
 
     const list = state.portfolio.length ? state.portfolio : DEFAULT_PORTFOLIO;
     list.slice(0, 6).forEach((item, idx) => {
+      const projectName = item.property_name || item.title || "Hospitality Engagement";
+      const firstOutcome =
+        (Array.isArray(item.outcomes) && item.outcomes.length ? item.outcomes[0] : "") ||
+        item.outcome ||
+        item.impact_metric ||
+        "";
+      const locationMeta = [item.location || item.city, item.scale].filter(Boolean).join(" • ") || "Pan-India";
+
       const media = el("div", { className: "card-media" }, [
         el("img", {
           src: portfolioImageFor(item, idx),
-          alt: item.title || "MILA Portfolio Engagement",
+          alt: projectName,
           loading: "lazy"
         }),
         el("span", {
           className: "card-pill",
-          text: item.category || item.sector || item.location || "India Mandate"
+          text: item.category || item.sector || item.filter_group || "India Mandate"
         })
       ]);
 
       const footer = el("div", { className: "card-footer" }, [
         el("span", {
           className: "meta-chip",
-          text: item.location || item.city || "Pan-India"
+          text: locationMeta
         }),
         el("button", {
           type: "button",
           className: "btn btn-ghost btn-sm",
           text: "Similar Mandate",
-          onClick: () => prefillConsultation(item.title || "Hospitality Pre-Opening Consultancy")
+          onClick: () => prefillConsultation(projectName)
         })
       ]);
 
       const body = el("div", { className: "card-body" }, [
-        el("h3", { className: "card-title", text: item.title || "Hospitality Engagement" }),
+        el("h3", { className: "card-title", text: projectName }),
         el("p", { className: "card-text", text: item.summary || item.description || "" }),
-        item.outcome || item.impact_metric
+        firstOutcome
           ? el("p", {
               className: "card-subtitle",
-              text: item.outcome || item.impact_metric
+              text: firstOutcome
             })
           : null,
         footer

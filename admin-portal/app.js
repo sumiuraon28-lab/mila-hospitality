@@ -4155,7 +4155,352 @@
     );
   }
 
-  // Generic CMS list renderer for Portfolio, Team, Pages
+  function compressPortfolioImageFile(file) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onerror = () => reject(new Error("Could not read selected image file."));
+      reader.onload = () => {
+        const img = new Image();
+        img.onerror = () => reject(new Error("Unsupported image format. Please choose a JPG, PNG, or WebP photo or logo."));
+        img.onload = () => {
+          try {
+            const maxWidth = 960;
+            const scale = img.width > maxWidth ? maxWidth / img.width : 1;
+            const targetW = Math.max(1, Math.round(img.width * scale));
+            const targetH = Math.max(1, Math.round(img.height * scale));
+            const canvas = document.createElement("canvas");
+            canvas.width = targetW;
+            canvas.height = targetH;
+            const ctx = canvas.getContext("2d");
+            const isPng = String(file.type || "").toLowerCase() === "image/png";
+            if (isPng) {
+              ctx.clearRect(0, 0, targetW, targetH);
+              ctx.drawImage(img, 0, 0, targetW, targetH);
+              const pngUrl = canvas.toDataURL("image/png");
+              if (pngUrl.length <= 560000) {
+                resolve(pngUrl);
+                return;
+              }
+            }
+            ctx.fillStyle = "#121614";
+            ctx.fillRect(0, 0, targetW, targetH);
+            ctx.drawImage(img, 0, 0, targetW, targetH);
+            resolve(canvas.toDataURL("image/jpeg", 0.78));
+          } catch (e) {
+            reject(new Error("Could not optimize image. Try a smaller JPG or PNG file."));
+          }
+        };
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+
+  function renderPortfolioManager(container) {
+    const writable = canWrite("portfolio");
+    const items = (state.data.portfolio || []).slice().sort((a, b) => (a.sort_order || 99) - (b.sort_order || 99));
+    const addBtn = writable
+      ? el("button", { className: "btn btn-gold", type: "button", text: "+ Add Project", onClick: () => openPortfolioEditorModal(null) })
+      : null;
+
+    container.appendChild(
+      renderModuleHeader(
+        "Portfolio Projects",
+        "Manage hotel, restaurant, bar & café case studies — upload custom project photos or brand logos (" + items.length + ").",
+        addBtn
+      )
+    );
+
+    const list = el("div", { className: "records-list" });
+    if (!items.length) {
+      list.appendChild(el("div", { className: "empty-state", text: "No portfolio projects found. Tap + Add Project to create one." }));
+    } else {
+      items.forEach((p, idx) => {
+        const actions = [];
+        if (writable) {
+          actions.push(
+            el("button", {
+              className: "btn btn-outline btn-sm",
+              type: "button",
+              text: "Edit / Photo",
+              onClick: () => openPortfolioEditorModal(p)
+            }),
+            el("button", {
+              className: "btn btn-ghost btn-sm",
+              type: "button",
+              text: p.published ? "Unpublish" : "Publish",
+              onClick: async () => {
+                await mutateTable(
+                  "PATCH",
+                  "/rest/v1/portfolio_projects?id=eq." + encodeURIComponent(p.id),
+                  { published: !p.published },
+                  { module: "PORTFOLIO_MANAGEMENT", action: "UPDATE", targetId: p.id, summary: "Toggled publish on " + (p.property_name || "Project") }
+                );
+                showToast("Project visibility updated.");
+                await refreshAllData(false);
+              }
+            }),
+            el("button", {
+              className: "btn btn-danger btn-sm",
+              type: "button",
+              text: "Delete",
+              onClick: () =>
+                confirmDelete("Delete Portfolio Project?", "Delete '" + (p.property_name || "Project") + "'?", async () => {
+                  await mutateTable("DELETE", "/rest/v1/portfolio_projects?id=eq." + encodeURIComponent(p.id), null, {
+                    module: "PORTFOLIO_MANAGEMENT",
+                    action: "DELETE",
+                    targetId: p.id,
+                    summary: "Deleted portfolio project: " + (p.property_name || p.id)
+                  });
+                  showToast("Portfolio project deleted.");
+                })
+            })
+          );
+        }
+
+        const customPhoto = p.image_url && isSafeServiceImageSource(p.image_url)
+          ? el("img", {
+              src: p.image_url,
+              alt: p.property_name || "Project photo",
+              style: "width:100%;max-height:165px;object-fit:cover;border-radius:10px;border:1px solid rgba(212,175,122,0.28);margin-bottom:10px;background:#101311;"
+            })
+          : null;
+
+        const themeMeta = SERVICE_IMAGE_KEY_OPTIONS.find((o) => o.key === p.image_key);
+        const photoBadgeText = customPhoto ? "Custom Photo / Logo" : "Theme: " + (themeMeta ? themeMeta.label : (p.image_key || "Palace Resort"));
+
+        list.appendChild(
+          el("div", { className: "record-card" }, [
+            customPhoto,
+            el("div", { className: "record-top" }, [
+              el("div", { style: "display:flex;gap:6px;flex-wrap:wrap;align-items:center;" }, [
+                pill("#" + String(p.sort_order || idx + 1).padStart(2, "0"), "gold"),
+                pill(p.published ? "Published" : "Hidden", p.published ? "emerald" : "muted"),
+                pill(photoBadgeText, customPhoto ? "gold" : "muted")
+              ]),
+              el("span", { className: "record-small", text: p.category || "" })
+            ]),
+            el("div", { className: "record-title", text: (p.property_name || "Untitled Project") + (p.location ? " — " + p.location : "") }),
+            p.scale ? el("div", { className: "record-small", style: "color:#D4AF7A;margin-top:2px;", text: (p.filter_group ? p.filter_group + " • " : "") + p.scale }) : null,
+            p.summary ? el("div", { className: "record-meta", style: "margin-top:6px;", text: p.summary }) : null,
+            actions.length ? el("div", { className: "record-actions" }, actions) : null
+          ])
+        );
+      });
+    }
+    container.appendChild(list);
+  }
+
+  function openPortfolioEditorModal(existing) {
+    const isEdit = Boolean(existing && existing.id);
+    const nextOrder = (state.data.portfolio || []).length + 1;
+    const modalErr = el("div", { className: "alert-error hidden" });
+
+    const fName = el("input", { value: (existing && existing.property_name) || "", placeholder: "e.g., The Oberoi Heritage Courtyard / Velvet Bar" });
+    const fLocation = el("input", { value: (existing && existing.location) || "", placeholder: "e.g., Mumbai / Udaipur / Bengaluru" });
+    const fCategory = el("input", { value: (existing && existing.category) || "Luxury Resort", placeholder: "e.g., Luxury Hotel, Fine Dining, Cocktail Bar, Café" });
+    const fFilter = el("input", { value: (existing && existing.filter_group) || "Pre-Opening", placeholder: "Pre-Opening / Mixology / Café & Restaurant / Executive Search" });
+    const fScale = el("input", { value: (existing && existing.scale) || "100+ Keys", placeholder: "e.g., 120 Keys / 85 Covers / 3 Outlets" });
+    const fSummary = el("textarea", { rows: "3", value: (existing && existing.summary) || "", placeholder: "Describe the hotel, restaurant, café, or bar project..." });
+    const fOutcomes = el("textarea", { rows: "4", placeholder: "Enter one item per line..." });
+    fOutcomes.value = existing && Array.isArray(existing.outcomes) ? arrayToLines(existing.outcomes) : "";
+    const fOrder = el("input", { type: "number", value: String((existing && existing.sort_order) || nextOrder) });
+
+    const fImageKey = el(
+      "select",
+      null,
+      SERVICE_IMAGE_KEY_OPTIONS.map((opt) => el("option", { value: opt.key, text: opt.label }))
+    );
+    const currentImageKey = (existing && existing.image_key) || "palace_resort";
+    if (SERVICE_IMAGE_KEY_OPTIONS.some((o) => o.key === currentImageKey)) {
+      fImageKey.value = currentImageKey;
+    }
+
+    let customImageData = existing && existing.image_url ? String(existing.image_url).trim() : "";
+
+    const previewImg = el("img", {
+      alt: "Project photo preview",
+      style: "width:100%;max-height:180px;object-fit:contain;border-radius:10px;border:1px solid rgba(212,175,122,0.35);background:#101311;display:" + (customImageData ? "block" : "none") + ";margin-bottom:10px;"
+    });
+    if (customImageData && isSafeServiceImageSource(customImageData)) {
+      previewImg.src = customImageData;
+    }
+
+    const imgStatus = el("div", {
+      className: "record-small",
+      text: customImageData
+        ? "Project photo / logo attached. Tap Save to publish live."
+        : "No custom photo uploaded yet — using built-in theme selected below."
+    });
+
+    function syncPreview() {
+      if (customImageData && isSafeServiceImageSource(customImageData)) {
+        previewImg.src = customImageData;
+        previewImg.style.display = "block";
+      } else {
+        previewImg.removeAttribute("src");
+        previewImg.style.display = "none";
+      }
+    }
+
+    const fImageUrl = el("input", {
+      type: "url",
+      placeholder: "Or paste HTTPS photo / logo URL (https://...)",
+      value: customImageData.startsWith("https://") ? customImageData : ""
+    });
+    fImageUrl.addEventListener("input", () => {
+      const v = fImageUrl.value.trim();
+      if (v) {
+        customImageData = v;
+        imgStatus.textContent = "Using custom HTTPS image URL.";
+      } else if (customImageData.startsWith("https://")) {
+        customImageData = "";
+        imgStatus.textContent = "Reverted to built-in cover theme.";
+      }
+      syncPreview();
+    });
+
+    const fFile = el("input", { type: "file", accept: "image/*", style: "display:none;" });
+    const uploadBtn = el("button", {
+      className: "btn btn-gold btn-full",
+      type: "button",
+      text: customImageData ? "Change Project Photo / Logo from Gallery" : "Upload Hotel / Restaurant / Bar Photo or Logo",
+      onClick: () => fFile.click()
+    });
+    fFile.addEventListener("change", async () => {
+      const file = fFile.files && fFile.files[0];
+      if (!file) return;
+      uploadBtn.disabled = true;
+      uploadBtn.textContent = "Optimizing photo...";
+      try {
+        customImageData = await compressPortfolioImageFile(file);
+        fImageUrl.value = "";
+        const kb = Math.round((customImageData.length * 0.75) / 1024);
+        imgStatus.textContent = "Photo / logo ready (" + kb + " KB). Tap Save below to publish live.";
+        syncPreview();
+      } catch (err) {
+        showToast(err.message || "Could not process image.");
+      } finally {
+        uploadBtn.disabled = false;
+        uploadBtn.textContent = customImageData ? "Change Project Photo / Logo from Gallery" : "Upload Hotel / Restaurant / Bar Photo or Logo";
+      }
+    });
+
+    const clearImgBtn = el("button", {
+      className: "btn btn-ghost btn-sm",
+      type: "button",
+      text: "Remove Photo",
+      onClick: () => {
+        customImageData = "";
+        fImageUrl.value = "";
+        fFile.value = "";
+        uploadBtn.textContent = "Upload Hotel / Restaurant / Bar Photo or Logo";
+        imgStatus.textContent = "Removed custom photo — using built-in cover theme.";
+        syncPreview();
+      }
+    });
+
+    const fPub = el("input", { type: "checkbox", checked: existing ? Boolean(existing.published) : true });
+
+    const saveBtn = el("button", {
+      className: "btn btn-gold",
+      type: "button",
+      text: "Save",
+      onClick: async () => {
+        modalErr.classList.add("hidden");
+        const propertyName = fName.value.trim();
+        const location = fLocation.value.trim();
+        if (!propertyName) {
+          modalErr.textContent = "Please enter the Property Name.";
+          modalErr.classList.remove("hidden");
+          return;
+        }
+        if (!isSafeServiceImageSource(customImageData)) {
+          modalErr.textContent = "Image URL must start with https:// or be uploaded from your gallery.";
+          modalErr.classList.remove("hidden");
+          return;
+        }
+
+        const payload = {
+          property_name: propertyName,
+          location,
+          category: fCategory.value.trim() || "Luxury Resort",
+          filter_group: fFilter.value.trim() || "Pre-Opening",
+          scale: fScale.value.trim(),
+          summary: fSummary.value.trim(),
+          outcomes: parseLinesToArray(fOutcomes.value),
+          image_key: fImageKey.value || "palace_resort",
+          image_url: customImageData || null,
+          sort_order: Math.max(1, parseInt(fOrder.value, 10) || nextOrder),
+          published: fPub.checked
+        };
+        if (!isEdit) {
+          payload.slug =
+            (propertyName.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 48) || "project") +
+            "-" +
+            String(Date.now()).slice(-4);
+        }
+
+        saveBtn.disabled = true;
+        saveBtn.textContent = "Saving...";
+        try {
+          await mutateTable(
+            isEdit ? "PATCH" : "POST",
+            isEdit ? "/rest/v1/portfolio_projects?id=eq." + encodeURIComponent(existing.id) : "/rest/v1/portfolio_projects",
+            payload,
+            {
+              module: "PORTFOLIO_MANAGEMENT",
+              action: isEdit ? "UPDATE" : "CREATE",
+              targetId: isEdit ? existing.id : payload.slug,
+              summary: (isEdit ? "Updated" : "Created") + " portfolio project: " + propertyName
+            }
+          );
+          closeModal();
+          showToast(isEdit ? "Portfolio project & photo saved live!" : "New portfolio project published live!");
+          await refreshAllData(false);
+        } catch (err) {
+          modalErr.textContent = (err && err.message) || "Could not save portfolio project.";
+          modalErr.classList.remove("hidden");
+          saveBtn.disabled = false;
+          saveBtn.textContent = "Save";
+        }
+      }
+    });
+
+    openModal(
+      isEdit ? "Edit Portfolio Project" : "Add Portfolio Project",
+      [
+        modalErr,
+        el("div", { className: "field", style: "padding:14px;border-radius:12px;border:1px solid rgba(212,175,122,0.28);background:rgba(15,18,16,0.55);" }, [
+          el("label", { text: "Project Photo or Brand Logo (Hotel / Restaurant / Bar / Logo)" }),
+          previewImg,
+          fFile,
+          uploadBtn,
+          el("div", { style: "display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:8px;flex-wrap:wrap;" }, [
+            imgStatus,
+            clearImgBtn
+          ])
+        ]),
+        buildFormField("Built-In Cover Photo Theme (Fallback)", fImageKey),
+        buildFormField("Or Paste Custom HTTPS Photo / Logo URL", fImageUrl),
+        buildFormField("Property Name *", fName),
+        buildFormField("Location *", fLocation),
+        buildFormField("Category", fCategory),
+        buildFormField("Filter Group", fFilter),
+        buildFormField("Scale", fScale),
+        buildFormField("Summary", fSummary),
+        buildFormField("Key Outcomes (one per line)", fOutcomes),
+        buildFormField("Sort Order", fOrder),
+        el("label", { className: "checkbox-row" }, [fPub, "Published"])
+      ],
+      [
+        el("button", { className: "btn btn-ghost", type: "button", text: "Cancel", onClick: closeModal }),
+        saveBtn
+      ]
+    );
+  }
+
+  // Generic CMS list renderer for Team, Pages
   function renderCmsTable(container, cfg) {
     const writable = canWrite(cfg.moduleId);
     const addBtn = writable
@@ -7679,34 +8024,7 @@
         renderServicesManager(container);
         break;
       case "portfolio":
-        renderCmsTable(container, {
-          moduleId: "portfolio",
-          table: "portfolio_projects",
-          auditModule: "PORTFOLIO_MANAGEMENT",
-          title: "Portfolio Projects",
-          subtitle: "Manage case studies displayed in the client app",
-          singular: "Portfolio Project",
-          addLabel: "Add Project",
-          items: state.data.portfolio,
-          getTitle: (p) => (p.property_name || "") + " — " + (p.location || ""),
-          getBadge: (p) => p.category || "",
-          getBody: (p) => p.summary || "",
-          fields: [
-            { key: "property_name", label: "Property Name *" },
-            { key: "location", label: "Location *" },
-            { key: "category", label: "Category", defaultValue: "Luxury Resort" },
-            { key: "filter_group", label: "Filter Group", defaultValue: "Pre-Opening" },
-            { key: "scale", label: "Scale", defaultValue: "100+ Keys" },
-            { key: "summary", label: "Summary", type: "textarea" },
-            { key: "outcomes", label: "Key Outcomes (one per line)", type: "lines" },
-            { key: "sort_order", label: "Sort Order", type: "number", defaultValue: 1 }
-          ],
-          onBeforeCreate: (p) => {
-            p.slug = (p.property_name || "project").toLowerCase().replace(/[^a-z0-9]+/g, "-") + "-" + (Date.now() % 1000);
-            p.image_key = "palace_resort";
-            if (!Array.isArray(p.outcomes)) p.outcomes = [];
-          }
-        });
+        renderPortfolioManager(container);
         break;
       case "testimonials":
         renderReviewsManager(container);

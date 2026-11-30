@@ -1770,8 +1770,17 @@
 
     items.forEach((p) => {
       const outcomes = Array.isArray(p.outcomes) ? p.outcomes : [];
+      const customCover = isSafeImageSrc(p.image_url)
+        ? el("img", {
+            src: p.image_url,
+            alt: p.property_name || "Hospitality Project",
+            className: "service-cover",
+            style: "margin-bottom:10px;"
+          })
+        : null;
       root.appendChild(
         el("div", { className: "card" }, [
+          customCover,
           el("span", { className: "pill pill-gold", text: p.category || "Hospitality Project" }),
           el("div", { className: "serif", style: "font-size:20px;", text: p.property_name || "" }),
           el("div", { style: "color:#d4af7a;font-size:13px;", text: (p.location || "") + (p.scale ? " • " + p.scale : "") }),
