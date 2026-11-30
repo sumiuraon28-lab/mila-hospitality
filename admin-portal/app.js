@@ -257,6 +257,7 @@
     { id: "overview", label: "Dashboard Overview", shortLabel: "Home", icon: "grid", desc: "Live KPIs, shortcuts & activity", group: "Executive", roles: ["SUPER_ADMIN", "CONSULTANT", "RECRUITMENT_ADMIN", "CONTENT_ADMIN", "REPORTING_ADMIN"] },
     { id: "invoices", label: "Client Invoices (PDF)", shortLabel: "Invoices", icon: "file", desc: "Edit, save, delete & share invoice PDFs", group: "Executive", roles: ["SUPER_ADMIN", "CONSULTANT", "RECRUITMENT_ADMIN", "CONTENT_ADMIN", "REPORTING_ADMIN"], writeRoles: ["SUPER_ADMIN", "CONSULTANT", "RECRUITMENT_ADMIN", "CONTENT_ADMIN", "REPORTING_ADMIN"] },
     { id: "quotations", label: "Client Quotations (PDF)", shortLabel: "Quotes", icon: "clipboard", desc: "Create, edit, delete & share service quotes", group: "Executive", roles: ["SUPER_ADMIN", "CONSULTANT", "RECRUITMENT_ADMIN", "CONTENT_ADMIN", "REPORTING_ADMIN"], writeRoles: ["SUPER_ADMIN", "CONSULTANT", "RECRUITMENT_ADMIN", "CONTENT_ADMIN", "REPORTING_ADMIN"] },
+    { id: "terms_pdf", label: "Terms & Conditions (PDF)", shortLabel: "Terms", icon: "book", desc: "Edit, save, delete & share T&C PDFs", group: "Executive", roles: ["SUPER_ADMIN", "CONSULTANT", "RECRUITMENT_ADMIN", "CONTENT_ADMIN", "REPORTING_ADMIN"], writeRoles: ["SUPER_ADMIN", "CONSULTANT", "RECRUITMENT_ADMIN", "CONTENT_ADMIN", "REPORTING_ADMIN"] },
 
     { id: "frontend_builder", label: "Page Builder & Sections", shortLabel: "Front-End", icon: "layers", desc: "Edit, hide, add & sort any Home block", group: "Front-End & Home", roles: ["SUPER_ADMIN", "CONTENT_ADMIN", "REPORTING_ADMIN"], writeRoles: ["SUPER_ADMIN", "CONTENT_ADMIN"] },
     { id: "banners", label: "Top Banners & Popups", shortLabel: "Banners", icon: "megaphone", desc: "Opening alerts, posters & promo popups", group: "Front-End & Home", roles: ["SUPER_ADMIN", "CONTENT_ADMIN", "REPORTING_ADMIN"], writeRoles: ["SUPER_ADMIN", "CONTENT_ADMIN"] },
@@ -1964,6 +1965,16 @@
         })
       );
     }
+    if (allowedIds.has("terms_pdf")) {
+      quickButtons.push(
+        el("button", {
+          className: "btn btn-gold",
+          type: "button",
+          text: "Terms & Conditions (PDF)",
+          onClick: () => setModule("terms_pdf")
+        })
+      );
+    }
     if (canManageContent && allowedIds.has("frontend_builder")) {
       quickButtons.push(
         el("button", {
@@ -2078,8 +2089,8 @@
       },
       {
         eyebrow: "Daily Operations",
-        title: "Invoices, Quotations, Clients & Leads",
-        ids: ["invoices", "quotations", "enquiries", "users", "vacancies", "applications", "candidates", "cvs"]
+        title: "Invoices, Quotations, Terms & Leads",
+        ids: ["invoices", "quotations", "terms_pdf", "enquiries", "users", "vacancies", "applications", "candidates", "cvs"]
       }
     ];
 
@@ -8087,6 +8098,23 @@
     );
   }
 
+  function renderTermsPdfLauncher(container) {
+    if (window.MilaTermsStudio && typeof window.MilaTermsStudio.render === "function") {
+      window.MilaTermsStudio.render(container, {
+        showToast,
+        defaultLogoPath: "./icon-192.png",
+        adminClients: state.data.clients || [],
+        adminEnquiries: state.data.enquiries || []
+      });
+      return;
+    }
+    renderModuleHeader(
+      container,
+      "MILA Terms & Conditions (PDF)",
+      "Reload this page to load the MILA Terms & Conditions PDF Studio."
+    );
+  }
+
   function renderActiveModule() {
     const mod = MODULES.find((m) => m.id === state.activeModule) || MODULES[0];
     const groupEl = document.getElementById("topbarGroupLabel");
@@ -8099,6 +8127,7 @@
       case "overview": renderOverview(container); break;
       case "invoices": renderClientInvoicesLauncher(container); break;
       case "quotations": renderClientQuotationsLauncher(container); break;
+      case "terms_pdf": renderTermsPdfLauncher(container); break;
       case "users": renderAppUsers(container); break;
       case "clients": renderClients(container); break;
       case "enquiries": renderEnquiries(container); break;
