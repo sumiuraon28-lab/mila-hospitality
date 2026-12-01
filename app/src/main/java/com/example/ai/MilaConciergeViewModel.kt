@@ -81,14 +81,14 @@ class MilaConciergeViewModel(
         return model.startChat().also { activeChat = it }
     }
 
-    private fun createModel(): GenerativeModel {
+    private fun createModel(modelName: String = PRIMARY_MODEL_NAME): GenerativeModel {
         val systemPrompt = buildSystemInstruction(
             services = activeServices,
             vacancies = activeVacancies,
             contact = activeContact
         )
         return Firebase.ai.generativeModel(
-            modelName = MODEL_NAME,
+            modelName = modelName,
             generationConfig = generationConfig {
                 temperature = 0.45f
                 maxOutputTokens = 650
@@ -97,6 +97,30 @@ class MilaConciergeViewModel(
                 text(systemPrompt)
             }
         )
+    }
+
+    private fun isRateLimitError(e: Exception): Boolean {
+        val msg = e.localizedMessage.orEmpty()
+        return msg.contains("quota", ignoreCase = true) ||
+            msg.contains("rate-limit", ignoreCase = true) ||
+            msg.contains("429", ignoreCase = true) ||
+            msg.contains("RESOURCE_EXHAUSTED", ignoreCase = true)
+    }
+
+    private fun formatFriendlyError(e: Exception): String {
+        val raw = e.localizedMessage.orEmpty()
+        if (isRateLimitError(e)) {
+            val seconds = Regex("""retry in (\d+)""", RegexOption.IGNORE_CASE)
+                .find(raw)
+                ?.groupValues
+                ?.getOrNull(1)
+            return if (seconds != null) {
+                "MILA AI is handling a lot of requests right now. Please wait about ${seconds}s and tap Retry."
+            } else {
+                "MILA AI is temporarily busy due to high traffic. Please wait a moment and tap Retry."
+            }
+        }
+        return raw.ifBlank { "Unable to reach MILA AI Concierge right now." }
     }
 
     fun sendMessage(rawPrompt: String, userContext: AiChatUserContext) {
@@ -202,11 +226,77 @@ class MilaConciergeViewModel(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                Log.e(TAG, "MILA AI generation failed", e)
+                Log.e(TAG, "MILA AI generation failed on primary model", e)
+                if (isRateLimitError(e) && accumulated.isEmpty()) {
+                    // Automatically try secondary Gemini 3.x bucket once before surfacing error
+                    try {
+                        val fallbackChat = createModel(FALLBACK_MODEL_NAME).startChat()
+                        val fallbackText = StringBuilder()
+                        withTimeout(TIMEOUT_MS) {
+                            fallbackChat.sendMessageStream(trimmed).collect { chunk ->
+                                val piece = chunk.text.orEmpty()
+                                if (piece.isNotEmpty()) {
+                                    fallbackText.append(piece)
+                                    val partial = fallbackText.toString()
+                                    _uiState.update { state ->
+                                        state.copy(
+                                            messages = state.messages.map { msg ->
+                                                if (msg.id == assistantPlaceholderId) {
+                                                    msg.copy(text = partial, isStreaming = true)
+                                                } else {
+                                                    msg
+                                                }
+                                            }
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                        val finalFallback = fallbackText.toString().trim()
+                        if (finalFallback.isNotEmpty()) {
+                            val matchedService = detectRecommendedService("$trimmed\n$finalFallback")
+                            _uiState.update { state ->
+                                state.copy(
+                                    messages = state.messages.map { msg ->
+                                        if (msg.id == assistantPlaceholderId) {
+                                            msg.copy(
+                                                text = finalFallback,
+                                                isStreaming = false,
+                                                recommendedService = matchedService
+                                            )
+                                        } else {
+                                            msg
+                                        }
+                                    },
+                                    isGenerating = false,
+                                    errorMessage = null
+                                )
+                            }
+                            chatLogger.logMessage(
+                                sessionId = sessionId,
+                                sender = "assistant",
+                                message = finalFallback,
+                                userContext = userContext,
+                                recommendedService = matchedService?.label
+                            )
+                            return@launch
+                        }
+                    } catch (fallbackEx: CancellationException) {
+                        throw fallbackEx
+                    } catch (fallbackEx: Exception) {
+                        Log.e(TAG, "MILA AI fallback model also failed", fallbackEx)
+                        removeMessageAndReportError(
+                            messageId = assistantPlaceholderId,
+                            failedPrompt = trimmed,
+                            error = formatFriendlyError(fallbackEx)
+                        )
+                        return@launch
+                    }
+                }
                 removeMessageAndReportError(
                     messageId = assistantPlaceholderId,
                     failedPrompt = trimmed,
-                    error = e.localizedMessage ?: "Unable to reach MILA AI Concierge right now."
+                    error = formatFriendlyError(e)
                 )
             }
         }
@@ -322,7 +412,8 @@ class MilaConciergeViewModel(
 
     companion object {
         private const val TAG = "MilaConciergeViewModel"
-        private const val MODEL_NAME = "gemini-3.8-flash"
+        private const val PRIMARY_MODEL_NAME = "gemini-3.5-flash-lite"
+        private const val FALLBACK_MODEL_NAME = "gemini-3.8-flash"
         private const val TIMEOUT_MS = 60_000L
     }
 }
