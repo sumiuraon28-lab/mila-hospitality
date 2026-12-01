@@ -325,18 +325,20 @@ Deno.serve(async (req: Request) => {
     }
 
     // Record user's message immediately so Admin Portal captures every lead prompt
-    try {
-      await adminClient.from("ai_chat_logs").insert({
-        session_id: sessionId,
-        sender: "user",
-        message: rawMessage.slice(0, 7500),
-        user_name: userName,
-        user_email: userEmail,
-        user_phone: userPhone,
-        user_role: userRole,
-      });
-    } catch {
-      // Never block chat response if logging fails
+    if (body.skip_user_log !== true) {
+      try {
+        await adminClient.from("ai_chat_logs").insert({
+          session_id: sessionId,
+          sender: "user",
+          message: rawMessage.slice(0, 7500),
+          user_name: userName,
+          user_email: userEmail,
+          user_phone: userPhone,
+          user_role: userRole,
+        });
+      } catch {
+        // Never block chat response if logging fails
+      }
     }
   }
 

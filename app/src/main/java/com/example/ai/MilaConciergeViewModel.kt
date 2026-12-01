@@ -44,7 +44,8 @@ data class MilaConciergeUiState(
  * conversations asynchronously to Supabase (`ai_chat_logs`) for Admin Portal visibility.
  */
 class MilaConciergeViewModel(
-    private val chatLogger: MilaAiChatLogger = MilaAiChatLogger()
+    private val chatLogger: MilaAiChatLogger = MilaAiChatLogger(),
+    private val supabaseFallback: MilaSupabaseAiFallback = MilaSupabaseAiFallback()
 ) : ViewModel() {
 
     private var sessionId: String = "mila-ai-${UUID.randomUUID()}"
@@ -107,6 +108,15 @@ class MilaConciergeViewModel(
             msg.contains("RESOURCE_EXHAUSTED", ignoreCase = true)
     }
 
+    private fun isAppCheckError(e: Exception): Boolean {
+        val msg = "${e.localizedMessage.orEmpty()} ${e.cause?.localizedMessage.orEmpty()}"
+        return msg.contains("App Check", ignoreCase = true) ||
+            msg.contains("attestation", ignoreCase = true) ||
+            msg.contains("token is invalid", ignoreCase = true) ||
+            msg.contains("403", ignoreCase = true) ||
+            msg.contains("PERMISSION_DENIED", ignoreCase = true)
+    }
+
     private fun formatFriendlyError(e: Exception): String {
         val raw = e.localizedMessage.orEmpty()
         if (isRateLimitError(e)) {
@@ -154,6 +164,9 @@ class MilaConciergeViewModel(
                 userContext = userContext
             )
         }
+
+        val priorHistory = _uiState.value.messages
+            .filter { it.id != userMessage.id && it.id != assistantPlaceholderId && !it.isStreaming && it.text.isNotBlank() }
 
         viewModelScope.launch {
             val accumulated = StringBuilder()
@@ -291,6 +304,39 @@ class MilaConciergeViewModel(
                             error = formatFriendlyError(fallbackEx)
                         )
                         return@launch
+                    }
+                }
+                if (isAppCheckError(e) && accumulated.isEmpty() && supabaseFallback.isAvailable()) {
+                    Log.w(TAG, "Firebase App Check rejected token on device; routing via MILA server concierge.")
+                    val fallbackRes = supabaseFallback.sendMessage(
+                        sessionId = sessionId,
+                        prompt = trimmed,
+                        history = priorHistory,
+                        userContext = userContext
+                    )
+                    fallbackRes.onSuccess { result ->
+                        val matchedService = result.recommendedService
+                            ?: detectRecommendedService("$trimmed\n${result.reply}")
+                        _uiState.update { state ->
+                            state.copy(
+                                messages = state.messages.map { msg ->
+                                    if (msg.id == assistantPlaceholderId) {
+                                        msg.copy(
+                                            text = result.reply,
+                                            isStreaming = false,
+                                            recommendedService = matchedService
+                                        )
+                                    } else {
+                                        msg
+                                    }
+                                },
+                                isGenerating = false,
+                                errorMessage = null
+                            )
+                        }
+                        return@launch
+                    }.onFailure { fallbackErr ->
+                        Log.e(TAG, "MILA server concierge fallback also failed", fallbackErr)
                     }
                 }
                 removeMessageAndReportError(
