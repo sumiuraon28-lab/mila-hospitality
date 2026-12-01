@@ -337,6 +337,14 @@ class MilaConciergeViewModel(
                         return@launch
                     }.onFailure { fallbackErr ->
                         Log.e(TAG, "MILA server concierge fallback also failed", fallbackErr)
+                        removeMessageAndReportError(
+                            messageId = assistantPlaceholderId,
+                            failedPrompt = trimmed,
+                            error = fallbackErr.localizedMessage
+                                ?.takeIf { it.isNotBlank() }
+                                ?: formatFriendlyError(e)
+                        )
+                        return@launch
                     }
                 }
                 removeMessageAndReportError(

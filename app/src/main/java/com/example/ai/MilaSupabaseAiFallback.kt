@@ -73,7 +73,24 @@ class MilaSupabaseAiFallback(
             put("skip_user_log", true)
         }.toString()
 
-        try {
+        val userToken = userContext.supabaseAccessToken?.takeIf { it.isNotBlank() }
+        val primary = executeRequest(baseUrl, anonKey, userToken ?: anonKey, payload)
+        if (primary.isFailure && userToken != null) {
+            val msg = primary.exceptionOrNull()?.message.orEmpty()
+            if (msg.contains("HTTP 401") || msg.contains("HTTP 403")) {
+                return@withContext executeRequest(baseUrl, anonKey, anonKey, payload)
+            }
+        }
+        primary
+    }
+
+    private fun executeRequest(
+        baseUrl: String,
+        anonKey: String,
+        bearer: String,
+        payload: String
+    ): Result<FallbackAiResult> {
+        return try {
             val request = Request.Builder()
                 .url("$baseUrl/functions/v1/mila-ai-concierge")
                 .addHeader("apikey", anonKey)
@@ -89,12 +106,12 @@ class MilaSupabaseAiFallback(
                     val serverErr = json?.optString("error").orEmpty()
                         .ifBlank { "MILA AI server error (HTTP ${response.code})." }
                     Log.w(TAG, "Fallback Edge Function failed: HTTP ${response.code} - $serverErr")
-                    return@withContext Result.failure(IllegalStateException(serverErr))
+                    return Result.failure(IllegalStateException(serverErr))
                 }
 
                 val reply = json?.optString("reply").orEmpty().trim()
                 if (reply.isBlank()) {
-                    return@withContext Result.failure(IllegalStateException("MILA AI returned an empty response."))
+                    return Result.failure(IllegalStateException("MILA AI returned an empty response."))
                 }
 
                 val recCode = json?.optJSONObject("recommended_service")?.optString("code").orEmpty()
