@@ -3,6 +3,7 @@
 
   const SHARED_PUBLIC_ENDPOINT_KEY = "mila_admin_public_endpoint_v1";
   const PENDING_GOOGLE_PROFILE_KEY = "mila_pending_google_profile_v1";
+  const QUICK_MEMBER_PROFILE_KEY = "mila_ios_quick_member_v1";
   const SESSION_DB_NAME = "mila_ios_session_db_v1";
   const SESSION_STORE = "session";
   const SESSION_KEY = "active";
@@ -67,6 +68,45 @@
     } catch {
       // ignore
     }
+  }
+
+  function saveQuickMemberProfile(fullName, normalizedMobile) {
+    try {
+      window.localStorage.setItem(
+        QUICK_MEMBER_PROFILE_KEY,
+        JSON.stringify({ fullName, mobileNumber: normalizedMobile, ts: Date.now() })
+      );
+    } catch {
+      // ignore
+    }
+  }
+
+  function loadQuickMemberProfile() {
+    try {
+      const raw = JSON.parse(window.localStorage.getItem(QUICK_MEMBER_PROFILE_KEY) || "null");
+      if (!raw) return null;
+      const name = validateFullName(raw.fullName);
+      const mobile = validateStrict10DigitMobile(raw.mobileNumber);
+      if (name && mobile) return { fullName: name, mobileNumber: mobile };
+    } catch {
+      // ignore
+    }
+    return null;
+  }
+
+  function clearQuickMemberProfile() {
+    try {
+      window.localStorage.removeItem(QUICK_MEMBER_PROFILE_KEY);
+    } catch {
+      // ignore
+    }
+  }
+
+  function openPartnerWhatsApp(messageText) {
+    const rawPhone = (state && state.data && state.data.contact && state.data.contact.phone) || DEFAULT_CONTACT.phone;
+    const digits = String(rawPhone || "+916363262421").replace(/\D/g, "") || "916363262421";
+    const url = "https://wa.me/" + digits + "?text=" + encodeURIComponent(messageText);
+    window.open(url, "_blank", "noopener");
   }
 
   function isSecretKey(raw) {
@@ -1107,17 +1147,17 @@
   }
 
   function openEnquirySheet(serviceType, serviceTitle) {
-    if (!state.user || !state.accessToken) {
-      showToast("Please sign in with your email code to submit an enquiry.");
+    if (!state.user) {
+      showToast("Please enter your name and mobile number first.");
       showAuthGate();
       return;
     }
     const fName = el("input", { value: state.user.fullName || "", placeholder: "Your full name *", required: true });
-    const fPhone = el("input", { type: "tel", placeholder: "Mobile / WhatsApp number *" });
+    const fPhone = el("input", { type: "tel", value: state.user.mobileNumber || "", placeholder: "Mobile / WhatsApp number *" });
     const fProperty = el("input", { placeholder: "Hotel / Restaurant / Project Name *" });
     const fCity = el("input", { placeholder: "City / State (e.g. Mumbai, Goa) *" });
     const fScale = el("input", { placeholder: "Keys / Covers / Project Scale (e.g. 60 Keys, 80 Covers)" });
-    const fNotes = el("textarea", { placeholder: "Share your project timeline, keys/covers, and advisory goals..." });
+    const fNotes = el("textarea", { placeholder: "Share your project goals and advisory requirements..." });
 
     const submitBtn = el("button", {
       className: "btn btn-gold",
@@ -1132,11 +1172,29 @@
           showToast("Please enter your full name, valid phone number, and project name.");
           return;
         }
+        const refCode = "MILA-" + String(Date.now()).slice(-6);
+        if (!state.accessToken) {
+          const msg = [
+            "Hello MILA Hospitality Partner Desk,",
+            "",
+            "New Consultancy Enquiry (" + refCode + ")",
+            "Service: " + (serviceTitle || serviceType || "Hospitality Consultancy"),
+            "Name: " + contactName,
+            "Mobile: " + phone,
+            "Property / Business: " + prop,
+            "City: " + city,
+            fScale.value.trim() ? "Scale: " + fScale.value.trim() : "",
+            fNotes.value.trim() ? "Requirements: " + fNotes.value.trim() : ""
+          ].filter(Boolean).join("\n");
+          closeSheet();
+          showToast("Opening WhatsApp to send your enquiry (" + refCode + ") directly to MILA Partner Desk...");
+          openPartnerWhatsApp(msg);
+          return;
+        }
         submitBtn.disabled = true;
         submitBtn.textContent = "Submitting...";
         try {
           await syncLoggedInUserProfile();
-          const refCode = "MILA-" + String(Date.now()).slice(-6);
           await supaFetch("/rest/v1/service_enquiries", {
             method: "POST",
             headers: { "Content-Type": "application/json", Prefer: "return=minimal" },
@@ -1155,7 +1213,7 @@
             })
           });
           closeSheet();
-          showToast("Enquiry submitted (" + refCode + "). Our partner desk will respond within 1 business day.");
+          showToast("Enquiry submitted (" + refCode + "). Our partner desk will respond shortly.");
         } catch (err) {
           showToast(err.message || "Could not submit enquiry.");
           submitBtn.disabled = false;
@@ -1180,8 +1238,8 @@
 
   function openWriteReviewSheet() {
     if (!state.user || !state.accessToken) {
-      showToast("Please sign in with Email OTP to submit a review.");
-      showAuthGate();
+      showToast("To publish a verified review, please link Google Sign-In from your Account menu.");
+      openAccountSheet();
       return;
     }
     let selectedRating = 5;
@@ -1264,8 +1322,8 @@
   }
 
   function openApplyJobSheet(job) {
-    if (!state.user || !state.accessToken) {
-      showToast("Please sign in with Email OTP to apply for this role.");
+    if (!state.user) {
+      showToast("Please enter your name and mobile number first.");
       showAuthGate();
       return;
     }
@@ -1279,7 +1337,7 @@
     });
 
     const fName = el("input", { value: state.user.fullName || "", placeholder: "Full Name *" });
-    const fPhone = el("input", { type: "tel", placeholder: "Mobile Number *" });
+    const fPhone = el("input", { type: "tel", value: state.user.mobileNumber || "", placeholder: "Mobile Number *" });
     const fCity = el("input", { placeholder: "Current City *" });
     const fCurrentProp = el("input", { placeholder: "Current / Last Hotel or Company *" });
     const fExp = el("input", { type: "number", value: "5", placeholder: "Years of hospitality experience" });
@@ -1292,6 +1350,24 @@
       onClick: async () => {
         if (fName.value.trim().length < 2 || fPhone.value.trim().length < 7) {
           showToast("Please enter your full name and valid phone number.");
+          return;
+        }
+        if (!state.accessToken) {
+          const msg = [
+            "Hello MILA Talent Team,",
+            "",
+            "Job Application: " + (job.title || "Hospitality Role"),
+            "Department: " + chosenDept.label,
+            "Name: " + fName.value.trim(),
+            "Mobile: " + fPhone.value.trim(),
+            "City: " + (fCity.value.trim() || job.location || "India"),
+            "Current / Last Property: " + (fCurrentProp.value.trim() || "Hospitality Professional"),
+            "Experience: " + (parseInt(fExp.value, 10) || 0) + " years",
+            fNote.value.trim() ? "Note: " + fNote.value.trim() : ""
+          ].filter(Boolean).join("\n");
+          closeSheet();
+          showToast("Opening WhatsApp to send your application directly to MILA Talent...");
+          openPartnerWhatsApp(msg);
           return;
         }
         submitBtn.disabled = true;
@@ -1343,8 +1419,8 @@
   }
 
   function openCandidateProfileSheet() {
-    if (!state.user || !state.accessToken) {
-      showToast("Please sign in with Email OTP to update your CV profile.");
+    if (!state.user) {
+      showToast("Please enter your name and mobile number first.");
       showAuthGate();
       return;
     }
@@ -1358,7 +1434,7 @@
     });
 
     const fName = el("input", { value: state.user.fullName || "", placeholder: "Your full name *" });
-    const fPhone = el("input", { type: "tel", placeholder: "Mobile / WhatsApp number *" });
+    const fPhone = el("input", { type: "tel", value: state.user.mobileNumber || "", placeholder: "Mobile / WhatsApp number *" });
     const fCity = el("input", { placeholder: "Current City (e.g. Mumbai, Goa) *" });
     const fEmployer = el("input", { placeholder: "Current / Recent Hotel or Restaurant" });
     const fExp = el("input", { type: "number", value: "3", placeholder: "Years of experience" });
@@ -1371,6 +1447,25 @@
       onClick: async () => {
         if (fName.value.trim().length < 2 || fPhone.value.trim().length < 7) {
           showToast("Please enter your full name and valid mobile number.");
+          return;
+        }
+        if (!state.accessToken) {
+          const msg = [
+            "Hello MILA Talent Team,",
+            "",
+            "Candidate Profile Submission",
+            "Department: " + chosenDept.label,
+            "Role: " + (fDesignation.value.trim() || chosenDept.label),
+            "Name: " + fName.value.trim(),
+            "Mobile: " + fPhone.value.trim(),
+            "City: " + (fCity.value.trim() || "India"),
+            "Current / Recent Property: " + (fEmployer.value.trim() || "Hospitality Professional"),
+            "Experience: " + (parseInt(fExp.value, 10) || 0) + " years",
+            fSkills.value.trim() ? "Skills: " + fSkills.value.trim() : ""
+          ].filter(Boolean).join("\n");
+          closeSheet();
+          showToast("Opening WhatsApp to share your profile with MILA Talent...");
+          openPartnerWhatsApp(msg);
           return;
         }
         saveBtn.disabled = true;
@@ -1426,14 +1521,43 @@
       showAuthGate();
       return;
     }
+    const isGoogleLinked = Boolean(state.accessToken);
+    const bodyItems = [
+      el("div", { className: "eyebrow", text: isGoogleLinked ? "SIGNED IN WITH GOOGLE" : "MILA MEMBER • QUICK ACCESS" }),
+      el("div", { className: "serif", style: "font-size:20px;", text: state.user.fullName || "MILA Member" }),
+      state.user.mobileNumber ? el("p", { className: "muted-copy", text: state.user.mobileNumber }) : null,
+      state.user.email ? el("p", { className: "muted-copy", text: state.user.email }) : null,
+      el("p", { className: "muted-copy", text: "Your session stays active on this device automatically until you tap Sign Out." }),
+      !isGoogleLinked && isConfigured()
+        ? el("button", {
+            className: "btn btn-outline btn-full",
+            type: "button",
+            text: "Link Google Account (Optional)",
+            onClick: () => {
+              if (state.user.fullName && state.user.mobileNumber) {
+                savePendingGoogleProfile(state.user.fullName, state.user.mobileNumber);
+              }
+              closeSheet();
+              const redirectTo = window.location.origin + window.location.pathname;
+              window.location.href =
+                state.supabaseUrl +
+                "/auth/v1/authorize?provider=google&redirect_to=" +
+                encodeURIComponent(redirectTo);
+            }
+          })
+        : null,
+      el("a", {
+        href: "../legal/privacy-policy.html",
+        target: "_blank",
+        rel: "noopener",
+        className: "btn btn-ghost btn-full",
+        style: "text-align:center;text-decoration:underline;font-size:13px;",
+        text: "Privacy Policy"
+      })
+    ];
     openSheet(
       "Your MILA Account",
-      [
-        el("div", { className: "eyebrow", text: "SIGNED IN VIA EMAIL OTP" }),
-        el("div", { className: "serif", style: "font-size:20px;", text: state.user.fullName || "MILA Member" }),
-        el("p", { className: "muted-copy", text: state.user.email }),
-        el("p", { className: "muted-copy", text: "Your session stays active automatically until you tap Sign Out." })
-      ],
+      bodyItems,
       [
         el("button", { className: "btn btn-outline", type: "button", text: "Close", onClick: closeSheet }),
         el("button", {
@@ -2283,6 +2407,7 @@
     state.tokenExpiresAt = 0;
     state.user = null;
     state.guestMode = false;
+    clearQuickMemberProfile();
     await clearSavedSession();
     if (tok && isConfigured()) {
       fetch(state.supabaseUrl + "/auth/v1/logout", {
@@ -2290,7 +2415,7 @@
         headers: { apikey: state.supabaseAnonKey, Authorization: "Bearer " + tok }
       }).catch(() => {});
     }
-    showAuthGate();
+    showGoogleEntryView();
     showToast("Signed out.");
   }
 
@@ -2328,13 +2453,13 @@
     const sub = document.getElementById("authSubtitle");
     if (entryForm) entryForm.classList.remove("hidden");
     if (completeForm) completeForm.classList.add("hidden");
-    if (sub) sub.textContent = "Enter your full name and valid 10-digit mobile number, then continue with your Google account.";
-    const pending = loadPendingGoogleProfile();
-    if (pending) {
+    if (sub) sub.textContent = "Enter your full name and 10-digit mobile number to enter the MILA app instantly — no password required.";
+    const saved = loadQuickMemberProfile() || loadPendingGoogleProfile();
+    if (saved) {
       const fName = document.getElementById("authFullName");
       const fMob = document.getElementById("authMobile");
-      if (fName && !fName.value) fName.value = pending.fullName;
-      if (fMob && !fMob.value) fMob.value = pending.mobileNumber.replace(/^\+91/, "");
+      if (fName && !fName.value) fName.value = saved.fullName;
+      if (fMob && !fMob.value) fMob.value = saved.mobileNumber.replace(/^\+91/, "");
       updateMobileHint(fMob, document.getElementById("authMobileHint"));
     }
     showAuthGate();
@@ -2364,8 +2489,35 @@
     showAuthGate();
   }
 
-  async function handleContinueWithGoogle(ev) {
+  function handleInstantNameMobileEntry(ev) {
     ev.preventDefault();
+    setAuthMessage("", "");
+    const nameInput = document.getElementById("authFullName");
+    const mobInput = document.getElementById("authMobile");
+    const cleanName = validateFullName(nameInput ? nameInput.value : "");
+    if (!cleanName) {
+      setAuthMessage("Please enter your full name (minimum 2 letters).", "");
+      return;
+    }
+    const normalizedMobile = validateStrict10DigitMobile(mobInput ? mobInput.value : "");
+    if (!normalizedMobile) {
+      setAuthMessage("Please enter a valid 10-digit mobile number (starting with 6–9).", "");
+      return;
+    }
+    saveQuickMemberProfile(cleanName, normalizedMobile);
+    state.user = {
+      id: "ios-member-" + normalizedMobile.replace(/\D/g, ""),
+      email: "",
+      fullName: cleanName,
+      mobileNumber: normalizedMobile
+    };
+    state.guestMode = true;
+    enterAppShell();
+    showToast("Welcome to MILA, " + cleanName + "!");
+  }
+
+  async function handleContinueWithGoogle(ev) {
+    if (ev && typeof ev.preventDefault === "function") ev.preventDefault();
     setAuthMessage("", "");
     const nameInput = document.getElementById("authFullName");
     const mobInput = document.getElementById("authMobile");
@@ -2384,6 +2536,7 @@
       return;
     }
     savePendingGoogleProfile(cleanName, normalizedMobile);
+    saveQuickMemberProfile(cleanName, normalizedMobile);
     const btn = document.getElementById("googleSignInBtn");
     if (btn) {
       btn.disabled = true;
@@ -2673,12 +2826,14 @@
     setupInstallUi();
 
     const googleEntryForm = document.getElementById("googleEntryForm");
+    const googleSignInBtn = document.getElementById("googleSignInBtn");
     const completeProfileForm = document.getElementById("completeProfileForm");
     const authMobileInput = document.getElementById("authMobile");
     const completeMobileInput = document.getElementById("completeMobile");
     const completeSignOutBtn = document.getElementById("completeProfileSignOutBtn");
 
-    if (googleEntryForm) googleEntryForm.addEventListener("submit", handleContinueWithGoogle);
+    if (googleEntryForm) googleEntryForm.addEventListener("submit", handleInstantNameMobileEntry);
+    if (googleSignInBtn) googleSignInBtn.addEventListener("click", handleContinueWithGoogle);
     if (completeProfileForm) completeProfileForm.addEventListener("submit", handleSaveCompulsoryProfile);
     if (authMobileInput) {
       authMobileInput.addEventListener("input", () => updateMobileHint(authMobileInput, document.getElementById("authMobileHint")));
@@ -2721,6 +2876,19 @@
     const restored = await refreshSession();
     if (restored) {
       await ensureValidMemberProfileOrGate();
+      return;
+    }
+
+    const savedQuickMember = loadQuickMemberProfile();
+    if (savedQuickMember) {
+      state.user = {
+        id: "ios-member-" + savedQuickMember.mobileNumber.replace(/\D/g, ""),
+        email: "",
+        fullName: savedQuickMember.fullName,
+        mobileNumber: savedQuickMember.mobileNumber
+      };
+      state.guestMode = true;
+      enterAppShell();
     } else if (!isConfigured()) {
       state.guestMode = true;
       enterAppShell();

@@ -13,7 +13,7 @@
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
   <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png" />
-  <link rel="stylesheet" href="./styles.css?v=20261129f" />
+  <link rel="stylesheet" href="./styles.css?v=20261201a" />
 </head>
 <body>
   <!-- Auth Gate (Compulsory Full Name + Valid 10-Digit Mobile + Continue with Google) -->
@@ -22,7 +22,7 @@
       <img class="crest-badge-img" src="./apple-touch-icon.png" alt="MILA Hospitality Crest" />
       <div class="eyebrow">MILA HOSPITALITY CONSULTANT</div>
       <h1 class="serif">Your Partner in Hospitality Growth</h1>
-      <p id="authSubtitle" class="muted-copy">Enter your full name and valid 10-digit mobile number, then continue with your Google account.</p>
+      <p id="authSubtitle" class="muted-copy">Enter your full name and 10-digit mobile number to enter the MILA app instantly — no password required.</p>
 
       <div id="authError" class="alert-box alert-error hidden"></div>
       <div id="authSuccess" class="alert-box alert-success hidden"></div>
@@ -37,7 +37,8 @@
           <input id="authMobile" type="tel" inputmode="numeric" required maxlength="10" autocomplete="tel-national" placeholder="9820000000" />
           <div id="authMobileHint" style="font-size:12px;color:#989082;margin-top:4px;">0 / 10 digits required</div>
         </div>
-        <button id="googleSignInBtn" type="submit" class="btn btn-gold btn-full">Continue with Google</button>
+        <button id="instantEnterBtn" type="submit" class="btn btn-gold btn-full">Enter MILA App</button>
+        <button id="googleSignInBtn" type="button" class="btn btn-ghost btn-full" style="font-size:13px;">Or Continue with Google (Optional)</button>
       </form>
 
       <form id="completeProfileForm" class="stack-12 hidden">
@@ -58,6 +59,9 @@
       <button id="authInstallBtn" type="button" class="btn btn-outline btn-full hidden">
         Install MILA App on iPhone (Free)
       </button>
+      <div style="text-align:center;margin-top:10px;">
+        <a href="../legal/privacy-policy.html" target="_blank" rel="noopener" style="font-size:12px;color:#d4af7a;text-decoration:underline;">Privacy Policy</a>
+      </div>
     </div>
   </section>
 
@@ -143,6 +147,6 @@
   <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
   <script src="./config.js"></script>
-  <script src="./app.js?v=20261129f"></script>
+  <script src="./app.js?v=20261201a"></script>
 </body>
 </html>
