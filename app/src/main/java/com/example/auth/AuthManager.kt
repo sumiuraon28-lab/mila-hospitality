@@ -148,8 +148,14 @@ fun onGoogleSignInClicked(
     scope: CoroutineScope,
     onAuthCancelled: () -> Unit = {},
     onIdTokenReceived: ((idToken: String, displayName: String?, email: String?) -> Unit)? = null,
-    onFallbackOAuth: (() -> Unit)? = null
+    onFallbackOAuth: (() -> Unit)? = null,
+    preferFallbackOAuth: Boolean = false
 ) {
+    if (preferFallbackOAuth && onFallbackOAuth != null) {
+        onAuthCancelled()
+        onFallbackOAuth()
+        return
+    }
     val auth = firebaseAuthOrNull()
     val clientId = context.resolveDefaultWebClientId()
     if (auth == null || clientId == null) {
@@ -212,12 +218,7 @@ fun onGoogleSignInClicked(
         } catch (e: Exception) {
             Log.e("Auth", "Google Sign-In failed", e)
             val errMsg = e.localizedMessage.orEmpty()
-            val isConfigOrShaError = errMsg.contains("DEVELOPER_ERROR", ignoreCase = true) ||
-                errMsg.contains("16:", ignoreCase = true) ||
-                errMsg.contains("10:", ignoreCase = true) ||
-                errMsg.contains("reauth failed", ignoreCase = true) ||
-                errMsg.contains("matching credential", ignoreCase = true)
-            if (isConfigOrShaError && onFallbackOAuth != null) {
+            if (onFallbackOAuth != null) {
                 onAuthCancelled()
                 onFallbackOAuth()
             } else {
@@ -256,7 +257,8 @@ fun GoogleSignInButton(
     externalLoading: Boolean = false,
     onBeforeClick: () -> Boolean = { true },
     onIdTokenReceived: ((idToken: String, displayName: String?, email: String?) -> Unit)? = null,
-    onFallbackOAuth: (() -> Unit)? = null
+    onFallbackOAuth: (() -> Unit)? = null,
+    preferFallbackOAuth: Boolean = false
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -293,7 +295,8 @@ fun GoogleSignInButton(
                 scope = scope,
                 onAuthCancelled = { isLoading = false },
                 onIdTokenReceived = onIdTokenReceived,
-                onFallbackOAuth = onFallbackOAuth
+                onFallbackOAuth = onFallbackOAuth,
+                preferFallbackOAuth = preferFallbackOAuth
             )
         },
         enabled = !effectiveLoading,

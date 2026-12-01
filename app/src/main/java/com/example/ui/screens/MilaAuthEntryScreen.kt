@@ -293,6 +293,7 @@ fun MilaAuthEntryScreen(
                     },
                     onAuthError = { msg -> inlineError = msg },
                     onIdTokenReceived = onGoogleIdToken,
+                    preferFallbackOAuth = supabaseAuthClient.isConfigured(),
                     onFallbackOAuth = {
                         if (!validateAndStorePendingGoogleProfile()) return@GoogleSignInButton
                         scope.launch {

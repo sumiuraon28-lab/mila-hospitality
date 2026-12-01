@@ -326,7 +326,7 @@ fun MilaAppRoot(
 
     LaunchedEffect(Unit) {
         supabaseAuthClient.restoreSavedSession()
-        if (supabaseAuthClient.session.value == null) {
+        if (!supabaseAuthClient.isConfigured() && supabaseAuthClient.session.value == null) {
             attemptAutoSignIn(
                 context = context,
                 credentialManager = credentialManager,
