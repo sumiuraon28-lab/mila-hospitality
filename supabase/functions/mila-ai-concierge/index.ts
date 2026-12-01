@@ -25,9 +25,10 @@ const corsHeaders = {
 };
 
 const MODEL_CANDIDATES = [
+  "gemini-3.5-flash-lite",
+  "gemini-3.8-flash",
   "gemini-2.5-flash",
   "gemini-2.5-flash-lite",
-  "gemini-2.0-flash",
 ];
 
 interface HistoryTurn {
@@ -204,6 +205,30 @@ async function callGemini(
   }
 }
 
+async function discoverFlashModel(apiKey: string): Promise<string | null> {
+  try {
+    const res = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(apiKey)}`,
+      { method: "GET" },
+    );
+    if (!res.ok) return null;
+    const json = await res.json().catch(() => null);
+    const models = Array.isArray(json?.models) ? json.models : [];
+    const usable = models.filter((m: { name?: string; supportedGenerationMethods?: string[] }) =>
+      typeof m?.name === "string" &&
+      Array.isArray(m?.supportedGenerationMethods) &&
+      m.supportedGenerationMethods.includes("generateContent")
+    );
+    const preferred =
+      usable.find((m: { name: string }) => /flash-lite/i.test(m.name)) ||
+      usable.find((m: { name: string }) => /flash/i.test(m.name)) ||
+      usable[0];
+    return preferred ? String(preferred.name).replace(/^models\//, "") : null;
+  } catch {
+    return null;
+  }
+}
+
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") {
     return new Response("ok", { headers: corsHeaders });
@@ -329,19 +354,39 @@ Deno.serve(async (req: Request) => {
     }
     lastStatus = attempt.status;
     lastError = attempt.error ?? lastError;
-    // Retry next model candidate on quota/rate-limit, overload, or model unavailability
-    if (![404, 429, 500, 502, 503, 504].includes(attempt.status)) {
+    console.error(`[mila-ai-concierge] model=${model} status=${attempt.status} error=${lastError}`);
+    if (![400, 404, 429, 500, 502, 503, 504].includes(attempt.status)) {
       break;
+    }
+  }
+
+  // Auto-discover an active Gemini model if hardcoded names returned 404
+  if (!finalReply && lastStatus === 404) {
+    const discovered = await discoverFlashModel(geminiApiKey);
+    if (discovered && !MODEL_CANDIDATES.includes(discovered)) {
+      const retry = await callGemini(geminiApiKey, discovered, systemInstruction, safeHistory, rawMessage);
+      if (retry.ok && retry.text) {
+        finalReply = retry.text;
+      } else {
+        lastStatus = retry.status;
+        lastError = retry.error ?? lastError;
+        console.error(`[mila-ai-concierge] discovered=${discovered} status=${retry.status} error=${lastError}`);
+      }
     }
   }
 
   if (!finalReply) {
     const isRateLimited = lastStatus === 429 || /quota|rate|resource_exhausted/i.test(lastError);
+    const isInvalidKey = (lastStatus === 400 && /api key/i.test(lastError)) || lastStatus === 403;
+    const safeHint = isRateLimited
+      ? "MILA AI is handling a lot of requests right now. Please wait a moment and tap Retry."
+      : isInvalidKey
+      ? "MILA AI key check failed (HTTP " + lastStatus + ": " + lastError.slice(0, 90) + ")."
+      : "MILA AI temporarily unavailable (HTTP " + lastStatus + ": " + lastError.slice(0, 110) + ").";
     return jsonResponse(
       {
-        error: isRateLimited
-          ? "MILA AI is handling a lot of requests right now. Please wait a moment and tap Retry."
-          : "Unable to reach MILA AI Concierge right now. Please tap Retry or message our Partner Desk on WhatsApp.",
+        error: safeHint,
+        status_code: lastStatus,
       },
       isRateLimited ? 429 : 502,
     );
