@@ -2331,6 +2331,10 @@
     const addLink = (text, onClick, isActive) => nav.appendChild(el("button", { type: "button", className: "drawer-link" + (isActive ? " active" : ""), text, onClick }));
 
     addGroup("MILA Overview");
+    addLink("✦ Ask MILA (AI Concierge)", () => {
+      closeDrawer();
+      if (window.MILA_AI_CONCIERGE) window.MILA_AI_CONCIERGE.open();
+    }, false);
     addLink("Home", () => switchTab("home"), state.activeTab === "home");
     addLink("About Us", () => switchTab("about"), state.activeTab === "about");
     addLink("Our Services", () => switchTab("services"), state.activeTab === "services" && !state.selectedServiceSlug);
@@ -2390,6 +2394,10 @@
   function showAuthGate() {
     document.getElementById("appShell").classList.add("hidden");
     document.getElementById("authGateView").classList.remove("hidden");
+    if (window.MILA_AI_CONCIERGE) {
+      window.MILA_AI_CONCIERGE.close();
+      window.MILA_AI_CONCIERGE.syncVisibility();
+    }
   }
 
   function enterAppShell() {
@@ -2399,6 +2407,9 @@
     renderDrawer();
     renderScreen();
     refreshPublicCatalog();
+    if (window.MILA_AI_CONCIERGE) {
+      window.MILA_AI_CONCIERGE.syncVisibility();
+    }
   }
 
   async function signOutUser() {
@@ -2896,4 +2907,16 @@
       showGoogleEntryView();
     }
   });
+
+  window.MILA_IOS_BRIDGE = {
+    getConfig: () => ({
+      supabaseUrl: state.supabaseUrl,
+      supabaseAnonKey: state.supabaseAnonKey
+    }),
+    getUser: () => state.user,
+    getAccessToken: () => state.accessToken,
+    openEnquiry: (serviceType, serviceTitle) => openEnquirySheet(serviceType, serviceTitle),
+    openWhatsApp: (messageText) => openPartnerWhatsApp(messageText),
+    showToast
+  };
 })();

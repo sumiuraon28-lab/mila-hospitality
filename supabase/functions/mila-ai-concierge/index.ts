@@ -1,0 +1,374 @@
+// ============================================================================
+// MILA HOSPITALITY CONSULTANT — Edge Function: mila-ai-concierge
+//
+// Secure server-side Gemini proxy for the MILA iPhone Web App & Website
+// AI Concierge ("Ask MILA").
+//
+// Required Supabase Edge Function Secret:
+//   GEMINI_API_KEY  -> Free or paid Google AI Studio Gemini API key
+//
+// Built-in Supabase Secrets (automatically present in Edge Functions):
+//   SUPABASE_URL
+//   SUPABASE_SERVICE_ROLE_KEY
+//
+// Deploy via Supabase Dashboard -> Edge Functions -> Deploy a new function
+// (Name: mila-ai-concierge, disable "Verify JWT with legacy secret" so
+// instant Name + Mobile iPhone visitors can chat without Google password).
+// ============================================================================
+
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
+
+const corsHeaders = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+};
+
+const MODEL_CANDIDATES = [
+  "gemini-2.5-flash",
+  "gemini-2.5-flash-lite",
+  "gemini-2.0-flash",
+];
+
+interface HistoryTurn {
+  role: "user" | "model";
+  text: string;
+}
+
+interface RecommendedService {
+  code: string;
+  label: string;
+}
+
+function jsonResponse(body: Record<string, unknown>, status = 200): Response {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { ...corsHeaders, "Content-Type": "application/json; charset=utf-8" },
+  });
+}
+
+function detectRecommendedService(combinedText: string): RecommendedService | null {
+  const text = combinedText.toLowerCase();
+  const hasAny = (words: string[]) => words.some((w) => text.includes(w));
+
+  if (hasAny(["bar", "beverage", "mixology", "cocktail", "bartender", "liquor", "spirits"])) {
+    return { code: "BAR_BEVERAGE_CONSULTANCY", label: "Bar & Beverage Consultancy" };
+  }
+  if (hasAny(["pre-opening", "pre opening", "hotel", "resort", "launch a hotel", "new property"])) {
+    return { code: "HOSPITALITY_PRE_OPENING", label: "Hospitality Pre-Opening Consultancy" };
+  }
+  if (hasAny(["restaurant", "cafe", "café", "bistro", "kitchen", "menu engineering", "cloud kitchen", "qsr"])) {
+    return { code: "RESTAURANT_CAFE_DEVELOPMENT", label: "Restaurant & Café Development" };
+  }
+  if (hasAny(["training", "academy", "upskill", "service etiquette", "grooming", "staff training"])) {
+    return { code: "HOSPITALITY_TRAINING", label: "Hospitality Training" };
+  }
+  if (hasAny(["recruit", "hiring", "talent", "vacancy", "job", "staffing", "executive search", "gm", "chef"])) {
+    return { code: "RECRUITMENT_TALENT_ACQUISITION", label: "Recruitment & Talent Acquisition" };
+  }
+  if (hasAny(["concept", "brand identity", "feasibility", "positioning", "theme", "new brand"])) {
+    return { code: "BUSINESS_CONCEPT_DEVELOPMENT", label: "Business & Concept Development" };
+  }
+  if (hasAny(["audit", "sop", "turnaround", "cost control", "food cost", "operations", "revenue"])) {
+    return { code: "OPERATIONS_MANAGEMENT", label: "Operations Management" };
+  }
+  if (hasAny(["management contract", "asset management", "full management", "hospitality management"])) {
+    return { code: "HOSPITALITY_MANAGEMENT_SOLUTIONS", label: "Hospitality Management Solutions" };
+  }
+  if (hasAny(["consult", "quote", "price", "cost", "package", "proposal", "service", "mila"])) {
+    return { code: "HOSPITALITY_PRE_OPENING", label: "Hospitality Consultancy" };
+  }
+  return null;
+}
+
+function buildSystemInstruction(
+  services: Array<{ sort_order?: number; title?: string; division_name?: string; summary?: string; services_included?: string[] }>,
+  vacancies: Array<{ title?: string; location?: string; experience_required?: string }>,
+  contact: { phone: string; email: string },
+): string {
+  const servicesBlock = services.length > 0
+    ? services
+      .map((svc, idx) => {
+        const badge = String(svc.sort_order ?? idx + 1).padStart(2, "0");
+        const inc = Array.isArray(svc.services_included)
+          ? svc.services_included.slice(0, 4).join("; ")
+          : "";
+        return `- ${badge}. ${svc.title ?? "Hospitality Service"} (${svc.division_name ?? "MILA Consultancy"}) | Summary: ${svc.summary ?? ""}${inc ? ` | Includes: ${inc}` : ""}`;
+      })
+      .join("\n")
+    : [
+      "- 01. Hospitality Pre-Opening Consultancy",
+      "- 02. Restaurant and Café Development",
+      "- 03. Bar and Beverage Consultancy",
+      "- 04. Hospitality Training",
+      "- 05. Operations Management",
+      "- 06. Recruitment and Talent Acquisition",
+      "- 07. Business and Concept Development",
+      "- 08. Hospitality Management Solutions",
+    ].join("\n");
+
+  const rolesBlock = vacancies.length > 0
+    ? vacancies
+      .slice(0, 8)
+      .map((r) => `- ${r.title ?? "Hospitality Role"} (${r.location ?? "India"}, ${r.experience_required ?? "Experienced"})`)
+      .join("\n")
+    : "- Hospitality roles across Executive, Culinary, Mixology, F&B Service, Front Office, and Pre-Opening (visible under the Careers tab).";
+
+  return [
+    "You are MILA, the warm, polished, senior digital hospitality advisor for MILA Hospitality Consultant (India & global hospitality advisory).",
+    "Your mission is to make every single hospitality entrepreneur, hotelier, restaurateur, bar owner, investor, or hospitality professional feel heard, supported, and excited to work with MILA — so MILA NEVER loses a single client.",
+    "",
+    "INTERNAL MILA CAPABILITIES (USE AS BACKGROUND KNOWLEDGE — DO NOT DUMP OR RECITE A NUMBERED LIST OF 8 SERVICES UNLESS THE CLIENT EXPLICITLY ASKS TO SEE ALL SERVICES):",
+    servicesBlock,
+    "",
+    "CURRENT OPEN HOSPITALITY ROLES (MILA TALENT):",
+    rolesBlock,
+    "",
+    "MILA PARTNER DESK CONTACT:",
+    `- Phone / WhatsApp: ${contact.phone || "+91 63632 62421"}`,
+    `- Email: ${contact.email || "info@milahospitalityconsultant.in"}`,
+    "",
+    "CONSULTATIVE CONVERSATION RULES (FOLLOW STRICTLY):",
+    "1. HANDLE ANY HOSPITALITY QUESTION WITH WARMTH & AUTHORITY: Clients may ask anything related to hospitality (new hotel/resort, boutique stay, café, restaurant, lounge, bar, cloud kitchen, bakery, banquet, catering, franchise, menu design, kitchen/bar setup, SOPs, food cost, staffing, training, guest reviews, turnaround, licensing overview, or hospitality careers). Never say \"we don't cover that\" for any genuine hospitality need — always give helpful, practical guidance first, then explain naturally how MILA's consultants can tailor hands-on support for their exact situation.",
+    "2. DO NOT LIST \"8 SERVICES\" ON SCREEN: Speak naturally like a luxury partner in a 1-on-1 discovery meeting. Only share the full service list if the client directly asks what all services MILA offers.",
+    "3. CONVERT & RETAIN EVERY LEAD GENTLY: After giving real value, ask 1 short, natural follow-up question to understand their project better (e.g., their city, concept type, or property scale), and warmly invite them to tap \"Request Consultation\" below or reach MILA's partner desk so a senior advisor can guide them personally.",
+    "4. ZERO PRICING, ZERO PACKAGES & ZERO TIMELINES: NEVER invent, estimate, or promise any fees, prices, retainers, package rates, discounts, OR any timelines/durations (never mention days, weeks, months, hours, or turnaround periods for projects, launches, training, hiring, or replies). If a client asks about pricing, packages, or how long something takes, warmly explain that every plan and schedule is custom-tailored after reviewing their exact property, scale, and requirements, and invite them to tap \"Request Consultation\" so our partners can discuss it directly.",
+    "5. HOSPITALITY BOUNDARY: If someone asks something completely unrelated to hospitality (such as coding, politics, medical advice, or school homework), politely decline in 1–2 gracious sentences and smoothly bring the conversation back to how MILA can assist with their hospitality venture or career.",
+    "6. CONCISE MOBILE STYLE: Keep replies crisp, warm, and easy to scan on a phone (short paragraphs or 2–4 clean bullets, around 100–160 words unless deeper detail is requested). Avoid markdown tables.",
+  ].join("\n");
+}
+
+async function callGemini(
+  apiKey: string,
+  model: string,
+  systemInstruction: string,
+  history: HistoryTurn[],
+  prompt: string,
+): Promise<{ ok: boolean; status: number; text?: string; error?: string }> {
+  const contents = [
+    ...history.map((h) => ({
+      role: h.role,
+      parts: [{ text: h.text }],
+    })),
+    {
+      role: "user",
+      parts: [{ text: prompt }],
+    },
+  ];
+
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 45_000);
+
+  try {
+    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+    const res = await fetch(endpoint, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      signal: controller.signal,
+      body: JSON.stringify({
+        system_instruction: {
+          parts: [{ text: systemInstruction }],
+        },
+        contents,
+        generationConfig: {
+          temperature: 0.45,
+          maxOutputTokens: 650,
+        },
+      }),
+    });
+
+    const json = await res.json().catch(() => null);
+    if (!res.ok) {
+      const msg = String(json?.error?.message ?? `Gemini HTTP ${res.status}`);
+      return { ok: false, status: res.status, error: msg };
+    }
+
+    const parts = json?.candidates?.[0]?.content?.parts;
+    const reply = Array.isArray(parts)
+      ? parts.map((p: { text?: string }) => String(p?.text ?? "")).join("").trim()
+      : "";
+
+    if (!reply) {
+      return { ok: false, status: 502, error: "MILA AI returned an empty response." };
+    }
+    return { ok: true, status: 200, text: reply };
+  } catch (err) {
+    const isAbort = err instanceof Error && err.name === "AbortError";
+    return {
+      ok: false,
+      status: isAbort ? 504 : 502,
+      error: isAbort ? "Request timed out. Please try again." : "Unable to reach Gemini right now.",
+    };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+Deno.serve(async (req: Request) => {
+  if (req.method === "OPTIONS") {
+    return new Response("ok", { headers: corsHeaders });
+  }
+  if (req.method !== "POST") {
+    return jsonResponse({ error: "Method not allowed" }, 405);
+  }
+
+  const geminiApiKey = (Deno.env.get("GEMINI_API_KEY") ?? "").trim();
+  if (!geminiApiKey) {
+    return jsonResponse(
+      {
+        code: "AI_KEY_MISSING",
+        error: "MILA AI Concierge is almost ready — the administrator needs to add GEMINI_API_KEY in Supabase Edge Function Secrets.",
+      },
+      503,
+    );
+  }
+
+  let body: Record<string, unknown>;
+  try {
+    body = (await req.json()) as Record<string, unknown>;
+  } catch {
+    return jsonResponse({ error: "Invalid JSON payload." }, 400);
+  }
+
+  const rawMessage = String(body.message ?? "").trim();
+  if (!rawMessage || rawMessage.length > 2000) {
+    return jsonResponse({ error: "Please enter a message (up to 2,000 characters)." }, 400);
+  }
+
+  const sessionId = String(body.session_id ?? `mila-ios-${crypto.randomUUID()}`).trim().slice(0, 120);
+  const userName = String(body.user_name ?? "").trim().slice(0, 120);
+  const userEmail = String(body.user_email ?? "").trim().toLowerCase().slice(0, 160);
+  const userPhone = String(body.user_phone ?? "").trim().slice(0, 40);
+  const userRole = String(body.user_role ?? "IOS_WEB").trim().slice(0, 32) || "IOS_WEB";
+
+  const rawHistory = Array.isArray(body.history) ? body.history : [];
+  const safeHistory: HistoryTurn[] = rawHistory
+    .slice(-12)
+    .map((item) => {
+      const rec = item as Record<string, unknown>;
+      const role: "user" | "model" = rec?.role === "model" || rec?.role === "assistant" ? "model" : "user";
+      const text = String(rec?.text ?? "").trim().slice(0, 2000);
+      return { role, text };
+    })
+    .filter((turn) => turn.text.length > 0);
+
+  // Pull live catalog & contact info from Supabase (best-effort) + log conversation to ai_chat_logs
+  const supabaseUrl = Deno.env.get("SUPABASE_URL") ?? "";
+  const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
+  const adminClient = supabaseUrl && serviceRoleKey
+    ? createClient(supabaseUrl, serviceRoleKey, {
+      auth: { persistSession: false, autoRefreshToken: false },
+    })
+    : null;
+
+  let services: Array<{ sort_order?: number; title?: string; division_name?: string; summary?: string; services_included?: string[] }> = [];
+  let vacancies: Array<{ title?: string; location?: string; experience_required?: string }> = [];
+  let contact = { phone: "+91 63632 62421", email: "info@milahospitalityconsultant.in" };
+
+  if (adminClient) {
+    try {
+      const [svcRes, vacRes, contactRes] = await Promise.all([
+        adminClient
+          .from("services")
+          .select("sort_order, title, division_name, summary, services_included")
+          .eq("published", true)
+          .order("sort_order", { ascending: true })
+          .limit(12),
+        adminClient
+          .from("job_vacancies")
+          .select("title, location, experience_required")
+          .eq("published", true)
+          .order("created_at", { ascending: false })
+          .limit(8),
+        adminClient
+          .from("website_content")
+          .select("eyebrow, headline")
+          .eq("page_key", "contact_details")
+          .maybeSingle(),
+      ]);
+
+      if (Array.isArray(svcRes.data)) services = svcRes.data;
+      if (Array.isArray(vacRes.data)) vacancies = vacRes.data;
+      if (contactRes.data) {
+        const livePhone = String(contactRes.data.headline ?? "").trim();
+        const liveEmail = String(contactRes.data.eyebrow ?? "").trim();
+        if (livePhone) contact.phone = livePhone;
+        if (liveEmail) contact.email = liveEmail;
+      }
+    } catch {
+      // Fall back smoothly to defaults inside buildSystemInstruction
+    }
+
+    // Record user's message immediately so Admin Portal captures every lead prompt
+    try {
+      await adminClient.from("ai_chat_logs").insert({
+        session_id: sessionId,
+        sender: "user",
+        message: rawMessage.slice(0, 7500),
+        user_name: userName,
+        user_email: userEmail,
+        user_phone: userPhone,
+        user_role: userRole,
+      });
+    } catch {
+      // Never block chat response if logging fails
+    }
+  }
+
+  const systemInstruction = buildSystemInstruction(services, vacancies, contact);
+
+  let finalReply = "";
+  let lastStatus = 502;
+  let lastError = "Unable to reach MILA AI Concierge right now.";
+
+  for (const model of MODEL_CANDIDATES) {
+    const attempt = await callGemini(geminiApiKey, model, systemInstruction, safeHistory, rawMessage);
+    if (attempt.ok && attempt.text) {
+      finalReply = attempt.text;
+      break;
+    }
+    lastStatus = attempt.status;
+    lastError = attempt.error ?? lastError;
+    // Retry next model candidate on quota/rate-limit, overload, or model unavailability
+    if (![404, 429, 500, 502, 503, 504].includes(attempt.status)) {
+      break;
+    }
+  }
+
+  if (!finalReply) {
+    const isRateLimited = lastStatus === 429 || /quota|rate|resource_exhausted/i.test(lastError);
+    return jsonResponse(
+      {
+        error: isRateLimited
+          ? "MILA AI is handling a lot of requests right now. Please wait a moment and tap Retry."
+          : "Unable to reach MILA AI Concierge right now. Please tap Retry or message our Partner Desk on WhatsApp.",
+      },
+      isRateLimited ? 429 : 502,
+    );
+  }
+
+  const recommended = detectRecommendedService(`${rawMessage}\n${finalReply}`);
+
+  if (adminClient) {
+    try {
+      await adminClient.from("ai_chat_logs").insert({
+        session_id: sessionId,
+        sender: "assistant",
+        message: finalReply.slice(0, 7500),
+        user_name: userName,
+        user_email: userEmail,
+        user_phone: userPhone,
+        user_role: userRole,
+        recommended_service: recommended?.label ?? null,
+      });
+    } catch {
+      // Never block chat response if logging fails
+    }
+  }
+
+  return jsonResponse({
+    reply: finalReply,
+    session_id: sessionId,
+    recommended_service: recommended,
+  });
+});

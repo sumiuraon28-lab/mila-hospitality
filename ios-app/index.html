@@ -13,7 +13,7 @@
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
   <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png" />
-  <link rel="stylesheet" href="./styles.css?v=20261201a" />
+  <link rel="stylesheet" href="./styles.css?v=20261201b" />
 </head>
 <body>
   <!-- Auth Gate (Compulsory Full Name + Valid 10-Digit Mobile + Continue with Google) -->
@@ -92,6 +92,18 @@
 
     <main id="screenRoot" class="screen-root"></main>
 
+    <!-- Floating Luxury "Ask MILA" AI Concierge Pill Button -->
+    <button id="aiConciergeFab" class="ai-fab hidden" type="button" aria-label="Open MILA AI Concierge">
+      <span class="ai-crest-wrap">
+        <img class="ai-crest-img" src="./apple-touch-icon.png" alt="MILA AI Concierge" />
+        <span class="ai-online-dot" aria-hidden="true"></span>
+      </span>
+      <span class="ai-fab-copy">
+        <span class="ai-fab-eyebrow">CONCIERGE</span>
+        <span class="ai-fab-label">Ask MILA</span>
+      </span>
+    </button>
+
     <nav class="tab-bar" aria-label="Main Navigation">
       <button class="tab-item active" data-tab="home" type="button">
         <span class="tab-icon">⌂</span>
@@ -115,6 +127,38 @@
       </button>
     </nav>
   </div>
+
+  <!-- Full-Screen MILA AI Concierge Overlay -->
+  <section id="aiConciergeModal" class="ai-modal hidden" role="dialog" aria-modal="true" aria-label="MILA AI Concierge">
+    <header class="ai-modal-header">
+      <button id="aiConciergeBackBtn" class="icon-btn" type="button" aria-label="Close AI Concierge">←</button>
+      <span class="ai-crest-wrap ai-crest-lg">
+        <img class="ai-crest-img" src="./apple-touch-icon.png" alt="MILA Crest" />
+        <span class="ai-online-dot" aria-hidden="true"></span>
+      </span>
+      <div class="ai-header-copy">
+        <div class="ai-header-title">MILA AI Concierge</div>
+        <div class="ai-header-sub">Luxury Hospitality Advisor</div>
+      </div>
+      <button id="aiConciergeClearBtn" class="icon-btn hidden" type="button" aria-label="Start new chat" title="New Chat">↻</button>
+    </header>
+
+    <div id="aiConciergeFeed" class="ai-feed"></div>
+
+    <div id="aiConciergeError" class="ai-error-banner hidden" role="alert"></div>
+
+    <div class="ai-composer">
+      <textarea
+        id="aiConciergeInput"
+        class="ai-input"
+        rows="1"
+        maxlength="1800"
+        placeholder="Ask MILA about hotels, cafés, bars, SOPs, or hiring…"
+        aria-label="Message MILA AI Concierge"
+      ></textarea>
+      <button id="aiConciergeSendBtn" class="ai-send-btn" type="button" disabled aria-label="Send message">➤</button>
+    </div>
+  </section>
 
   <!-- Slide-out Side Drawer -->
   <div id="drawerBackdrop" class="drawer-backdrop hidden"></div>
@@ -147,6 +191,7 @@
   <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
   <script src="./config.js"></script>
-  <script src="./app.js?v=20261201a"></script>
+  <script src="./app.js?v=20261201b"></script>
+  <script src="./ai-concierge.js?v=20261201b"></script>
 </body>
 </html>
