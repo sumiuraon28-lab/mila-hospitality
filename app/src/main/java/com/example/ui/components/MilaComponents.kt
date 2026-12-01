@@ -24,6 +24,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Logout
+import androidx.compose.material.icons.outlined.PrivacyTip
 import androidx.compose.material.icons.rounded.AdminPanelSettings
 import androidx.compose.material.icons.rounded.Menu
 import androidx.compose.material.icons.rounded.VerifiedUser
@@ -246,6 +247,7 @@ fun MilaDrawerSheetContent(
     entries: List<DrawerNavEntry>,
     currentRoute: String,
     onSelectRoute: (String) -> Unit,
+    onOpenPrivacyPolicy: (() -> Unit)? = null,
     onSignOut: (() -> Unit)? = null
 ) {
     ModalDrawerSheet(
@@ -336,35 +338,64 @@ fun MilaDrawerSheetContent(
                 Spacer(modifier = Modifier.height(6.dp))
             }
 
-            if (onSignOut != null) {
+            if (onOpenPrivacyPolicy != null || onSignOut != null) {
                 Spacer(modifier = Modifier.height(10.dp))
                 HorizontalDivider(color = MilaGoldSubtle, modifier = Modifier.padding(horizontal = 20.dp))
                 Spacer(modifier = Modifier.height(6.dp))
-                NavigationDrawerItem(
-                    label = {
-                        Text(
-                            text = "Sign Out",
-                            style = MaterialTheme.typography.titleSmall
-                        )
-                    },
-                    selected = false,
-                    onClick = onSignOut,
-                    icon = {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Rounded.Logout,
-                            contentDescription = "Sign Out",
-                            modifier = Modifier.size(20.dp)
-                        )
-                    },
-                    colors = NavigationDrawerItemDefaults.colors(
-                        unselectedContainerColor = Color.Transparent,
-                        unselectedIconColor = MilaTerracotta,
-                        unselectedTextColor = MilaTerracotta
-                    ),
-                    modifier = Modifier
-                        .padding(horizontal = 12.dp, vertical = 2.dp)
-                        .testTag("drawer_sign_out")
-                )
+                if (onOpenPrivacyPolicy != null) {
+                    NavigationDrawerItem(
+                        label = {
+                            Text(
+                                text = stringResource(R.string.legal_privacy_policy),
+                                style = MaterialTheme.typography.titleSmall
+                            )
+                        },
+                        selected = false,
+                        onClick = onOpenPrivacyPolicy,
+                        icon = {
+                            Icon(
+                                imageVector = Icons.Outlined.PrivacyTip,
+                                contentDescription = stringResource(R.string.legal_privacy_policy),
+                                modifier = Modifier.size(20.dp)
+                            )
+                        },
+                        colors = NavigationDrawerItemDefaults.colors(
+                            unselectedContainerColor = Color.Transparent,
+                            unselectedIconColor = MilaWarmStone,
+                            unselectedTextColor = MilaIvoryMuted
+                        ),
+                        modifier = Modifier
+                            .padding(horizontal = 12.dp, vertical = 2.dp)
+                            .testTag("drawer_privacy_policy")
+                    )
+                }
+                if (onSignOut != null) {
+                    NavigationDrawerItem(
+                        label = {
+                            Text(
+                                text = "Sign Out",
+                                style = MaterialTheme.typography.titleSmall
+                            )
+                        },
+                        selected = false,
+                        onClick = onSignOut,
+                        icon = {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Rounded.Logout,
+                                contentDescription = "Sign Out",
+                                modifier = Modifier.size(20.dp)
+                            )
+                        },
+                        colors = NavigationDrawerItemDefaults.colors(
+                            unselectedContainerColor = Color.Transparent,
+                            unselectedIconColor = MilaTerracotta,
+                            unselectedTextColor = MilaTerracotta
+                        ),
+                        modifier = Modifier
+                            .padding(horizontal = 12.dp, vertical = 2.dp)
+                            .testTag("drawer_sign_out")
+                    )
+                }
             }
         }
     }

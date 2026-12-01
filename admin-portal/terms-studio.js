@@ -547,7 +547,7 @@
     const hasClient = Boolean((doc.clientCompany || doc.clientName || doc.projectTitle || "").trim());
     if (hasClient) {
       const clientLines = [];
-      if (doc.clientName && doc.clientCompany) clientLines.push(`Attn: ${doc.clientName}`);
+      if (doc.clientName && doc.clientCompany) clientLines.push(doc.clientName);
       if (doc.clientAddress) clientLines.push(...wrapCanvasText(ctx, doc.clientAddress, 540));
       const cContact = [doc.clientPhone, doc.clientEmail].filter(Boolean).join("   |   ");
       if (cContact) clientLines.push(cContact);

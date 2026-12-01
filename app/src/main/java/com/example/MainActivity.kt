@@ -135,8 +135,10 @@ import com.example.ui.UiState
 import com.example.ui.components.ConsultationRequestSheet
 import com.example.ui.components.DrawerNavEntry
 import com.example.ui.components.JobApplicationSheet
+import com.example.ui.components.MILA_PRIVACY_POLICY_URL
 import com.example.ui.components.MilaBrandHeader
 import com.example.ui.components.MilaDrawerSheetContent
+import com.example.ui.components.openMilaLegalUrl
 import com.example.ui.screens.AboutUsScreen
 import com.example.ui.screens.AdvisoryScreen
 import com.example.ui.screens.AtelierScreen
@@ -409,6 +411,7 @@ fun MilaAppRoot(
     }
 
     val isAuthenticated = currentUser != null || supabaseSession != null || supabaseCandidateSession != null
+    var isDeletingAccount by remember { mutableStateOf(false) }
 
     val handleMemberSignOut: () -> Unit = {
         scope.launch {
@@ -416,6 +419,27 @@ fun MilaAppRoot(
             supabaseTalentClient.signOut()
         }
         signOut(credentialManager = credentialManager, scope = scope) {}
+    }
+
+    val handleDeleteAccount: (onError: (String) -> Unit) -> Unit = { onError ->
+        if (!isDeletingAccount) {
+            scope.launch {
+                isDeletingAccount = true
+                val supaResult = supabaseAuthClient.deleteOwnAccount()
+                if (supaResult.isFailure) {
+                    isDeletingAccount = false
+                    onError(
+                        supaResult.exceptionOrNull()?.localizedMessage
+                            ?: "Unable to delete account right now. Please try again."
+                    )
+                    return@launch
+                }
+                supabaseTalentClient.signOut()
+                runCatching { firebaseAuthOrNull()?.currentUser?.delete() }
+                signOut(credentialManager = credentialManager, scope = scope) {}
+                isDeletingAccount = false
+            }
+        }
     }
 
     if (!isAuthenticated) {
@@ -507,6 +531,8 @@ fun MilaAppRoot(
                     shouldShowAutoPopup = { id -> catalogViewModel.shouldShowAutoPopup(id) },
                     onAutoPopupShown = { id -> catalogViewModel.markAutoPopupShown(id) },
                     onSignOut = handleMemberSignOut,
+                    isDeletingAccount = isDeletingAccount,
+                    onDeleteAccount = handleDeleteAccount,
                     mandatesViewModel = mandatesViewModel
                 )
             }
@@ -546,6 +572,8 @@ fun MilaAppRoot(
                 shouldShowAutoPopup = { id -> catalogViewModel.shouldShowAutoPopup(id) },
                 onAutoPopupShown = { id -> catalogViewModel.markAutoPopupShown(id) },
                 onSignOut = handleMemberSignOut,
+                isDeletingAccount = isDeletingAccount,
+                onDeleteAccount = handleDeleteAccount,
                 mandatesViewModel = null
             )
         }
@@ -595,6 +623,8 @@ private fun MilaAppShell(
     shouldShowAutoPopup: (String) -> Boolean,
     onAutoPopupShown: (String) -> Unit,
     onSignOut: () -> Unit,
+    isDeletingAccount: Boolean = false,
+    onDeleteAccount: ((onError: (String) -> Unit) -> Unit)? = null,
     mandatesViewModel: MandatesViewModel?
 ) {
     val context = LocalContext.current
@@ -849,6 +879,10 @@ private fun MilaAppShell(
                 onSelectRoute = { route ->
                     scope.launch { drawerState.close() }
                     navigateToRoute(route)
+                },
+                onOpenPrivacyPolicy = {
+                    scope.launch { drawerState.close() }
+                    openMilaLegalUrl(context, MILA_PRIVACY_POLICY_URL)
                 },
                 onSignOut = {
                     scope.launch { drawerState.close() }
@@ -1221,7 +1255,15 @@ private fun MilaAppShell(
                                         consultationSheetType = serviceType
                                     },
                                     onGoToJobSeekerPortal = { navigateToRoute(ROUTE_JOB_SEEKER_LOGIN) },
-                                    onSignOut = onSignOut
+                                    onSignOut = onSignOut,
+                                    isDeletingAccount = isDeletingAccount,
+                                    onDeleteAccount = onDeleteAccount?.let { deleteFn ->
+                                        {
+                                            deleteFn { errMsg ->
+                                                scope.launch { snackbarHostState.showSnackbar(errMsg) }
+                                            }
+                                        }
+                                    }
                                 )
                             }
                             composable(ROUTE_JOB_SEEKER_LOGIN) {
@@ -1258,7 +1300,15 @@ private fun MilaAppShell(
                                             )
                                         }
                                     },
-                                    onSignOut = onSignOut
+                                    onSignOut = onSignOut,
+                                    isDeletingAccount = isDeletingAccount,
+                                    onDeleteAccount = onDeleteAccount?.let { deleteFn ->
+                                        {
+                                            deleteFn { errMsg ->
+                                                scope.launch { snackbarHostState.showSnackbar(errMsg) }
+                                            }
+                                        }
+                                    }
                                 )
                             }
                             composable(ROUTE_AI_CONCIERGE) {

@@ -72,6 +72,7 @@ import com.example.auth.GoogleSignInButton
 import com.example.auth.SupabaseAuthClient
 import com.example.auth.SupabaseAuthValidator
 import com.example.auth.SupabaseTalentClient
+import com.example.ui.components.AuthPrivacyPolicyFooter
 import com.example.ui.components.GoldFilledButton
 import com.example.ui.theme.MilaChampagneGold
 import com.example.ui.theme.MilaCharcoalBorder
@@ -334,6 +335,11 @@ fun MilaAuthEntryScreen(
                 )
             }
         }
+
+        Spacer(modifier = Modifier.height(14.dp))
+        AuthPrivacyPolicyFooter(
+            modifier = Modifier.widthIn(max = 440.dp)
+        )
     }
 }
 
@@ -545,6 +551,11 @@ fun CompulsoryGoogleProfileScreen(
                 }
             }
         }
+
+        Spacer(modifier = Modifier.height(14.dp))
+        AuthPrivacyPolicyFooter(
+            modifier = Modifier.widthIn(max = 440.dp)
+        )
     }
 }
 

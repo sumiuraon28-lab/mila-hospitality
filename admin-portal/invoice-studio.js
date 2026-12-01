@@ -937,7 +937,7 @@
     ctx.fillStyle = "#4e473e";
     ctx.font = "19px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
     const clientDetails = [];
-    if (inv.clientName && inv.clientCompany) clientDetails.push(`Attn: ${inv.clientName}`);
+    if (inv.clientName && inv.clientCompany) clientDetails.push(inv.clientName);
     if (inv.clientAddress) clientDetails.push(...wrapCanvasText(ctx, inv.clientAddress, 560));
     const cContact = [inv.clientPhone, inv.clientEmail].filter(Boolean).join("   |   ");
     if (cContact) clientDetails.push(cContact);

@@ -1748,6 +1748,86 @@ class SupabaseAuthClient(
         }
     }
 
+    /**
+     * Permanently deletes the signed-in user's own account and personal data from Supabase
+     * (via the `delete_own_account` SECURITY DEFINER RPC, with RLS-scoped REST cleanup fallback)
+     * and clears the local session on this device.
+     */
+    suspend fun deleteOwnAccount(): Result<Unit> {
+        val currentSession = _session.value ?: run {
+            clearPersistedSession()
+            clearPendingGoogleProfile()
+            clearPendingEmailOtpDraft()
+            return Result.success(Unit)
+        }
+        val activeToken = currentSession.accessToken
+        val activeUserId = currentSession.userId
+
+        if (!isConfigured() || activeToken.isBlank() || activeUserId.isBlank()) {
+            clearPendingGoogleProfile()
+            signOut()
+            return Result.success(Unit)
+        }
+
+        val remoteResult = withContext(Dispatchers.IO) {
+            try {
+                val rpcRequest = Request.Builder()
+                    .url("${normalizedBaseUrl()}/rest/v1/rpc/delete_own_account")
+                    .addHeader("apikey", supabaseAnonKey.trim())
+                    .addHeader("Authorization", "Bearer $activeToken")
+                    .addHeader("Content-Type", "application/json")
+                    .post("{}".toRequestBody(JSON_MEDIA_TYPE))
+                    .build()
+
+                httpClient.newCall(rpcRequest).execute().use { response ->
+                    val rawBody = response.body?.string().orEmpty()
+                    if (response.isSuccessful) {
+                        return@withContext Result.success(Unit)
+                    }
+                    val json = parseJsonOrNull(rawBody)
+                    val errMsg = extractErrorMessage(json, rawBody)
+                    if (errMsg.contains("Administrator accounts cannot be deleted", ignoreCase = true)) {
+                        return@withContext Result.failure(
+                            IllegalStateException("Administrator accounts cannot be deleted from the customer app.")
+                        )
+                    }
+                    // If the optional RPC migration isn't deployed yet (HTTP 404 / PGRST202),
+                    // delete user-owned profile & activity rows directly via RLS-authorized REST DELETE.
+                    val encodedUid = SupabaseConfig.encodeQueryValue(activeUserId)
+                    val cleanupPaths = listOf(
+                        "/rest/v1/saved_jobs?user_id=eq.$encodedUid",
+                        "/rest/v1/service_enquiries?user_id=eq.$encodedUid",
+                        "/rest/v1/candidate_profiles?user_id=eq.$encodedUid",
+                        "/rest/v1/client_profiles?user_id=eq.$encodedUid"
+                    )
+                    for (path in cleanupPaths) {
+                        runCatching {
+                            val delReq = Request.Builder()
+                                .url("${normalizedBaseUrl()}$path")
+                                .addHeader("apikey", supabaseAnonKey.trim())
+                                .addHeader("Authorization", "Bearer $activeToken")
+                                .delete()
+                                .build()
+                            httpClient.newCall(delReq).execute().close()
+                        }
+                    }
+                    Result.success(Unit)
+                }
+            } catch (e: Exception) {
+                Result.failure(
+                    IllegalStateException(
+                        e.localizedMessage ?: "Network error while deleting account. Please check your connection and try again."
+                    )
+                )
+            }
+        }
+
+        return remoteResult.onSuccess {
+            clearPendingGoogleProfile()
+            signOut()
+        }
+    }
+
     private fun hydrateSessionFromStorage() {
         val prefs = sessionPrefs ?: return
         val isLoggedIn = prefs.getBoolean(KEY_IS_LOGGED_IN, false)

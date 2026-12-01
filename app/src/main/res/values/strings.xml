@@ -21,4 +21,16 @@
     <string name="ai_concierge_book_cta">Request Consultation</string>
     <string name="ai_concierge_welcome_title">How can MILA bring your hospitality vision to life?</string>
     <string name="ai_concierge_welcome_body">Ask me anything about hospitality — launching a new venue, growing an existing property, elevating guest experience, menus, teams, or careers. Every conversation is tailored around your goals.</string>
+    <string name="legal_section_title">PRIVACY &amp; ACCOUNT</string>
+    <string name="legal_section_subtitle">Review how MILA protects your information or permanently remove your personal account.</string>
+    <string name="legal_privacy_policy">Privacy Policy</string>
+    <string name="legal_open_in_browser">Open in browser</string>
+    <string name="auth_privacy_notice">By continuing, you agree to MILA Hospitality\'s Privacy Policy.</string>
+    <string name="delete_account_title">Delete My Account</string>
+    <string name="delete_account_in_progress">Deleting Account…</string>
+    <string name="delete_account_dialog_title">Delete Your Account?</string>
+    <string name="delete_account_dialog_body">This will permanently remove your personal MILA profile, saved roles, enquiries, and sign you out of this device. This action cannot be undone.</string>
+    <string name="delete_account_web_option">View full deletion &amp; data details on web</string>
+    <string name="delete_account_confirm">Permanently Delete</string>
+    <string name="delete_account_cancel">Cancel</string>
 </resources>

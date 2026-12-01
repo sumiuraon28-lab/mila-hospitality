@@ -50,6 +50,7 @@ import com.example.ui.UiState
 import com.example.ui.components.AuthGateCard
 import com.example.ui.components.GoldFilledButton
 import com.example.ui.components.GoldOutlineButton
+import com.example.ui.components.PrivacyAndAccountCard
 import com.example.ui.components.SectionHeading
 import com.example.ui.theme.MilaChampagneGold
 import com.example.ui.theme.MilaCharcoalBorder
@@ -74,6 +75,8 @@ fun ClientLoginScreen(
     onCommissionConsultation: (ConsultationServiceType) -> Unit,
     @Suppress("UNUSED_PARAMETER") onGoToJobSeekerPortal: () -> Unit,
     onSignOut: (() -> Unit)? = null,
+    isDeletingAccount: Boolean = false,
+    onDeleteAccount: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     val scope = rememberCoroutineScope()
@@ -338,6 +341,16 @@ fun ClientLoginScreen(
                 }
             }
         }
+
+        if (onDeleteAccount != null) {
+            item {
+                PrivacyAndAccountCard(
+                    userEmail = cleanDisplayEmail.ifBlank { currentUser?.email.orEmpty() },
+                    isDeleting = isDeletingAccount,
+                    onConfirmDeleteAccount = onDeleteAccount
+                )
+            }
+        }
     }
 
     editingInquiry?.let { inquiry ->
@@ -385,6 +398,8 @@ fun JobSeekerLoginScreen(
     onGoToClientPortal: () -> Unit,
     onSyncNotificationChannels: ((pushEnabled: Boolean, emailEnabled: Boolean) -> Unit)? = null,
     onSignOut: (() -> Unit)? = null,
+    isDeletingAccount: Boolean = false,
+    onDeleteAccount: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     val scope = rememberCoroutineScope()
@@ -812,6 +827,18 @@ fun JobSeekerLoginScreen(
                             }
                         }
                 }
+            }
+        }
+
+        if (onDeleteAccount != null) {
+            item {
+                PrivacyAndAccountCard(
+                    userEmail = resolvedProfile.email.takeUnless {
+                        it.endsWith("@phone.mila.local", ignoreCase = true)
+                    }.orEmpty().ifBlank { currentUser?.email.orEmpty() },
+                    isDeleting = isDeletingAccount,
+                    onConfirmDeleteAccount = onDeleteAccount
+                )
             }
         }
     }
