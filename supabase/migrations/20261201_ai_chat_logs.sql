@@ -24,6 +24,10 @@ CREATE INDEX IF NOT EXISTS idx_ai_chat_logs_created_desc
 
 ALTER TABLE public.ai_chat_logs ENABLE ROW LEVEL SECURITY;
 
+GRANT USAGE ON SCHEMA public TO anon, authenticated;
+GRANT INSERT ON public.ai_chat_logs TO anon, authenticated;
+GRANT SELECT, DELETE ON public.ai_chat_logs TO authenticated;
+
 -- App visitors and signed-in clients can append their chat messages (write-only)
 DROP POLICY IF EXISTS ai_chat_logs_insert_app ON public.ai_chat_logs;
 CREATE POLICY ai_chat_logs_insert_app
@@ -55,3 +59,5 @@ CREATE POLICY ai_chat_logs_delete_admin
   USING (
     public.is_admin_with_role(ARRAY['SUPER_ADMIN', 'CONSULTANT'])
   );
+
+NOTIFY pgrst, 'reload schema';

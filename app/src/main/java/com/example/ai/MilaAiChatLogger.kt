@@ -47,7 +47,7 @@ class MilaAiChatLogger(
         val safeSender = if (sender == "assistant") "assistant" else "user"
         val baseUrl = SupabaseConfig.normalizedBaseUrl(supabaseUrl)
         val anonKey = supabaseAnonKey.trim()
-        val bearerToken = userContext.supabaseAccessToken?.takeIf { it.isNotBlank() } ?: anonKey
+        val userToken = userContext.supabaseAccessToken?.takeIf { it.isNotBlank() }
 
         val payload = JSONObject().apply {
             put("session_id", sessionId.take(120))
@@ -60,25 +60,35 @@ class MilaAiChatLogger(
             if (!recommendedService.isNullOrBlank()) {
                 put("recommended_service", recommendedService.take(120))
             }
-        }
+        }.toString()
 
-        try {
+        val primaryCode = postLog(baseUrl, anonKey, userToken ?: anonKey, payload)
+        // If user's JWT was temporarily stale (401/403), retry once with anon key so the chat is never lost.
+        if (userToken != null && (primaryCode == 401 || primaryCode == 403)) {
+            postLog(baseUrl, anonKey, anonKey, payload)
+        }
+    }
+
+    private fun postLog(baseUrl: String, anonKey: String, bearerToken: String, payload: String): Int {
+        return try {
             val request = Request.Builder()
                 .url("$baseUrl/rest/v1/ai_chat_logs")
                 .addHeader("apikey", anonKey)
                 .addHeader("Authorization", "Bearer $bearerToken")
                 .addHeader("Content-Type", "application/json")
                 .addHeader("Prefer", "return=minimal")
-                .post(payload.toString().toRequestBody(JSON_MEDIA_TYPE))
+                .post(payload.toRequestBody(JSON_MEDIA_TYPE))
                 .build()
 
             httpClient.newCall(request).execute().use { response ->
                 if (!response.isSuccessful) {
                     Log.w(TAG, "AI chat log skipped (HTTP ${response.code})")
                 }
+                response.code
             }
         } catch (e: Exception) {
             Log.w(TAG, "AI chat log network skip: ${e.localizedMessage}")
+            -1
         }
     }
 

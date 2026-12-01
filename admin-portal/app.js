@@ -2720,12 +2720,16 @@
     "CREATE INDEX IF NOT EXISTS idx_ai_chat_logs_session_created ON public.ai_chat_logs (session_id, created_at ASC);",
     "CREATE INDEX IF NOT EXISTS idx_ai_chat_logs_created_desc ON public.ai_chat_logs (created_at DESC);",
     "ALTER TABLE public.ai_chat_logs ENABLE ROW LEVEL SECURITY;",
+    "GRANT USAGE ON SCHEMA public TO anon, authenticated;",
+    "GRANT INSERT ON public.ai_chat_logs TO anon, authenticated;",
+    "GRANT SELECT, DELETE ON public.ai_chat_logs TO authenticated;",
     "DROP POLICY IF EXISTS ai_chat_logs_insert_app ON public.ai_chat_logs;",
     "CREATE POLICY ai_chat_logs_insert_app ON public.ai_chat_logs FOR INSERT TO anon, authenticated WITH CHECK (sender IN ('user', 'assistant') AND char_length(trim(message)) BETWEEN 1 AND 8000 AND char_length(trim(session_id)) BETWEEN 1 AND 120);",
     "DROP POLICY IF EXISTS ai_chat_logs_select_admin ON public.ai_chat_logs;",
     "CREATE POLICY ai_chat_logs_select_admin ON public.ai_chat_logs FOR SELECT TO authenticated USING (public.is_admin_with_role(ARRAY['SUPER_ADMIN', 'CONSULTANT', 'REPORTING_ADMIN']));",
     "DROP POLICY IF EXISTS ai_chat_logs_delete_admin ON public.ai_chat_logs;",
-    "CREATE POLICY ai_chat_logs_delete_admin ON public.ai_chat_logs FOR DELETE TO authenticated USING (public.is_admin_with_role(ARRAY['SUPER_ADMIN', 'CONSULTANT']));"
+    "CREATE POLICY ai_chat_logs_delete_admin ON public.ai_chat_logs FOR DELETE TO authenticated USING (public.is_admin_with_role(ARRAY['SUPER_ADMIN', 'CONSULTANT']));",
+    "NOTIFY pgrst, 'reload schema';"
   ].join("\n");
 
   function renderAiChats(container) {
