@@ -508,7 +508,7 @@ fun CandidateProfileEditorCard(
                 }
             }
 
-            CandidateTextField(currentDesignation, { if (it.length <= 100) currentDesignation = it }, "Current Role / Position", "Auto-filled from tap above, or type custom role", "edit_cand_designation")
+            CandidateTextField(currentDesignation, { if (it.length <= 100) currentDesignation = it }, "Write Your Own Role / Position", "e.g., CDP, Commi 1, Sous Chef, Captain", "edit_cand_designation")
             CandidateTextField(
                 value = totalExpText,
                 onValueChange = { input -> if (input.length <= 2 && input.all { it.isDigit() }) totalExpText = input },

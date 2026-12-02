@@ -251,12 +251,16 @@
     { code: "SALES_MARKETING", label: "Sales & Marketing" }
   ];
 
-  function buildDepartmentChips(initialCode, onSelect) {
-    let selectedCode = initialCode || HOSPITALITY_DEPARTMENTS[0].code;
+  function buildDepartmentChips(initialCode, onSelect, options) {
+    const includeCustom = Boolean(options && options.includeCustom);
+    const allDepts = includeCustom
+      ? HOSPITALITY_DEPARTMENTS.concat([{ code: "CUSTOM", label: "Other (Write Own)" }])
+      : HOSPITALITY_DEPARTMENTS;
+    let selectedCode = initialCode || allDepts[0].code;
     const wrap = el("div", { style: "display:flex;flex-wrap:wrap;gap:8px;" });
     function render() {
       clearNode(wrap);
-      HOSPITALITY_DEPARTMENTS.forEach((dept) => {
+      allDepts.forEach((dept) => {
         const isActive = dept.code === selectedCode;
         wrap.appendChild(
           el("button", {
@@ -275,7 +279,7 @@
     render();
     return {
       node: wrap,
-      getSelected: () => HOSPITALITY_DEPARTMENTS.find((d) => d.code === selectedCode) || HOSPITALITY_DEPARTMENTS[0]
+      getSelected: () => allDepts.find((d) => d.code === selectedCode) || allDepts[0]
     };
   }
 
@@ -1332,9 +1336,21 @@
         d.label.toLowerCase() === String(job.category || "").toLowerCase()
     );
     let chosenDept = matchedDept || HOSPITALITY_DEPARTMENTS[0];
-    const deptPicker = buildDepartmentChips(chosenDept.code, (dept) => {
-      chosenDept = dept;
+    const customDeptLabel = el("label", { text: "Or Write Your Own Department / Role (Optional)" });
+    const fCustomDept = el("input", {
+      maxlength: "100",
+      placeholder: "e.g., CDP, Commi 1, Sous Chef, Captain, Steward"
     });
+    const deptPicker = buildDepartmentChips(
+      chosenDept.code,
+      (dept) => {
+        chosenDept = dept;
+        customDeptLabel.textContent = dept.code === "CUSTOM"
+          ? "Write Your Department / Role *"
+          : "Or Write Your Own Department / Role (Optional)";
+      },
+      { includeCustom: true }
+    );
 
     const fName = el("input", { value: state.user.fullName || "", placeholder: "Full Name *" });
     const fPhone = el("input", { type: "tel", value: state.user.mobileNumber || "", placeholder: "Mobile Number *" });
@@ -1348,16 +1364,24 @@
       type: "button",
       text: "Submit Application",
       onClick: async () => {
+        const trimmedCustomDept = fCustomDept.value.trim();
+        if (chosenDept.code === "CUSTOM" && trimmedCustomDept.length < 2) {
+          showToast("Please write your department or role (e.g., CDP, Commi 1).");
+          return;
+        }
         if (fName.value.trim().length < 2 || fPhone.value.trim().length < 7) {
           showToast("Please enter your full name and valid phone number.");
           return;
         }
+        const resolvedDeptLabel = chosenDept.code === "CUSTOM"
+          ? trimmedCustomDept
+          : (trimmedCustomDept ? chosenDept.label + " — " + trimmedCustomDept : chosenDept.label);
         if (!state.accessToken) {
           const msg = [
             "Hello MILA Talent Team,",
             "",
             "Job Application: " + (job.title || "Hospitality Role"),
-            "Department: " + chosenDept.label,
+            "Department / Role: " + resolvedDeptLabel,
             "Name: " + fName.value.trim(),
             "Mobile: " + fPhone.value.trim(),
             "City: " + (fCity.value.trim() || job.location || "India"),
@@ -1375,7 +1399,7 @@
         try {
           await syncLoggedInUserProfile();
           const extraNote = fNote.value.trim();
-          const combinedNote = "Department: " + chosenDept.label + (extraNote ? " | " + extraNote : "");
+          const combinedNote = "Department / Role: " + resolvedDeptLabel + (extraNote ? " | " + extraNote : "");
           await supaFetch("/rest/v1/job_applications", {
             method: "POST",
             headers: { "Content-Type": "application/json", Prefer: "return=minimal" },
@@ -1407,6 +1431,7 @@
       "Apply: " + (job.title || "Hospitality Role"),
       [
         el("div", { className: "field" }, [el("label", { text: "Select Your Department / Role (Tap to Choose) *" }), deptPicker.node]),
+        el("div", { className: "field" }, [customDeptLabel, fCustomDept]),
         el("div", { className: "field" }, [el("label", { text: "Full Name *" }), fName]),
         el("div", { className: "field" }, [el("label", { text: "Phone Number *" }), fPhone]),
         el("div", { className: "field" }, [el("label", { text: "Current City *" }), fCity]),
@@ -1425,7 +1450,7 @@
       return;
     }
     let chosenDept = HOSPITALITY_DEPARTMENTS[0];
-    const fDesignation = el("input", { value: chosenDept.label, placeholder: "Auto-filled when you tap a department above" });
+    const fDesignation = el("input", { value: chosenDept.label, placeholder: "e.g., CDP, Commi 1, Sous Chef, Captain (or tap above)" });
     const deptPicker = buildDepartmentChips(chosenDept.code, (dept) => {
       const prevWasAuto = !fDesignation.value.trim() ||
         HOSPITALITY_DEPARTMENTS.some((d) => d.label.toLowerCase() === fDesignation.value.trim().toLowerCase());
@@ -1506,7 +1531,7 @@
         el("div", { className: "field" }, [el("label", { text: "Select Department / Role (Tap to Choose) *" }), deptPicker.node]),
         el("div", { className: "field" }, [el("label", { text: "Full Name *" }), fName]),
         el("div", { className: "field" }, [el("label", { text: "Mobile Number *" }), fPhone]),
-        el("div", { className: "field" }, [el("label", { text: "Role / Position" }), fDesignation]),
+        el("div", { className: "field" }, [el("label", { text: "Write Your Own Role / Position" }), fDesignation]),
         el("div", { className: "field" }, [el("label", { text: "Current City" }), fCity]),
         el("div", { className: "field" }, [el("label", { text: "Current / Recent Hotel or Company" }), fEmployer]),
         el("div", { className: "field" }, [el("label", { text: "Years of Experience" }), fExp]),

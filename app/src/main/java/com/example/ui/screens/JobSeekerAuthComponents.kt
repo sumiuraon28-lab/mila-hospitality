@@ -242,7 +242,7 @@ fun JobSeekerRegistrationForm(
             CandidateTextField(location, { if (it.length <= 80) location = it }, "Current Location *", "e.g., Mumbai, Maharashtra", "reg_cand_location")
 
             HorizontalDivider(color = MilaGoldSubtle)
-            CandidateTextField(currentDesignation, { if (it.length <= 100) currentDesignation = it }, "Current Designation *", "e.g., Executive Sous Chef / General Manager", "reg_cand_designation")
+            CandidateTextField(currentDesignation, { if (it.length <= 100) currentDesignation = it }, "Current Designation *", "e.g., CDP, Commi 1, Executive Sous Chef, GM", "reg_cand_designation")
 
             Text("DEPARTMENT *", style = MaterialTheme.typography.labelSmall.copy(color = MilaChampagneGold))
             FlowRow(

@@ -346,6 +346,12 @@ fun JobApplicationSheet(
         }
         mutableStateOf(fromProfile ?: fromRole ?: HospitalityDepartment.HOSTESS)
     }
+    var isCustomDepartment by remember(activeProfile, role) { mutableStateOf(false) }
+    var customDepartmentRole by remember(activeProfile) {
+        val savedRole = activeProfile?.currentDesignation?.trim().orEmpty()
+        val isBuiltInLabel = HospitalityDepartment.entries.any { it.label.equals(savedRole, ignoreCase = true) }
+        mutableStateOf(if (savedRole.isNotBlank() && !isBuiltInLabel) savedRole else "")
+    }
     var coverNote by remember { mutableStateOf("") }
     var validationError by remember { mutableStateOf<String?>(null) }
     var isUploadingCv by remember { mutableStateOf(false) }
@@ -492,10 +498,13 @@ fun JobApplicationSheet(
                 verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 HospitalityDepartment.entries.forEach { dept ->
-                    val selected = selectedDepartment == dept
+                    val selected = !isCustomDepartment && selectedDepartment == dept
                     FilterChip(
                         selected = selected,
-                        onClick = { selectedDepartment = dept },
+                        onClick = {
+                            isCustomDepartment = false
+                            selectedDepartment = dept
+                        },
                         label = { Text(dept.label) },
                         colors = FilterChipDefaults.filterChipColors(
                             selectedContainerColor = MilaChampagneGold,
@@ -512,7 +521,37 @@ fun JobApplicationSheet(
                         modifier = Modifier.testTag("apply_dept_${dept.name}")
                     )
                 }
+                FilterChip(
+                    selected = isCustomDepartment,
+                    onClick = { isCustomDepartment = true },
+                    label = { Text("Other (Write Own)") },
+                    colors = FilterChipDefaults.filterChipColors(
+                        selectedContainerColor = MilaChampagneGold,
+                        selectedLabelColor = MaterialTheme.colorScheme.onPrimary,
+                        containerColor = MilaCharcoalDeep,
+                        labelColor = MilaIvoryMuted
+                    ),
+                    border = FilterChipDefaults.filterChipBorder(
+                        enabled = true,
+                        selected = isCustomDepartment,
+                        borderColor = MilaCharcoalBorder,
+                        selectedBorderColor = MilaChampagneGold
+                    ),
+                    modifier = Modifier.testTag("apply_dept_CUSTOM")
+                )
             }
+
+            MilaFormField(
+                value = customDepartmentRole,
+                onValueChange = { if (it.length <= 100) customDepartmentRole = it },
+                label = if (isCustomDepartment) {
+                    "Write Your Department / Role *"
+                } else {
+                    "Or Write Your Own Department / Role (Optional)"
+                },
+                placeholder = "e.g., CDP, Commi 1, Sous Chef, Captain, Steward",
+                testTag = "apply_input_custom_department"
+            )
 
             MilaFormField(
                 value = candidateName,
@@ -580,17 +619,27 @@ fun JobApplicationSheet(
                 modifier = Modifier.fillMaxWidth(),
                 onClick = {
                     val years = yearsExpText.toLongOrNull()
-                    validationError = validateApplication(
-                        candidateName, candidateEmail, candidatePhone, years
-                    )
+                    val trimmedCustomDept = customDepartmentRole.trim()
+                    validationError = when {
+                        isCustomDepartment && trimmedCustomDept.length < 2 ->
+                            "Please write your department or role (e.g., CDP, Commi 1)."
+                        else -> validateApplication(
+                            candidateName, candidateEmail, candidatePhone, years
+                        )
+                    }
                     if (validationError == null && years != null) {
                         val safeEmail = candidateEmail.trim().ifBlank {
                             supabaseSession?.email?.takeIf { it.isNotBlank() }
                                 ?: currentUser?.email?.takeIf { it.isNotBlank() }
                                 ?: "${candidatePhone.filter { it.isDigit() }.ifBlank { "candidate" }}@phone.mila.local"
                         }
+                        val resolvedDepartmentLabel = when {
+                            isCustomDepartment -> trimmedCustomDept
+                            trimmedCustomDept.isNotEmpty() -> "${selectedDepartment.label} — $trimmedCustomDept"
+                            else -> selectedDepartment.label
+                        }
                         val combinedNote = buildString {
-                            append("Department: ${selectedDepartment.label}")
+                            append("Department / Role: $resolvedDepartmentLabel")
                             val extra = coverNote.trim()
                             if (extra.isNotEmpty()) {
                                 append(" | ")
