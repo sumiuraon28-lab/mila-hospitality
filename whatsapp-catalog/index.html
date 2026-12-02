@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>MILA WhatsApp Business Catalog Assets</title>
+  <style>
+    :root {
+      --bg: #0a0b0e;
+      --surface: #14161c;
+      --border: rgba(212, 175, 55, 0.28);
+      --gold: #d4af37;
+      --gold-soft: #f2d984;
+      --text: #f5f3ee;
+      --muted: #a6a298;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      padding: 20px 16px 48px;
+      line-height: 1.5;
+    }
+    .wrap { max-width: 760px; margin: 0 auto; }
+    header {
+      text-align: center;
+      padding: 16px 12px 24px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 24px;
+    }
+    header h1 {
+      color: var(--gold-soft);
+      font-size: 22px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      margin-bottom: 6px;
+    }
+    header p { color: var(--muted); font-size: 14px; }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      overflow: hidden;
+      margin-bottom: 22px;
+    }
+    .card img {
+      display: block;
+      width: 100%;
+      height: auto;
+      background: #000;
+    }
+    .body { padding: 16px; }
+    .tag {
+      display: inline-block;
+      font-size: 11px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--gold);
+      margin-bottom: 6px;
+      font-weight: 700;
+    }
+    .title { font-size: 17px; font-weight: 700; margin-bottom: 8px; }
+    .desc { font-size: 13.5px; color: var(--muted); margin-bottom: 14px; }
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 44px;
+      padding: 10px 16px;
+      border-radius: 10px;
+      font-size: 14px;
+      font-weight: 600;
+      text-decoration: none;
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: rgba(212, 175, 55, 0.12);
+      color: var(--gold-soft);
+      flex: 1 1 140px;
+    }
+    .btn-primary {
+      background: linear-gradient(135deg, #d4af37, #b88c24);
+      color: #0a0b0e;
+      border: none;
+    }
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: 24px;
+      transform: translateX(-50%);
+      background: #1f232c;
+      color: var(--gold-soft);
+      border: 1px solid var(--gold);
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+    }
+    .toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <h1>MILA WhatsApp Catalog Kit</h1>
+      <p>Tap <strong>Download Image</strong> (or long-press any image &rarr; Download) and upload straight to WhatsApp Business.</p>
+    </header>
+
+    <article class="card">
+      <img src="../src/assets/images/mila_whatsapp_cover_1796223604907.jpg" alt="MILA WhatsApp Business Cover Banner" />
+      <div class="body">
+        <div class="tag">Cover Photo &bull; 16:9 Banner</div>
+        <div class="title">WhatsApp Business Cover Photo</div>
+        <div class="desc">Set this dark-gold hotel lobby banner in Business profile &rarr; Cover photo so your white business name stays crystal clear.</div>
+        <div class="actions">
+          <a class="btn btn-primary" href="../src/assets/images/mila_whatsapp_cover_1796223604907.jpg" download="mila-whatsapp-cover.jpg">Download Cover</a>
+        </div>
+      </div>
+    </article>
+
+    <article class="card">
+      <img src="../src/assets/images/mila_catalog_preopening_1796222390471.jpg" alt="Pre-Opening Consultancy" />
+      <div class="body">
+        <div class="tag">Catalog Item 1</div>
+        <div class="title">Hotel &amp; Restaurant Pre-Opening Consultancy</div>
+        <div class="desc">End-to-end pre-opening execution for luxury hotels, resorts, fine-dining restaurants, and cafes across India. Includes concept architecture, kitchen &amp; bar layout planning, SOP manuals, vendor onboarding, pre-opening timelines, and grand launch readiness.</div>
+        <div class="actions">
+          <a class="btn btn-primary" href="../src/assets/images/mila_catalog_preopening_1796222390471.jpg" download="mila-catalog-1-preopening.jpg">Download Image</a>
+          <button class="btn" onclick="copyText('Hotel & Restaurant Pre-Opening Consultancy')">Copy Title</button>
+          <button class="btn" onclick="copyText('End-to-end pre-opening execution for luxury hotels, resorts, fine-dining restaurants, and cafes across India. Includes concept architecture, kitchen & bar layout planning, SOP manuals, vendor onboarding, pre-opening timelines, and grand launch readiness.')">Copy Description</button>
+        </div>
+      </div>
+    </article>
+
+    <article class="card">
+      <img src="../src/assets/images/mila_catalog_mixology_1796222394019.jpg" alt="Mixology and Bar Labs" />
+      <div class="body">
+        <div class="tag">Catalog Item 2</div>
+        <div class="title">Champion Mixology &amp; Bar Program Setup</div>
+        <div class="desc">Bespoke signature cocktail menus, zero-waste bar labs, pour-cost &amp; beverage engineering, glassware curation, bar station workflows, and hands-on bartender training crafted by award-winning mixologists.</div>
+        <div class="actions">
+          <a class="btn btn-primary" href="../src/assets/images/mila_catalog_mixology_1796222394019.jpg" download="mila-catalog-2-mixology.jpg">Download Image</a>
+          <button class="btn" onclick="copyText('Champion Mixology & Bar Program Setup')">Copy Title</button>
+          <button class="btn" onclick="copyText('Bespoke signature cocktail menus, zero-waste bar labs, pour-cost & beverage engineering, glassware curation, bar station workflows, and hands-on bartender training crafted by award-winning mixologists.')">Copy Description</button>
+        </div>
+      </div>
+    </article>
+
+    <article class="card">
+      <img src="../src/assets/images/mila_catalog_recruitment_1796222393466.jpg" alt="Executive Recruitment" />
+      <div class="body">
+        <div class="tag">Catalog Item 3</div>
+        <div class="title">Executive Hospitality Recruitment &amp; Staffing</div>
+        <div class="desc">Specialized hiring for hotels, resorts, lounges, and restaurants — from Executive Chefs, Sous Chefs, CDPs, Commis, and Head Mixologists to General Managers, F&amp;B Managers, and Front Office teams. Verified talent across India.</div>
+        <div class="actions">
+          <a class="btn btn-primary" href="../src/assets/images/mila_catalog_recruitment_1796222393466.jpg" download="mila-catalog-3-recruitment.jpg">Download Image</a>
+          <button class="btn" onclick="copyText('Executive Hospitality Recruitment & Staffing')">Copy Title</button>
+          <button class="btn" onclick="copyText('Specialized hiring for hotels, resorts, lounges, and restaurants — from Executive Chefs, Sous Chefs, CDPs, Commis, and Head Mixologists to General Managers, F&B Managers, and Front Office teams. Verified talent across India.')">Copy Description</button>
+        </div>
+      </div>
+    </article>
+
+    <article class="card">
+      <img src="../src/assets/images/mila_catalog_audit_1796222394150.jpg" alt="Operational Audit" />
+      <div class="body">
+        <div class="tag">Catalog Item 4</div>
+        <div class="title">Operational Audit &amp; Turnaround Advisory</div>
+        <div class="desc">Comprehensive F&amp;B and hotel performance audits covering food &amp; beverage cost control, menu re-engineering, service-standard SOPs, staff upskilling, guest experience audits, and revenue turnaround strategy.</div>
+        <div class="actions">
+          <a class="btn btn-primary" href="../src/assets/images/mila_catalog_audit_1796222394150.jpg" download="mila-catalog-4-audit.jpg">Download Image</a>
+          <button class="btn" onclick="copyText('Operational Audit & Turnaround Advisory')">Copy Title</button>
+          <button class="btn" onclick="copyText('Comprehensive F&B and hotel performance audits covering food & beverage cost control, menu re-engineering, service-standard SOPs, staff upskilling, guest experience audits, and revenue turnaround strategy.')">Copy Description</button>
+        </div>
+      </div>
+    </article>
+
+    <article class="card">
+      <img src="../src/assets/images/mila_catalog_careers_1796223601818.jpg" alt="Hospitality Careers" />
+      <div class="body">
+        <div class="tag">Catalog Item 5</div>
+        <div class="title">Hospitality Careers &amp; Job Placement (Submit CV)</div>
+        <div class="desc">Explore verified hotel, resort, restaurant, and lounge vacancies across India — Executive Chefs, Sous Chefs, CDPs, Commis, Mixologists, Bartenders, Captains, F&amp;B Managers, and Front Office roles. Message us your CV or apply directly through the MILA app.</div>
+        <div class="actions">
+          <a class="btn btn-primary" href="../src/assets/images/mila_catalog_careers_1796223601818.jpg" download="mila-catalog-5-careers.jpg">Download Image</a>
+          <button class="btn" onclick="copyText('Hospitality Careers & Job Placement (Submit CV)')">Copy Title</button>
+          <button class="btn" onclick="copyText('Explore verified hotel, resort, restaurant, and lounge vacancies across India — Executive Chefs, Sous Chefs, CDPs, Commis, Mixologists, Bartenders, Captains, F&B Managers, and Front Office roles. Message us your CV or apply directly through the MILA app.')">Copy Description</button>
+        </div>
+      </div>
+    </article>
+  </div>
+
+  <div id="toast" class="toast">Copied!</div>
+  <script>
+    function copyText(text) {
+      navigator.clipboard.writeText(text).then(function () {
+        var el = document.getElementById('toast');
+        el.classList.add('show');
+        clearTimeout(window._t);
+        window._t = setTimeout(function () { el.classList.remove('show'); }, 1800);
+      });
+    }
+  </script>
+</body>
+</html>
