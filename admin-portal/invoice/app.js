@@ -99,6 +99,7 @@
     address: "India — Pan-India Luxury Hospitality Advisory",
     gstin: "",
     pan: "",
+    udyamNumber: "",
     bankName: "",
     accountName: "MILA Hospitality Consultant",
     accountNumber: "",
@@ -725,7 +726,11 @@
             b.pan = v;
             persistBusiness();
           }, true)
-        ])
+        ]),
+        paperInput({ className: "company-meta-input", placeholder: "MSME / Udyam Reg. No. (e.g., UDYAM-KA-03-XXXXXXX)" }, b.udyamNumber ? `MSME / Udyam Reg. No: ${b.udyamNumber}` : "", (v) => {
+          b.udyamNumber = v.replace(/^MSME\s*\/\s*Udyam\s*Reg\.?\s*No:?\s*/i, "").trim().toUpperCase();
+          persistBusiness();
+        }, true)
       ])
     ]);
 

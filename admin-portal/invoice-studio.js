@@ -236,6 +236,7 @@
     address: "India — Pan-India Luxury Hospitality Advisory",
     gstin: "",
     pan: "",
+    udyamNumber: "",
     bankName: "",
     accountName: "MILA Hospitality Consultant",
     accountNumber: "",
@@ -867,8 +868,9 @@
     if (contactLine) bizMetaLines.push(contactLine);
     const regLine = [biz.gstin ? `GSTIN: ${biz.gstin}` : "", biz.pan ? `PAN: ${biz.pan}` : (biz.website || "")].filter(Boolean).join("   |   ");
     if (regLine) bizMetaLines.push(regLine);
+    if (biz.udyamNumber) bizMetaLines.push(`MSME / Udyam Reg. No: ${biz.udyamNumber}`);
 
-    bizMetaLines.slice(0, 4).forEach((line) => {
+    bizMetaLines.slice(0, 5).forEach((line) => {
       ctx.fillText(line, brandTextX, leftY);
       leftY += 23;
     });
@@ -2174,7 +2176,8 @@
               pInput({ className: "mila-p-meta", type: "email", placeholder: "Email" }, b.email, (v) => { b.email = v; persistBusiness(); refreshLive(); }, true),
               pInput({ className: "mila-p-meta", placeholder: "GSTIN (optional)" }, b.gstin, (v) => { b.gstin = v.toUpperCase(); persistBusiness(); }, true),
               pInput({ className: "mila-p-meta", placeholder: "PAN / Website" }, b.pan || b.website, (v) => { b.pan = v; persistBusiness(); }, true)
-            ])
+            ]),
+            pInput({ className: "mila-p-meta", placeholder: "MSME / Udyam Reg. No. (e.g., UDYAM-KA-03-XXXXXXX)" }, b.udyamNumber ? `MSME / Udyam Reg. No: ${b.udyamNumber}` : "", (v) => { b.udyamNumber = v.replace(/^MSME\s*\/\s*Udyam\s*Reg\.?\s*No:?\s*/i, "").trim().toUpperCase(); persistBusiness(); }, true)
           ])
         ]),
         el("div", { className: "mila-p-docmeta" }, [
