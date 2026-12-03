@@ -196,11 +196,13 @@
     isRefreshingData: false,
     isRestoringSession: false,
     aiChatsTableReady: true,
+    websiteVisitsTableReady: true,
     data: {
       users: [],
       clients: [],
       enquiries: [],
       aiChats: [],
+      websiteVisits: [],
       services: [],
       vacancies: [],
       candidates: [],
@@ -261,6 +263,7 @@
     { id: "quotations", label: "Client Quotations (PDF)", shortLabel: "Quotes", icon: "clipboard", desc: "Create, edit, delete & share service quotes", group: "Executive", roles: ["SUPER_ADMIN", "CONSULTANT", "RECRUITMENT_ADMIN", "CONTENT_ADMIN", "REPORTING_ADMIN"], writeRoles: ["SUPER_ADMIN", "CONSULTANT", "RECRUITMENT_ADMIN", "CONTENT_ADMIN", "REPORTING_ADMIN"] },
     { id: "terms_pdf", label: "Terms & Conditions (PDF)", shortLabel: "Terms", icon: "book", desc: "Edit, save, delete & share T&C PDFs", group: "Executive", roles: ["SUPER_ADMIN", "CONSULTANT", "RECRUITMENT_ADMIN", "CONTENT_ADMIN", "REPORTING_ADMIN"], writeRoles: ["SUPER_ADMIN", "CONSULTANT", "RECRUITMENT_ADMIN", "CONTENT_ADMIN", "REPORTING_ADMIN"] },
     { id: "growth_hub", label: "Growth, Alerts & Revenue", shortLabel: "Growth", icon: "chart", desc: "Monthly revenue, Excel exports, push & calls", group: "Executive", roles: ["SUPER_ADMIN", "CONSULTANT", "RECRUITMENT_ADMIN", "CONTENT_ADMIN", "REPORTING_ADMIN"], writeRoles: ["SUPER_ADMIN", "CONSULTANT", "RECRUITMENT_ADMIN", "CONTENT_ADMIN", "REPORTING_ADMIN"] },
+    { id: "website_visitors", label: "Live Website Visitors", shortLabel: "Visitors", icon: "chart", desc: "Real-time mobile views, sources & WhatsApp taps", group: "Executive", roles: ["SUPER_ADMIN", "CONSULTANT", "REPORTING_ADMIN"], writeRoles: ["SUPER_ADMIN"] },
 
     { id: "frontend_builder", label: "Page Builder & Sections", shortLabel: "Front-End", icon: "layers", desc: "Edit, hide, add & sort any Home block", group: "Front-End & Home", roles: ["SUPER_ADMIN", "CONTENT_ADMIN", "REPORTING_ADMIN"], writeRoles: ["SUPER_ADMIN", "CONTENT_ADMIN"] },
     { id: "banners", label: "Top Banners & Popups", shortLabel: "Banners", icon: "megaphone", desc: "Opening alerts, posters & promo popups", group: "Front-End & Home", roles: ["SUPER_ADMIN", "CONTENT_ADMIN", "REPORTING_ADMIN"], writeRoles: ["SUPER_ADMIN", "CONTENT_ADMIN"] },
@@ -1476,6 +1479,17 @@
               state.data.aiChats = [];
             })
         );
+        tasks.push(
+          apiFetch("/rest/v1/website_visits?order=created_at.desc&limit=500")
+            .then((r) => {
+              state.websiteVisitsTableReady = true;
+              state.data.websiteVisits = Array.isArray(r) ? r : [];
+            })
+            .catch(() => {
+              state.websiteVisitsTableReady = false;
+              state.data.websiteVisits = [];
+            })
+        );
       }
       if (["SUPER_ADMIN", "RECRUITMENT_ADMIN", "REPORTING_ADMIN"].includes(role)) {
         tasks.push(safeFetchList("/rest/v1/job_vacancies?order=created_at.desc").then((r) => (state.data.vacancies = r)));
@@ -1716,6 +1730,7 @@
       case "clients": return d.clients.length;
       case "enquiries": return d.enquiries.length;
       case "ai_chats": return new Set((d.aiChats || []).map((c) => c.session_id).filter(Boolean)).size;
+      case "website_visitors": return (d.websiteVisits || []).filter((v) => (v.event_type || "page_view") === "page_view").length;
       case "vacancies": return d.vacancies.length;
       case "candidates": return d.candidates.length;
       case "cvs": return d.candidates.filter((c) => c.cv_file_name && c.cv_storage_path).length;
@@ -2018,6 +2033,16 @@
         })
       );
     }
+    if (allowedIds.has("website_visitors")) {
+      quickButtons.push(
+        el("button", {
+          className: "btn btn-gold",
+          type: "button",
+          text: "Live Website Visitors",
+          onClick: () => setModule("website_visitors")
+        })
+      );
+    }
     if (allowedIds.has("ai_chats")) {
       quickButtons.push(
         el("button", {
@@ -2143,7 +2168,7 @@
       {
         eyebrow: "Daily Operations",
         title: "Revenue, Invoices, Quotes & Leads",
-        ids: ["growth_hub", "invoices", "quotations", "terms_pdf", "enquiries", "users", "vacancies", "applications", "candidates", "cvs"]
+        ids: ["website_visitors", "growth_hub", "invoices", "quotations", "terms_pdf", "enquiries", "users", "vacancies", "applications", "candidates", "cvs"]
       }
     ];
 
@@ -8600,6 +8625,11 @@
       case "growth_hub":
         if (window.MilaAdminIntegrations) {
           window.MilaAdminIntegrations.renderGrowthHub(container, getHubCtx());
+        }
+        break;
+      case "website_visitors":
+        if (window.MilaVisitorTracker) {
+          window.MilaVisitorTracker.renderWebsiteVisitors(container, getHubCtx());
         }
         break;
       case "users": renderAppUsers(container); break;
