@@ -1,9 +1,9 @@
-const CACHE_NAME = "mila-invoice-pwa-v3";
+const CACHE_NAME = "mila-invoice-pwa-v4";
 const PRECACHE_URLS = [
   "./",
   "./index.html",
-  "./styles.css?v=20261130c",
-  "./app.js?v=20261130c",
+  "../styles.css?v=20261202a",
+  "../invoice-studio.js?v=20261204b",
   "./manifest.json",
   "../icon-192.png",
   "../icon-512.png"

@@ -30,7 +30,7 @@
     name: "MILA Hospitality Consultant",
     tagline: "Luxury Hospitality Consultancy & Executive Recruitment",
     email: "info@milahospitalityconsultant.in",
-    phone: "+91 63632 62421",
+    phone: "+91 91879 42421",
     website: "milahospitalityconsultant.in",
     address: "India — Pan-India Luxury Hospitality Advisory",
     gstin: "",

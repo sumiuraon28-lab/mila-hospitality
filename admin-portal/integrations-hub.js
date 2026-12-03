@@ -7,7 +7,7 @@
   const FIREBASE_MESSAGING_URL = "https://console.firebase.google.com/project/gen-lang-client-0603040212/messaging";
   const DEFAULT_ALERT_PREFS = {
     adminEmail: "info@milahospitalityconsultant.in",
-    whatsappNumber: "+916363262421",
+    whatsappNumber: "+919187942421",
     autoPushOnVacancy: true,
     autoEmailOnStatusChange: true,
     defaultMeetingMode: "Google Meet / Phone Call"
@@ -914,7 +914,7 @@
 
     // 3. Automatic Email Alerts & Android Push Broadcast Configuration
     const fAdminEmail = el("input", { type: "email", value: prefs.adminEmail, placeholder: "info@milahospitalityconsultant.in" });
-    const fWaNum = el("input", { value: prefs.whatsappNumber, placeholder: "+916363262421" });
+    const fWaNum = el("input", { value: prefs.whatsappNumber, placeholder: "+919187942421" });
     const fMeetMode = el("input", { value: prefs.defaultMeetingMode, placeholder: "Google Meet / Phone Call" });
     const fAutoPush = el("input", { type: "checkbox", checked: prefs.autoPushOnVacancy });
     const fAutoEmail = el("input", { type: "checkbox", checked: prefs.autoEmailOnStatusChange });

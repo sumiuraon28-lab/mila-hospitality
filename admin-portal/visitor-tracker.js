@@ -109,7 +109,7 @@
   }
 
   function renderBreakdownCard(el, title, subtitle, entries, total) {
-    const card = el("div", { className: "card", style: "padding:18px;" });
+    const card = el("div", { className: "record-card", style: "padding:18px;" });
     card.appendChild(el("h3", { className: "serif", text: title, style: "margin:0 0 4px;" }));
     card.appendChild(el("p", { className: "record-small", text: subtitle, style: "margin:0 0 14px;" }));
 
@@ -163,7 +163,7 @@
       )
     );
 
-    const card = el("div", { className: "card", style: "padding:22px;max-width:860px;" });
+    const card = el("div", { className: "record-card", style: "padding:22px;max-width:860px;" });
     card.appendChild(
       el("h3", {
         className: "serif",
@@ -237,6 +237,13 @@
     ).length;
 
     const headerActions = [
+      el("a", {
+        className: "btn btn-outline btn-sm",
+        href: "https://milahospitalityconsultant.in/",
+        target: "_blank",
+        rel: "noopener noreferrer",
+        text: "Open Live Website"
+      }),
       el("button", {
         className: "btn btn-gold btn-sm",
         type: "button",
@@ -254,7 +261,7 @@
 
     // Filter Controls Bar
     const filterBar = el("div", {
-      className: "card",
+      className: "record-card",
       style: "padding:14px 16px;margin-bottom:18px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;"
     });
     const rangeWrap = el("div", { style: "display:flex;flex-wrap:wrap;gap:8px;" });
@@ -330,7 +337,7 @@
       { label: "Mobile Share", value: mobilePct + "%", sub: mobileCount + " mobile views" },
       { label: "WhatsApp & Call Taps", value: String(waClicks + callClicks), sub: waClicks + " WhatsApp • " + callClicks + " Calls" }
     ].forEach((k) => {
-      const box = el("div", { className: "card", style: "padding:18px;" });
+      const box = el("div", { className: "kpi-card", style: "padding:18px;" });
       box.appendChild(el("div", { className: "eyebrow", text: k.label }));
       box.appendChild(
         el("div", {
@@ -359,7 +366,7 @@
     container.appendChild(splitGrid);
 
     // Recent Live Visits Feed
-    const feedCard = el("div", { className: "card", style: "padding:18px;" });
+    const feedCard = el("div", { className: "record-card", style: "padding:18px;" });
     feedCard.appendChild(el("h3", { className: "serif", text: "Recent Live Visits & Button Taps", style: "margin:0 0 4px;" }));
     feedCard.appendChild(
       el("p", {
@@ -388,11 +395,13 @@
         const titleRow = el("div", { style: "display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:4px;" });
         const evType = String(r.event_type || "page_view");
         if (evType === "whatsapp_click") {
-          titleRow.appendChild(pill("WhatsApp Tap", "pill-green"));
+          titleRow.appendChild(pill("WhatsApp Tap", "emerald"));
         } else if (evType === "call_click") {
-          titleRow.appendChild(pill("Call Tap", "pill-gold"));
+          titleRow.appendChild(pill("Call Tap", "gold"));
+        } else if (evType === "enquiry_click") {
+          titleRow.appendChild(pill("Enquiry Tap", "gold"));
         } else {
-          titleRow.appendChild(pill("Page View", "pill-muted"));
+          titleRow.appendChild(pill("Page View", "muted"));
         }
         titleRow.appendChild(
           el("strong", {

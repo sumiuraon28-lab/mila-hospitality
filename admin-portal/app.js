@@ -2114,7 +2114,9 @@
     );
 
     // 2. Interactive KPI Cards
+    const websitePageViews = (d.websiteVisits || []).filter((v) => (v.event_type || "page_view") === "page_view").length;
     const kpis = [
+      { label: "Website Visitors", value: websitePageViews, mod: "website_visitors", icon: "chart" },
       { label: "Service Enquiries", value: d.enquiries.length, mod: "enquiries", icon: "inbox" },
       { label: "Logged-In Users", value: appUsers.length, mod: "users", icon: "userCheck" },
       { label: "Open Job Vacancies", value: d.vacancies.filter((v) => v.published).length + " / " + d.vacancies.length, mod: "vacancies", icon: "badge" },
@@ -7567,8 +7569,8 @@
     const writable = canWrite("contact_info");
     const existing = (state.data.pages || []).find(isContactDetailsRow) || null;
     const hasSavedRecord = Boolean(existing && existing.id);
-    const currentEmail = hasSavedRecord ? String(existing.eyebrow || "").trim() : "mdkhanrashid2@gmail.com";
-    const currentPhone = hasSavedRecord ? String(existing.headline || "").trim() : "+916363262421";
+    const currentEmail = hasSavedRecord ? String(existing.eyebrow || "").trim() : "info@milahospitalityconsultant.in";
+    const currentPhone = hasSavedRecord ? String(existing.headline || "").trim() : "+91 91879 42421";
     const currentWindow = (existing && existing.subheadline) ? existing.subheadline : "Partner Response Window: Within 1 Business Day (IST)";
     const currentNote = (existing && existing.body_copy) ? existing.body_copy : "Reach our partner desk directly by phone or email for consultancy mandates, pre-opening advisory, or talent partnerships.";
 
@@ -7683,13 +7685,13 @@
     const fEmail = el("input", {
       type: "email",
       value: currentEmail,
-      placeholder: "mdkhanrashid2@gmail.com (leave blank to hide email)",
+      placeholder: "info@milahospitalityconsultant.in (leave blank to hide email)",
       disabled: !writable
     });
     const fPhone = el("input", {
       type: "tel",
       value: currentPhone,
-      placeholder: "+916363262421 (leave blank to hide phone)",
+      placeholder: "+91 91879 42421 (leave blank to hide phone)",
       disabled: !writable
     });
     const fWindow = el("input", {
