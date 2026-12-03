@@ -24,6 +24,8 @@ copyRecursive(path.join(root, "website"), path.join(outDir, "website"));
 copyRecursive(path.join(root, "admin-portal"), path.join(outDir, "admin-portal"));
 copyRecursive(path.join(root, "ios-app"), path.join(outDir, "ios-app"));
 copyRecursive(path.join(root, "legal"), path.join(outDir, "legal"));
+copyRecursive(path.join(root, "whatsapp-catalog"), path.join(outDir, "whatsapp-catalog"));
+copyRecursive(path.join(root, "src/assets/images"), path.join(outDir, "whatsapp-catalog/images"));
 copyFileSafe("index.html", "index.html");
 copyFileSafe("CNAME", "CNAME");
 
