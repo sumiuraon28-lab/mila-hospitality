@@ -8,7 +8,7 @@
 
   const DEFAULT_CONTACT = {
     email: "info@milahospitalityconsultant.in",
-    phone: "+916363262421",
+    phone: "+91 91879 42421",
     responseWindow: "Partner Response Window: Within 1 Business Day (IST)",
     deskNote:
       "Connect directly with our partner desk for luxury hotel pre-openings, restaurant & café setups, champion mixology labs, or executive hospitality recruitment."
