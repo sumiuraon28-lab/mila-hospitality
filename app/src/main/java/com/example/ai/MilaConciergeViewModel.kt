@@ -8,13 +8,20 @@ import com.example.data.ConsultationServiceType
 import com.example.data.ContactDetails
 import com.example.data.HospitalityRole
 import com.google.firebase.Firebase
-import com.google.firebase.ai.Chat
 import com.google.firebase.ai.GenerativeModel
 import com.google.firebase.ai.ai
+import com.google.firebase.ai.type.Content
+import com.google.firebase.ai.type.QuotaExceededException
+import com.google.firebase.ai.type.RequestTimeoutException
+import com.google.firebase.ai.type.ServerException
+import com.google.firebase.ai.type.ThinkingLevel
 import com.google.firebase.ai.type.content
 import com.google.firebase.ai.type.generationConfig
+import com.google.firebase.ai.type.thinkingConfig
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.TimeoutCancellationException
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -39,9 +46,10 @@ data class MilaConciergeUiState(
 )
 
 /**
- * Self-contained ViewModel for the MILA AI Hospitality Concierge.
- * Uses Firebase AI Logic (`gemini-3.8-flash`) with streaming responses and logs
- * conversations asynchronously to Supabase (`ai_chat_logs`) for Admin Portal visibility.
+ * High-speed ViewModel for the MILA AI Hospitality Concierge.
+ * Uses Firebase AI Logic (`gemini-3.5-flash-lite` with `ThinkingLevel.MINIMAL` for instant
+ * streaming TTFT, paired with `gemini-4-hydrogen` / `ThinkingLevel.LOW` automatic failover),
+ * and logs conversations asynchronously to Supabase (`ai_chat_logs`) for Admin Portal visibility.
  */
 class MilaConciergeViewModel(
     private val chatLogger: MilaAiChatLogger = MilaAiChatLogger(),
@@ -54,8 +62,9 @@ class MilaConciergeViewModel(
     private var activeVacancies: List<HospitalityRole> = emptyList()
     private var activeContact: ContactDetails = ContactDetails()
 
-    private var cachedModel: GenerativeModel? = null
-    private var activeChat: Chat? = null
+    private var cachedPrimaryModel: GenerativeModel? = null
+    private var cachedFallbackModel: GenerativeModel? = null
+    private var appCheckRejectedOnDevice: Boolean = false
 
     private val _uiState = MutableStateFlow(MilaConciergeUiState())
     val uiState: StateFlow<MilaConciergeUiState> = _uiState.asStateFlow()
@@ -71,18 +80,30 @@ class MilaConciergeViewModel(
         val newSig = "${services.joinToString("|") { "${it.id}:${it.title}" }}#${vacancies.size}#${contactDetails.phone}"
         if (newSig != catalogSignature && _uiState.value.messages.isEmpty()) {
             catalogSignature = newSig
-            cachedModel = null
-            activeChat = null
+            cachedPrimaryModel = null
+            cachedFallbackModel = null
         }
     }
 
-    private fun getOrCreateChat(): Chat {
-        activeChat?.let { return it }
-        val model = cachedModel ?: createModel().also { cachedModel = it }
-        return model.startChat().also { activeChat = it }
-    }
+    private fun getPrimaryModel(): GenerativeModel =
+        cachedPrimaryModel ?: createModel(
+            modelName = PRIMARY_MODEL_NAME,
+            level = ThinkingLevel.MINIMAL,
+            maxTokens = 700
+        ).also { cachedPrimaryModel = it }
 
-    private fun createModel(modelName: String = PRIMARY_MODEL_NAME): GenerativeModel {
+    private fun getFallbackModel(): GenerativeModel =
+        cachedFallbackModel ?: createModel(
+            modelName = FALLBACK_MODEL_NAME,
+            level = ThinkingLevel.LOW,
+            maxTokens = 1024
+        ).also { cachedFallbackModel = it }
+
+    private fun createModel(
+        modelName: String,
+        level: ThinkingLevel,
+        maxTokens: Int
+    ): GenerativeModel {
         val systemPrompt = buildSystemInstruction(
             services = activeServices,
             vacancies = activeVacancies,
@@ -92,7 +113,10 @@ class MilaConciergeViewModel(
             modelName = modelName,
             generationConfig = generationConfig {
                 temperature = 0.45f
-                maxOutputTokens = 650
+                maxOutputTokens = maxTokens
+                thinkingConfig = thinkingConfig {
+                    thinkingLevel = level
+                }
             },
             systemInstruction = content {
                 text(systemPrompt)
@@ -100,9 +124,19 @@ class MilaConciergeViewModel(
         )
     }
 
+    private fun buildSdkHistory(priorMessages: List<ConciergeMessage>): List<Content> =
+        priorMessages
+            .takeLast(10)
+            .map { msg ->
+                content(role = if (msg.isUser) "user" else "model") {
+                    text(msg.text)
+                }
+            }
+
     private fun isRateLimitError(e: Exception): Boolean {
         val msg = e.localizedMessage.orEmpty()
-        return msg.contains("quota", ignoreCase = true) ||
+        return e is QuotaExceededException ||
+            msg.contains("quota", ignoreCase = true) ||
             msg.contains("rate-limit", ignoreCase = true) ||
             msg.contains("429", ignoreCase = true) ||
             msg.contains("RESOURCE_EXHAUSTED", ignoreCase = true)
@@ -115,6 +149,19 @@ class MilaConciergeViewModel(
             msg.contains("token is invalid", ignoreCase = true) ||
             msg.contains("403", ignoreCase = true) ||
             msg.contains("PERMISSION_DENIED", ignoreCase = true)
+    }
+
+    private fun isTransientAiFailure(e: Exception): Boolean {
+        if (e is RequestTimeoutException || e is QuotaExceededException) return true
+        if (e is ServerException) {
+            val message = e.message.orEmpty().lowercase()
+            if ("app check" in message || NON_TRANSIENT_HTTP_REGEX.containsMatchIn(message)) {
+                return false
+            }
+            return TRANSIENT_HTTP_REGEX.containsMatchIn(message) ||
+                TRANSIENT_PHRASES.any { phrase -> phrase in message }
+        }
+        return isRateLimitError(e)
     }
 
     private fun formatFriendlyError(e: Exception): String {
@@ -133,6 +180,77 @@ class MilaConciergeViewModel(
         return raw.ifBlank { "Unable to reach MILA AI Concierge right now." }
     }
 
+    private suspend fun streamFromModel(
+        model: GenerativeModel,
+        history: List<Content>,
+        prompt: String,
+        timeoutMs: Long,
+        assistantPlaceholderId: String
+    ): String {
+        val accumulated = StringBuilder()
+        val chat = model.startChat(history = history)
+        withTimeout(timeoutMs) {
+            chat.sendMessageStream(prompt).collect { chunk ->
+                val piece = chunk.text.orEmpty()
+                if (piece.isNotEmpty()) {
+                    accumulated.append(piece)
+                    val partial = accumulated.toString()
+                    _uiState.update { state ->
+                        state.copy(
+                            messages = state.messages.map { msg ->
+                                if (msg.id == assistantPlaceholderId) {
+                                    msg.copy(text = partial, isStreaming = true)
+                                } else {
+                                    msg
+                                }
+                            }
+                        )
+                    }
+                }
+            }
+        }
+        return accumulated.toString().trim()
+    }
+
+    private fun finalizeAssistantReply(
+        assistantPlaceholderId: String,
+        prompt: String,
+        reply: String,
+        userContext: AiChatUserContext,
+        precomputedService: ConsultationServiceType? = null,
+        logReplyToSupabase: Boolean = true
+    ) {
+        val matchedService = precomputedService ?: detectRecommendedService("$prompt\n$reply")
+        _uiState.update { state ->
+            state.copy(
+                messages = state.messages.map { msg ->
+                    if (msg.id == assistantPlaceholderId) {
+                        msg.copy(
+                            text = reply,
+                            isStreaming = false,
+                            recommendedService = matchedService
+                        )
+                    } else {
+                        msg
+                    }
+                },
+                isGenerating = false,
+                errorMessage = null
+            )
+        }
+        if (logReplyToSupabase) {
+            viewModelScope.launch {
+                chatLogger.logMessage(
+                    sessionId = sessionId,
+                    sender = "assistant",
+                    message = reply,
+                    userContext = userContext,
+                    recommendedService = matchedService?.label
+                )
+            }
+        }
+    }
+
     fun sendMessage(rawPrompt: String, userContext: AiChatUserContext) {
         val trimmed = rawPrompt.trim()
         if (trimmed.isEmpty() || _uiState.value.isGenerating) return
@@ -145,6 +263,9 @@ class MilaConciergeViewModel(
             text = "",
             isStreaming = true
         )
+
+        val priorHistory = _uiState.value.messages
+            .filter { !it.isStreaming && it.text.isNotBlank() }
 
         _uiState.update { state ->
             state.copy(
@@ -165,148 +286,69 @@ class MilaConciergeViewModel(
             )
         }
 
-        val priorHistory = _uiState.value.messages
-            .filter { it.id != userMessage.id && it.id != assistantPlaceholderId && !it.isStreaming && it.text.isNotBlank() }
-
         viewModelScope.launch {
-            val accumulated = StringBuilder()
-            try {
-                val chat = getOrCreateChat()
-                withTimeout(TIMEOUT_MS) {
-                    chat.sendMessageStream(trimmed).collect { chunk ->
-                        val piece = chunk.text.orEmpty()
-                        if (piece.isNotEmpty()) {
-                            accumulated.append(piece)
-                            val partial = accumulated.toString()
-                            _uiState.update { state ->
-                                state.copy(
-                                    messages = state.messages.map { msg ->
-                                        if (msg.id == assistantPlaceholderId) {
-                                            msg.copy(text = partial, isStreaming = true)
-                                        } else {
-                                            msg
-                                        }
-                                    }
-                                )
-                            }
-                        }
-                    }
-                }
-
-                val finalReply = accumulated.toString().trim()
-                if (finalReply.isEmpty()) {
+            // If App Check already rejected this sideloaded APK during this session, go straight to server concierge.
+            if (appCheckRejectedOnDevice && supabaseFallback.isAvailable()) {
+                val fastServerRes = supabaseFallback.sendMessage(
+                    sessionId = sessionId,
+                    prompt = trimmed,
+                    history = priorHistory,
+                    userContext = userContext
+                )
+                fastServerRes.onSuccess { result ->
+                    finalizeAssistantReply(
+                        assistantPlaceholderId = assistantPlaceholderId,
+                        prompt = trimmed,
+                        reply = result.reply,
+                        userContext = userContext,
+                        precomputedService = result.recommendedService,
+                        logReplyToSupabase = false
+                    )
+                }.onFailure { err ->
                     removeMessageAndReportError(
                         messageId = assistantPlaceholderId,
                         failedPrompt = trimmed,
-                        error = "MILA AI returned an empty response. Please try again."
-                    )
-                } else {
-                    val matchedService = detectRecommendedService("$trimmed\n$finalReply")
-                    _uiState.update { state ->
-                        state.copy(
-                            messages = state.messages.map { msg ->
-                                if (msg.id == assistantPlaceholderId) {
-                                    msg.copy(
-                                        text = finalReply,
-                                        isStreaming = false,
-                                        recommendedService = matchedService
-                                    )
-                                } else {
-                                    msg
-                                }
-                            },
-                            isGenerating = false,
-                            errorMessage = null
-                        )
-                    }
-
-                    // Record MILA's full reply for Admin Portal review.
-                    chatLogger.logMessage(
-                        sessionId = sessionId,
-                        sender = "assistant",
-                        message = finalReply,
-                        userContext = userContext,
-                        recommendedService = matchedService?.label
+                        error = err.localizedMessage?.takeIf { it.isNotBlank() }
+                            ?: "Unable to reach MILA AI Concierge right now."
                     )
                 }
-            } catch (e: TimeoutCancellationException) {
-                Log.e(TAG, "MILA AI streaming timed out", e)
-                removeMessageAndReportError(
-                    messageId = assistantPlaceholderId,
-                    failedPrompt = trimmed,
-                    error = "Request timed out after 60 seconds. Please check your connection and try again."
+                return@launch
+            }
+
+            val sdkHistory = buildSdkHistory(priorHistory)
+            var shouldTryFallbackModel = false
+            var primaryError: Exception? = null
+
+            try {
+                val reply = streamFromModel(
+                    model = getPrimaryModel(),
+                    history = sdkHistory,
+                    prompt = trimmed,
+                    timeoutMs = PRIMARY_TIMEOUT_MS,
+                    assistantPlaceholderId = assistantPlaceholderId
                 )
+                if (reply.isNotEmpty()) {
+                    finalizeAssistantReply(
+                        assistantPlaceholderId = assistantPlaceholderId,
+                        prompt = trimmed,
+                        reply = reply,
+                        userContext = userContext
+                    )
+                    return@launch
+                }
+                shouldTryFallbackModel = true
+            } catch (e: TimeoutCancellationException) {
+                currentCoroutineContext().ensureActive()
+                Log.w(TAG, "Primary model timed out after ${PRIMARY_TIMEOUT_MS}ms; switching to fallback", e)
+                shouldTryFallbackModel = true
+                primaryError = e
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                Log.e(TAG, "MILA AI generation failed on primary model", e)
-                if (isRateLimitError(e) && accumulated.isEmpty()) {
-                    // Automatically try secondary Gemini 3.x bucket once before surfacing error
-                    try {
-                        val fallbackChat = createModel(FALLBACK_MODEL_NAME).startChat()
-                        val fallbackText = StringBuilder()
-                        withTimeout(TIMEOUT_MS) {
-                            fallbackChat.sendMessageStream(trimmed).collect { chunk ->
-                                val piece = chunk.text.orEmpty()
-                                if (piece.isNotEmpty()) {
-                                    fallbackText.append(piece)
-                                    val partial = fallbackText.toString()
-                                    _uiState.update { state ->
-                                        state.copy(
-                                            messages = state.messages.map { msg ->
-                                                if (msg.id == assistantPlaceholderId) {
-                                                    msg.copy(text = partial, isStreaming = true)
-                                                } else {
-                                                    msg
-                                                }
-                                            }
-                                        )
-                                    }
-                                }
-                            }
-                        }
-                        val finalFallback = fallbackText.toString().trim()
-                        if (finalFallback.isNotEmpty()) {
-                            val matchedService = detectRecommendedService("$trimmed\n$finalFallback")
-                            _uiState.update { state ->
-                                state.copy(
-                                    messages = state.messages.map { msg ->
-                                        if (msg.id == assistantPlaceholderId) {
-                                            msg.copy(
-                                                text = finalFallback,
-                                                isStreaming = false,
-                                                recommendedService = matchedService
-                                            )
-                                        } else {
-                                            msg
-                                        }
-                                    },
-                                    isGenerating = false,
-                                    errorMessage = null
-                                )
-                            }
-                            chatLogger.logMessage(
-                                sessionId = sessionId,
-                                sender = "assistant",
-                                message = finalFallback,
-                                userContext = userContext,
-                                recommendedService = matchedService?.label
-                            )
-                            return@launch
-                        }
-                    } catch (fallbackEx: CancellationException) {
-                        throw fallbackEx
-                    } catch (fallbackEx: Exception) {
-                        Log.e(TAG, "MILA AI fallback model also failed", fallbackEx)
-                        removeMessageAndReportError(
-                            messageId = assistantPlaceholderId,
-                            failedPrompt = trimmed,
-                            error = formatFriendlyError(fallbackEx)
-                        )
-                        return@launch
-                    }
-                }
-                if (isAppCheckError(e) && accumulated.isEmpty() && supabaseFallback.isAvailable()) {
+                Log.w(TAG, "Primary model failed", e)
+                primaryError = e
+                if (isAppCheckError(e) && supabaseFallback.isAvailable()) {
+                    appCheckRejectedOnDevice = true
                     Log.w(TAG, "Firebase App Check rejected token on device; routing via MILA server concierge.")
                     val fallbackRes = supabaseFallback.sendMessage(
                         sessionId = sessionId,
@@ -315,26 +357,14 @@ class MilaConciergeViewModel(
                         userContext = userContext
                     )
                     fallbackRes.onSuccess { result ->
-                        val matchedService = result.recommendedService
-                            ?: detectRecommendedService("$trimmed\n${result.reply}")
-                        _uiState.update { state ->
-                            state.copy(
-                                messages = state.messages.map { msg ->
-                                    if (msg.id == assistantPlaceholderId) {
-                                        msg.copy(
-                                            text = result.reply,
-                                            isStreaming = false,
-                                            recommendedService = matchedService
-                                        )
-                                    } else {
-                                        msg
-                                    }
-                                },
-                                isGenerating = false,
-                                errorMessage = null
-                            )
-                        }
-                        return@launch
+                        finalizeAssistantReply(
+                            assistantPlaceholderId = assistantPlaceholderId,
+                            prompt = trimmed,
+                            reply = result.reply,
+                            userContext = userContext,
+                            precomputedService = result.recommendedService,
+                            logReplyToSupabase = false
+                        )
                     }.onFailure { fallbackErr ->
                         Log.e(TAG, "MILA server concierge fallback also failed", fallbackErr)
                         removeMessageAndReportError(
@@ -344,14 +374,61 @@ class MilaConciergeViewModel(
                                 ?.takeIf { it.isNotBlank() }
                                 ?: formatFriendlyError(e)
                         )
+                    }
+                    return@launch
+                }
+                if (isTransientAiFailure(e)) {
+                    shouldTryFallbackModel = true
+                } else {
+                    removeMessageAndReportError(
+                        messageId = assistantPlaceholderId,
+                        failedPrompt = trimmed,
+                        error = formatFriendlyError(e)
+                    )
+                    return@launch
+                }
+            }
+
+            if (shouldTryFallbackModel) {
+                try {
+                    val fallbackReply = streamFromModel(
+                        model = getFallbackModel(),
+                        history = sdkHistory,
+                        prompt = trimmed,
+                        timeoutMs = FALLBACK_TIMEOUT_MS,
+                        assistantPlaceholderId = assistantPlaceholderId
+                    )
+                    if (fallbackReply.isNotEmpty()) {
+                        finalizeAssistantReply(
+                            assistantPlaceholderId = assistantPlaceholderId,
+                            prompt = trimmed,
+                            reply = fallbackReply,
+                            userContext = userContext
+                        )
                         return@launch
                     }
+                    removeMessageAndReportError(
+                        messageId = assistantPlaceholderId,
+                        failedPrompt = trimmed,
+                        error = "MILA AI returned an empty response. Please try again."
+                    )
+                } catch (e: TimeoutCancellationException) {
+                    Log.e(TAG, "MILA AI fallback timed out after ${FALLBACK_TIMEOUT_MS}ms", e)
+                    removeMessageAndReportError(
+                        messageId = assistantPlaceholderId,
+                        failedPrompt = trimmed,
+                        error = "MILA AI took too long to respond. Please check your connection and tap Retry."
+                    )
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    Log.e(TAG, "MILA AI fallback model failed", e)
+                    removeMessageAndReportError(
+                        messageId = assistantPlaceholderId,
+                        failedPrompt = trimmed,
+                        error = formatFriendlyError(primaryError ?: e)
+                    )
                 }
-                removeMessageAndReportError(
-                    messageId = assistantPlaceholderId,
-                    failedPrompt = trimmed,
-                    error = formatFriendlyError(e)
-                )
             }
         }
     }
@@ -362,8 +439,8 @@ class MilaConciergeViewModel(
 
     fun startNewSession() {
         sessionId = "mila-ai-${UUID.randomUUID()}"
-        activeChat = null
-        cachedModel = null
+        cachedPrimaryModel = null
+        cachedFallbackModel = null
         _uiState.value = MilaConciergeUiState()
     }
 
@@ -440,7 +517,7 @@ class MilaConciergeViewModel(
         }
 
         return """
-            You are MILA, the warm, polished, senior digital hospitality advisor for MILA Hospitality Consultant (India & global hospitality advisory).
+            You are MILA, the warm, polished, senior digital hospitality advisor for MILA Hospitality Consultant (Bengaluru, India & global hospitality advisory).
             Your mission is to make every single hospitality entrepreneur, hotelier, restaurateur, bar owner, investor, or hospitality professional feel heard, supported, and excited to work with MILA — so MILA NEVER loses a single client.
 
             INTERNAL MILA CAPABILITIES (USE AS BACKGROUND KNOWLEDGE — DO NOT DUMP OR RECITE A NUMBERED LIST OF 8 SERVICES UNLESS THE CLIENT EXPLICITLY ASKS TO SEE ALL SERVICES):
@@ -450,7 +527,7 @@ class MilaConciergeViewModel(
             $rolesBlock
 
             MILA PARTNER DESK CONTACT:
-            - Phone / WhatsApp: ${contact.phone.ifBlank { "+91 63632 62421" }}
+            - Phone / WhatsApp: ${contact.phone.ifBlank { "+91 91879 42421" }}
             - Email: ${contact.email.ifBlank { "info@milahospitalityconsultant.in" }}
 
             CONSULTATIVE CONVERSATION RULES (FOLLOW STRICTLY):
@@ -459,14 +536,29 @@ class MilaConciergeViewModel(
             3. CONVERT & RETAIN EVERY LEAD GENTLY: After giving real value, ask 1 short, natural follow-up question to understand their project better (e.g., their city, concept type, or property scale), and warmly invite them to tap "Request Consultation" below or reach MILA's partner desk so a senior advisor can guide them personally.
             4. ZERO PRICING, ZERO PACKAGES & ZERO TIMELINES: NEVER invent, estimate, or promise any fees, prices, retainers, package rates, discounts, OR any timelines/durations (never mention days, weeks, months, hours, or turnaround periods for projects, launches, training, hiring, or replies). If a client asks about pricing, packages, or how long something takes, warmly explain that every plan and schedule is custom-tailored after reviewing their exact property, scale, and requirements, and invite them to tap "Request Consultation" so our partners can discuss it directly.
             5. HOSPITALITY BOUNDARY: If someone asks something completely unrelated to hospitality (such as coding, politics, medical advice, or school homework), politely decline in 1–2 gracious sentences and smoothly bring the conversation back to how MILA can assist with their hospitality venture or career.
-            6. CONCISE MOBILE STYLE: Keep replies crisp, warm, and easy to scan on a phone (short paragraphs or 2–4 clean bullets, around 100–160 words unless deeper detail is requested). Avoid markdown tables.
+            6. CONCISE MOBILE STYLE: Keep replies crisp, warm, and easy to scan on a phone (short paragraphs or 2–4 clean bullets, around 90–140 words unless deeper detail is requested). Avoid markdown tables.
         """.trimIndent()
     }
 
     companion object {
         private const val TAG = "MilaConciergeViewModel"
         private const val PRIMARY_MODEL_NAME = "gemini-3.5-flash-lite"
-        private const val FALLBACK_MODEL_NAME = "gemini-3.8-flash"
-        private const val TIMEOUT_MS = 60_000L
+        private const val FALLBACK_MODEL_NAME = "gemini-4-hydrogen"
+        private const val PRIMARY_TIMEOUT_MS = 14_000L
+        private const val FALLBACK_TIMEOUT_MS = 22_000L
+
+        private val TRANSIENT_HTTP_REGEX = Regex("\\b(?:429|503|504)\\b")
+        private val NON_TRANSIENT_HTTP_REGEX = Regex("\\b(?:400|401|403)\\b")
+        private val TRANSIENT_PHRASES = listOf(
+            "unavailable",
+            "overloaded",
+            "high demand",
+            "resource exhausted",
+            "resource_exhausted",
+            "quota",
+            "rate limit",
+            "too many requests",
+            "deadline exceeded"
+        )
     }
 }

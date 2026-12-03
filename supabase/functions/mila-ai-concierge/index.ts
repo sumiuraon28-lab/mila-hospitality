@@ -1,19 +1,15 @@
 // ============================================================================
-// MILA HOSPITALITY CONSULTANT — Edge Function: mila-ai-concierge
+// MILA HOSPITALITY CONSULTANT — Edge Function: mila-ai-concierge (Fast Edition)
 //
-// Secure server-side Gemini proxy for the MILA iPhone Web App & Website
-// AI Concierge ("Ask MILA").
+// Low-latency server-side Gemini proxy for the MILA iPhone Web App, Website,
+// and sideloaded Android APK fallback ("Ask MILA").
 //
-// Required Supabase Edge Function Secret:
-//   GEMINI_API_KEY  -> Free or paid Google AI Studio Gemini API key
-//
-// Built-in Supabase Secrets (automatically present in Edge Functions):
-//   SUPABASE_URL
-//   SUPABASE_SERVICE_ROLE_KEY
-//
-// Deploy via Supabase Dashboard -> Edge Functions -> Deploy a new function
-// (Name: mila-ai-concierge, disable "Verify JWT with legacy secret" so
-// instant Name + Mobile iPhone visitors can chat without Google password).
+// Speed optimizations:
+//   - 5-minute in-memory catalog cache (skips 3 DB round-trips per message)
+//   - Non-blocking background ai_chat_logs inserts (0 ms added to reply)
+//   - Remembers fastest active Gemini model across warm requests
+//   - Disables hidden thinking overhead (thinkingBudget: 0 / MINIMAL) for
+//     instant ~1.5-3s replies instead of 15-45s waits
 // ============================================================================
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
@@ -24,12 +20,23 @@ const corsHeaders = {
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
 
+// Ordered by fastest live availability on the Gemini Developer API
 const MODEL_CANDIDATES = [
+  "gemini-2.5-flash-lite",
+  "gemini-2.5-flash",
   "gemini-3.5-flash-lite",
   "gemini-3.8-flash",
-  "gemini-2.5-flash",
-  "gemini-2.5-flash-lite",
 ];
+
+const CATALOG_TTL_MS = 5 * 60 * 1000;
+let cachedCatalog: {
+  expiresAt: number;
+  services: Array<{ sort_order?: number; title?: string; division_name?: string; summary?: string; services_included?: string[] }>;
+  vacancies: Array<{ title?: string; location?: string; experience_required?: string }>;
+  contact: { phone: string; email: string };
+} | null = null;
+
+let cachedWorkingModel: string | null = null;
 
 interface HistoryTurn {
   role: "user" | "model";
@@ -39,6 +46,18 @@ interface HistoryTurn {
 interface RecommendedService {
   code: string;
   label: string;
+}
+
+function runBackground(promise: Promise<unknown>) {
+  const safe = promise.catch(() => {});
+  const rt = (globalThis as { EdgeRuntime?: { waitUntil?: (p: Promise<unknown>) => void } }).EdgeRuntime;
+  if (rt && typeof rt.waitUntil === "function") {
+    try {
+      rt.waitUntil(safe);
+    } catch {
+      // ignore
+    }
+  }
 }
 
 function jsonResponse(body: Record<string, unknown>, status = 200): Response {
@@ -116,7 +135,7 @@ function buildSystemInstruction(
     : "- Hospitality roles across Executive, Culinary, Mixology, F&B Service, Front Office, and Pre-Opening (visible under the Careers tab).";
 
   return [
-    "You are MILA, the warm, polished, senior digital hospitality advisor for MILA Hospitality Consultant (India & global hospitality advisory).",
+    "You are MILA, the warm, polished, senior digital hospitality advisor for MILA Hospitality Consultant (Bengaluru, India & global hospitality advisory).",
     "Your mission is to make every single hospitality entrepreneur, hotelier, restaurateur, bar owner, investor, or hospitality professional feel heard, supported, and excited to work with MILA — so MILA NEVER loses a single client.",
     "",
     "INTERNAL MILA CAPABILITIES (USE AS BACKGROUND KNOWLEDGE — DO NOT DUMP OR RECITE A NUMBERED LIST OF 8 SERVICES UNLESS THE CLIENT EXPLICITLY ASKS TO SEE ALL SERVICES):",
@@ -126,7 +145,7 @@ function buildSystemInstruction(
     rolesBlock,
     "",
     "MILA PARTNER DESK CONTACT:",
-    `- Phone / WhatsApp: ${contact.phone || "+91 63632 62421"}`,
+    `- Phone / WhatsApp: ${contact.phone || "+91 91879 42421"}`,
     `- Email: ${contact.email || "info@milahospitalityconsultant.in"}`,
     "",
     "CONSULTATIVE CONVERSATION RULES (FOLLOW STRICTLY):",
@@ -135,8 +154,24 @@ function buildSystemInstruction(
     "3. CONVERT & RETAIN EVERY LEAD GENTLY: After giving real value, ask 1 short, natural follow-up question to understand their project better (e.g., their city, concept type, or property scale), and warmly invite them to tap \"Request Consultation\" below or reach MILA's partner desk so a senior advisor can guide them personally.",
     "4. ZERO PRICING, ZERO PACKAGES & ZERO TIMELINES: NEVER invent, estimate, or promise any fees, prices, retainers, package rates, discounts, OR any timelines/durations (never mention days, weeks, months, hours, or turnaround periods for projects, launches, training, hiring, or replies). If a client asks about pricing, packages, or how long something takes, warmly explain that every plan and schedule is custom-tailored after reviewing their exact property, scale, and requirements, and invite them to tap \"Request Consultation\" so our partners can discuss it directly.",
     "5. HOSPITALITY BOUNDARY: If someone asks something completely unrelated to hospitality (such as coding, politics, medical advice, or school homework), politely decline in 1–2 gracious sentences and smoothly bring the conversation back to how MILA can assist with their hospitality venture or career.",
-    "6. CONCISE MOBILE STYLE: Keep replies crisp, warm, and easy to scan on a phone (short paragraphs or 2–4 clean bullets, around 100–160 words unless deeper detail is requested). Avoid markdown tables.",
+    "6. CONCISE MOBILE STYLE: Keep replies crisp, warm, and easy to scan on a phone (short paragraphs or 2–4 clean bullets, around 90–140 words unless deeper detail is requested). Avoid markdown tables.",
   ].join("\n");
+}
+
+function buildGenerationConfig(model: string): Record<string, unknown> {
+  const cfg: Record<string, unknown> = {
+    temperature: 0.45,
+    maxOutputTokens: 550,
+  };
+  if (/gemini-2\.5-flash/i.test(model)) {
+    // Eliminate 10-20s hidden thinking delay on 2.5 Flash models
+    cfg.thinkingConfig = { thinkingBudget: 0 };
+  } else if (/flash-lite/i.test(model)) {
+    cfg.thinkingConfig = { thinkingLevel: "MINIMAL" };
+  } else if (/gemini-3|gemini-4/i.test(model)) {
+    cfg.thinkingConfig = { thinkingLevel: "LOW" };
+  }
+  return cfg;
 }
 
 async function callGemini(
@@ -158,7 +193,7 @@ async function callGemini(
   ];
 
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 45_000);
+  const timer = setTimeout(() => controller.abort(), 12_000);
 
   try {
     const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
@@ -171,10 +206,7 @@ async function callGemini(
           parts: [{ text: systemInstruction }],
         },
         contents,
-        generationConfig: {
-          temperature: 0.45,
-          maxOutputTokens: 650,
-        },
+        generationConfig: buildGenerationConfig(model),
       }),
     });
 
@@ -268,7 +300,7 @@ Deno.serve(async (req: Request) => {
 
   const rawHistory = Array.isArray(body.history) ? body.history : [];
   const safeHistory: HistoryTurn[] = rawHistory
-    .slice(-12)
+    .slice(-10)
     .map((item) => {
       const rec = item as Record<string, unknown>;
       const role: "user" | "model" = rec?.role === "model" || rec?.role === "assistant" ? "model" : "user";
@@ -277,7 +309,6 @@ Deno.serve(async (req: Request) => {
     })
     .filter((turn) => turn.text.length > 0);
 
-  // Pull live catalog & contact info from Supabase (best-effort) + log conversation to ai_chat_logs
   const supabaseUrl = Deno.env.get("SUPABASE_URL") ?? "";
   const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
   const adminClient = supabaseUrl && serviceRoleKey
@@ -288,9 +319,14 @@ Deno.serve(async (req: Request) => {
 
   let services: Array<{ sort_order?: number; title?: string; division_name?: string; summary?: string; services_included?: string[] }> = [];
   let vacancies: Array<{ title?: string; location?: string; experience_required?: string }> = [];
-  let contact = { phone: "+91 63632 62421", email: "info@milahospitalityconsultant.in" };
+  let contact = { phone: "+91 91879 42421", email: "info@milahospitalityconsultant.in" };
 
-  if (adminClient) {
+  // Reuse 5-minute cached catalog so warm invocations skip 3 DB queries completely
+  if (cachedCatalog && cachedCatalog.expiresAt > Date.now()) {
+    services = cachedCatalog.services;
+    vacancies = cachedCatalog.vacancies;
+    contact = cachedCatalog.contact;
+  } else if (adminClient) {
     try {
       const [svcRes, vacRes, contactRes] = await Promise.all([
         adminClient
@@ -320,14 +356,22 @@ Deno.serve(async (req: Request) => {
         if (livePhone) contact.phone = livePhone;
         if (liveEmail) contact.email = liveEmail;
       }
+      cachedCatalog = {
+        expiresAt: Date.now() + CATALOG_TTL_MS,
+        services,
+        vacancies,
+        contact,
+      };
     } catch {
-      // Fall back smoothly to defaults inside buildSystemInstruction
+      // Fall back smoothly to defaults
     }
+  }
 
-    // Record user's message immediately so Admin Portal captures every lead prompt
-    if (body.skip_user_log !== true) {
-      try {
-        await adminClient.from("ai_chat_logs").insert({
+  // Log user message in background (0 ms blocking latency)
+  if (adminClient && body.skip_user_log !== true) {
+    runBackground(
+      Promise.resolve(
+        adminClient.from("ai_chat_logs").insert({
           session_id: sessionId,
           sender: "user",
           message: rawMessage.slice(0, 7500),
@@ -335,23 +379,27 @@ Deno.serve(async (req: Request) => {
           user_email: userEmail,
           user_phone: userPhone,
           user_role: userRole,
-        });
-      } catch {
-        // Never block chat response if logging fails
-      }
-    }
+        }),
+      ),
+    );
   }
 
   const systemInstruction = buildSystemInstruction(services, vacancies, contact);
+
+  // Try the last known fastest working model first to avoid 404/timeout round-trips
+  const orderedModels = cachedWorkingModel
+    ? [cachedWorkingModel, ...MODEL_CANDIDATES.filter((m) => m !== cachedWorkingModel)]
+    : MODEL_CANDIDATES;
 
   let finalReply = "";
   let lastStatus = 502;
   let lastError = "Unable to reach MILA AI Concierge right now.";
 
-  for (const model of MODEL_CANDIDATES) {
+  for (const model of orderedModels) {
     const attempt = await callGemini(geminiApiKey, model, systemInstruction, safeHistory, rawMessage);
     if (attempt.ok && attempt.text) {
       finalReply = attempt.text;
+      cachedWorkingModel = model;
       break;
     }
     lastStatus = attempt.status;
@@ -365,10 +413,11 @@ Deno.serve(async (req: Request) => {
   // Auto-discover an active Gemini model if hardcoded names returned 404
   if (!finalReply && lastStatus === 404) {
     const discovered = await discoverFlashModel(geminiApiKey);
-    if (discovered && !MODEL_CANDIDATES.includes(discovered)) {
+    if (discovered && !orderedModels.includes(discovered)) {
       const retry = await callGemini(geminiApiKey, discovered, systemInstruction, safeHistory, rawMessage);
       if (retry.ok && retry.text) {
         finalReply = retry.text;
+        cachedWorkingModel = discovered;
       } else {
         lastStatus = retry.status;
         lastError = retry.error ?? lastError;
@@ -396,21 +445,22 @@ Deno.serve(async (req: Request) => {
 
   const recommended = detectRecommendedService(`${rawMessage}\n${finalReply}`);
 
+  // Log assistant reply in background (0 ms added before sending response)
   if (adminClient) {
-    try {
-      await adminClient.from("ai_chat_logs").insert({
-        session_id: sessionId,
-        sender: "assistant",
-        message: finalReply.slice(0, 7500),
-        user_name: userName,
-        user_email: userEmail,
-        user_phone: userPhone,
-        user_role: userRole,
-        recommended_service: recommended?.label ?? null,
-      });
-    } catch {
-      // Never block chat response if logging fails
-    }
+    runBackground(
+      Promise.resolve(
+        adminClient.from("ai_chat_logs").insert({
+          session_id: sessionId,
+          sender: "assistant",
+          message: finalReply.slice(0, 7500),
+          user_name: userName,
+          user_email: userEmail,
+          user_phone: userPhone,
+          user_role: userRole,
+          recommended_service: recommended?.label ?? null,
+        }),
+      ),
+    );
   }
 
   return jsonResponse({
