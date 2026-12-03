@@ -2968,5 +2968,153 @@ body.is-offline .live-micro-pill .live-dot {
   .mila-bond-watermark span { font-size: 11px; letter-spacing: 1.4px; }
 }
 
+/* =========================================================
+   MILA GROWTH, ALERTS, WHATSAPP & MONTHLY REVENUE HUB
+   ========================================================= */
+.btn-whatsapp {
+  background: rgba(37, 211, 102, 0.14);
+  color: #5ce88c;
+  border: 1px solid rgba(37, 211, 102, 0.42);
+}
+
+.btn-whatsapp:hover {
+  background: rgba(37, 211, 102, 0.24);
+  color: #8bf3ad;
+}
+
+.hub-panel {
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 18px 20px;
+  margin-bottom: 18px;
+}
+
+.hub-panel-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+
+.hub-title {
+  font-size: 20px;
+  color: var(--ivory);
+  margin-top: 2px;
+}
+
+.hub-actions-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.hub-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.hub-kpi {
+  background: rgba(255, 255, 255, 0.025);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 12px 14px;
+}
+
+.hub-kpi-label {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--stone);
+}
+
+.hub-kpi-val {
+  font-size: 22px;
+  color: var(--ivory);
+  margin: 4px 0 2px;
+}
+
+.hub-kpi-sub {
+  font-size: 12px;
+  color: var(--stone);
+}
+
+.hub-emerald { color: #5ce88c !important; }
+.hub-gold { color: var(--gold) !important; }
+
+.hub-table-wrap {
+  overflow-x: auto;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+
+.hub-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13.5px;
+}
+
+.hub-table th,
+.hub-table td {
+  text-align: left;
+  padding: 10px 12px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  white-space: nowrap;
+}
+
+.hub-table th {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--gold);
+  background: rgba(214, 189, 150, 0.06);
+}
+
+.hub-table tr:last-child td {
+  border-bottom: none;
+}
+
+.hub-export-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.hub-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.hub-empty-inline {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.02);
+  border: 1px dashed var(--border);
+  color: var(--stone);
+  font-size: 13px;
+}
+
+@media (max-width: 820px) {
+  .hub-kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .hub-export-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .hub-grid-2 { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 520px) {
+  .hub-export-grid { grid-template-columns: 1fr; }
+}
+
+
 
 

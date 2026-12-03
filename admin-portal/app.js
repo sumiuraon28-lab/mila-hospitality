@@ -260,6 +260,7 @@
     { id: "invoices", label: "Client Invoices (PDF)", shortLabel: "Invoices", icon: "file", desc: "Edit, save, delete & share invoice PDFs", group: "Executive", roles: ["SUPER_ADMIN", "CONSULTANT", "RECRUITMENT_ADMIN", "CONTENT_ADMIN", "REPORTING_ADMIN"], writeRoles: ["SUPER_ADMIN", "CONSULTANT", "RECRUITMENT_ADMIN", "CONTENT_ADMIN", "REPORTING_ADMIN"] },
     { id: "quotations", label: "Client Quotations (PDF)", shortLabel: "Quotes", icon: "clipboard", desc: "Create, edit, delete & share service quotes", group: "Executive", roles: ["SUPER_ADMIN", "CONSULTANT", "RECRUITMENT_ADMIN", "CONTENT_ADMIN", "REPORTING_ADMIN"], writeRoles: ["SUPER_ADMIN", "CONSULTANT", "RECRUITMENT_ADMIN", "CONTENT_ADMIN", "REPORTING_ADMIN"] },
     { id: "terms_pdf", label: "Terms & Conditions (PDF)", shortLabel: "Terms", icon: "book", desc: "Edit, save, delete & share T&C PDFs", group: "Executive", roles: ["SUPER_ADMIN", "CONSULTANT", "RECRUITMENT_ADMIN", "CONTENT_ADMIN", "REPORTING_ADMIN"], writeRoles: ["SUPER_ADMIN", "CONSULTANT", "RECRUITMENT_ADMIN", "CONTENT_ADMIN", "REPORTING_ADMIN"] },
+    { id: "growth_hub", label: "Growth, Alerts & Revenue", shortLabel: "Growth", icon: "chart", desc: "Monthly revenue, Excel exports, push & calls", group: "Executive", roles: ["SUPER_ADMIN", "CONSULTANT", "RECRUITMENT_ADMIN", "CONTENT_ADMIN", "REPORTING_ADMIN"], writeRoles: ["SUPER_ADMIN", "CONSULTANT", "RECRUITMENT_ADMIN", "CONTENT_ADMIN", "REPORTING_ADMIN"] },
 
     { id: "frontend_builder", label: "Page Builder & Sections", shortLabel: "Front-End", icon: "layers", desc: "Edit, hide, add & sort any Home block", group: "Front-End & Home", roles: ["SUPER_ADMIN", "CONTENT_ADMIN", "REPORTING_ADMIN"], writeRoles: ["SUPER_ADMIN", "CONTENT_ADMIN"] },
     { id: "banners", label: "Top Banners & Popups", shortLabel: "Banners", icon: "megaphone", desc: "Opening alerts, posters & promo popups", group: "Front-End & Home", roles: ["SUPER_ADMIN", "CONTENT_ADMIN", "REPORTING_ADMIN"], writeRoles: ["SUPER_ADMIN", "CONTENT_ADMIN"] },
@@ -1947,6 +1948,22 @@
   // MODULE RENDERERS
   // =========================================================================
 
+  function getHubCtx() {
+    return {
+      state,
+      el,
+      pill,
+      buildFormField,
+      renderModuleHeader,
+      openModal,
+      closeModal,
+      showToast,
+      mutateTable,
+      refreshAllData,
+      setModule
+    };
+  }
+
   function renderOverview(container) {
     const d = state.data;
     const cvCount = d.candidates.filter((c) => c.cv_file_name && c.cv_storage_path).length;
@@ -1988,6 +2005,16 @@
           type: "button",
           text: "Terms & Conditions (PDF)",
           onClick: () => setModule("terms_pdf")
+        })
+      );
+    }
+    if (allowedIds.has("growth_hub")) {
+      quickButtons.push(
+        el("button", {
+          className: "btn btn-gold",
+          type: "button",
+          text: "Growth & Revenue Hub",
+          onClick: () => setModule("growth_hub")
         })
       );
     }
@@ -2115,8 +2142,8 @@
       },
       {
         eyebrow: "Daily Operations",
-        title: "Invoices, Quotations, Terms & Leads",
-        ids: ["invoices", "quotations", "terms_pdf", "enquiries", "users", "vacancies", "applications", "candidates", "cvs"]
+        title: "Revenue, Invoices, Quotes & Leads",
+        ids: ["growth_hub", "invoices", "quotations", "terms_pdf", "enquiries", "users", "vacancies", "applications", "candidates", "cvs"]
       }
     ];
 
@@ -2634,8 +2661,25 @@
 
   function renderEnquiries(container) {
     const writable = canWrite("enquiries");
+    const hub = window.MilaAdminIntegrations;
+    const headerBtns = hub
+      ? [
+          el("button", {
+            className: "btn btn-outline",
+            type: "button",
+            text: "Export Excel",
+            onClick: () => hub.exportEnquiriesCsv(state.data.enquiries, showToast)
+          }),
+          el("button", {
+            className: "btn btn-gold",
+            type: "button",
+            text: "+ Discovery Call",
+            onClick: () => hub.openDiscoveryCallModal(null, getHubCtx())
+          })
+        ]
+      : null;
     container.appendChild(
-      renderModuleHeader("Service Enquiries", "Manage hospitality consultation requests, update status/notes, or delete enquiries (" + state.data.enquiries.length + ").")
+      renderModuleHeader("Service Enquiries", "Manage hospitality consultation requests, follow up via WhatsApp/Email, schedule calls, or export Excel (" + state.data.enquiries.length + ").", headerBtns)
     );
     container.appendChild(renderSearchBar("Search property, city, contact name, or email...", ENQUIRY_STATUSES));
 
@@ -2657,6 +2701,39 @@
     } else {
       rows.forEach((enq) => {
         const actions = [];
+        if (hub) {
+          if (enq.contact_phone) {
+            actions.push(
+              el("button", {
+                className: "btn btn-whatsapp btn-sm",
+                type: "button",
+                text: "WhatsApp",
+                onClick: () => hub.openWhatsApp(enq.contact_phone, hub.buildEnquiryWhatsAppMessage(enq), showToast)
+              })
+            );
+          }
+          actions.push(
+            el("button", {
+              className: "btn btn-gold btn-sm",
+              type: "button",
+              text: "Schedule Call",
+              onClick: () => hub.openDiscoveryCallModal(enq, getHubCtx())
+            })
+          );
+          if (enq.contact_email) {
+            actions.push(
+              el("button", {
+                className: "btn btn-outline btn-sm",
+                type: "button",
+                text: "Email",
+                onClick: () => {
+                  const mail = hub.buildEnquiryEmail(enq);
+                  hub.openEmailDraft(enq.contact_email, mail.subject, mail.body, showToast);
+                }
+              })
+            );
+          }
+        }
         if (writable) {
           actions.push(
             el("button", { className: "btn btn-outline btn-sm", type: "button", text: "Edit Status & Notes", onClick: () => openEditEnquiryModal(enq) })
@@ -2991,7 +3068,18 @@
 
   function buildVacancyCard(job, writable) {
     const actions = [];
+    const hub = window.MilaAdminIntegrations;
     if (writable) {
+      if (hub && job.published) {
+        actions.push(
+          el("button", {
+            className: "btn btn-gold btn-sm",
+            type: "button",
+            text: "Push Alert",
+            onClick: () => hub.dispatchVacancyPushAlert(job, getHubCtx())
+          })
+        );
+      }
       actions.push(
         el("button", { className: "btn btn-outline btn-sm", type: "button", text: "Edit Job", onClick: () => openVacancyModal(job) }),
         el("button", {
@@ -2999,11 +3087,12 @@
           type: "button",
           text: job.published ? "Unpublish" : "Publish",
           onClick: async () => {
+            const becomingPublished = !job.published;
             try {
               await mutateTable(
                 "PATCH",
                 "/rest/v1/job_vacancies?id=eq." + encodeURIComponent(job.id),
-                { published: !job.published },
+                { published: becomingPublished },
                 {
                   module: "JOB_VACANCY_MANAGEMENT",
                   action: "UPDATE",
@@ -3012,7 +3101,11 @@
                 }
               );
               showToast(job.published ? "Job unpublished (hidden from app)." : "Job published live to MILA App.");
-              await refreshAllData(false);
+              if (becomingPublished && hub && hub.loadAlertPrefs().autoPushOnVacancy) {
+                hub.dispatchVacancyPushAlert({ ...job, published: true }, getHubCtx());
+              } else {
+                await refreshAllData(false);
+              }
             } catch (err) {
               showToast(err.message || "Unable to update job status.");
             }
@@ -3055,14 +3148,28 @@
 
   function renderVacancies(container) {
     const writable = canWrite("vacancies");
-    const addBtn = writable
-      ? el("button", { className: "btn btn-gold", type: "button", text: "+ Post New Job", onClick: () => openVacancyModal(null) })
-      : null;
+    const hub = window.MilaAdminIntegrations;
+    const headerBtns = [];
+    if (hub) {
+      headerBtns.push(
+        el("button", {
+          className: "btn btn-outline",
+          type: "button",
+          text: "Export Excel",
+          onClick: () => hub.exportVacanciesCsv(state.data.vacancies, showToast)
+        })
+      );
+    }
+    if (writable) {
+      headerBtns.push(
+        el("button", { className: "btn btn-gold", type: "button", text: "+ Post New Job", onClick: () => openVacancyModal(null) })
+      );
+    }
     container.appendChild(
       renderModuleHeader(
         "Job Vacancies (MILA Admin Only)",
-        "Only MILA Admin can post, edit, publish/unpublish, or delete open roles (" + state.data.vacancies.length + " total). Published jobs appear live in the MILA App Careers tab.",
-        addBtn
+        "Only MILA Admin can post, edit, publish/unpublish, push alerts, or delete open roles (" + state.data.vacancies.length + " total). Published jobs appear live in the MILA App Careers tab.",
+        headerBtns.length ? headerBtns : null
       )
     );
     container.appendChild(renderSearchBar("Search job title, location, hotel tier, or department...", ["PUBLISHED", "DRAFT"]));
@@ -3208,7 +3315,12 @@
               );
               closeModal();
               showToast(isEdit ? "Job updated." : (fPublished.checked ? "Job posted and live in MILA App." : "Job saved as draft."));
-              await refreshAllData(false);
+              const hub = window.MilaAdminIntegrations;
+              if (!isEdit && fPublished.checked && hub && hub.loadAlertPrefs().autoPushOnVacancy) {
+                await hub.dispatchVacancyPushAlert({ ...payload, id: slug }, getHubCtx());
+              } else {
+                await refreshAllData(false);
+              }
             } catch (err) {
               showToast(err.message || "Failed to save job.");
             }
@@ -3220,8 +3332,17 @@
 
   function renderCandidates(container) {
     const writable = canWrite("candidates");
+    const hub = window.MilaAdminIntegrations;
+    const exportBtn = hub
+      ? el("button", {
+          className: "btn btn-outline",
+          type: "button",
+          text: "Export Excel",
+          onClick: () => hub.exportCandidatesCsv(state.data.candidates, showToast)
+        })
+      : null;
     container.appendChild(
-      renderModuleHeader("Candidate Management", "Inspect, edit, download private CVs, or delete candidate profiles (" + state.data.candidates.length + ").")
+      renderModuleHeader("Candidate Management", "Inspect, contact via WhatsApp/Email, export Excel, download private CVs, or delete candidate profiles (" + state.data.candidates.length + ").", exportBtn)
     );
     container.appendChild(renderSearchBar("Search candidate name, designation, city, or skills..."));
 
@@ -3244,6 +3365,32 @@
         const actions = [
           el("button", { className: "btn btn-outline btn-sm", type: "button", text: "Inspect Dossier", onClick: () => openCandidateDossierModal(cand, writable) })
         ];
+        if (hub && cand.mobile_number) {
+          actions.push(
+            el("button", {
+              className: "btn btn-whatsapp btn-sm",
+              type: "button",
+              text: "WhatsApp",
+              onClick: () => hub.openWhatsApp(cand.mobile_number, hub.buildCandidateWhatsAppMessage(cand), showToast)
+            })
+          );
+        }
+        if (hub && cand.email) {
+          actions.push(
+            el("button", {
+              className: "btn btn-outline btn-sm",
+              type: "button",
+              text: "Email",
+              onClick: () =>
+                hub.openEmailDraft(
+                  cand.email,
+                  "MILA Hospitality Talent — Hospitality Career Opportunity",
+                  hub.buildCandidateWhatsAppMessage(cand),
+                  showToast
+                )
+            })
+          );
+        }
         if (hasCv) {
           actions.push(
             el("button", { className: "btn btn-gold btn-sm", type: "button", text: "Download CV", onClick: () => downloadCandidateCv(cand) })
@@ -3461,8 +3608,17 @@
 
   function renderApplications(container) {
     const writable = canWrite("applications");
+    const hub = window.MilaAdminIntegrations;
+    const exportBtn = hub
+      ? el("button", {
+          className: "btn btn-outline",
+          type: "button",
+          text: "Export Excel",
+          onClick: () => hub.exportApplicationsCsv(state.data.applications, showToast)
+        })
+      : null;
     container.appendChild(
-      renderModuleHeader("Job Applications & Recruitment Status", "Download candidate CVs, update hiring stages with live alerts, or delete applications (" + state.data.applications.length + ").")
+      renderModuleHeader("Job Applications & Recruitment Status", "Download candidate CVs, follow up via WhatsApp/Email, update hiring stages with live alerts, or export Excel (" + state.data.applications.length + ").", exportBtn)
     );
     container.appendChild(renderSearchBar("Search candidate, role title, or location...", APPLICATION_STAGES));
 
@@ -3513,6 +3669,9 @@
                         is_read: false
                       });
                     }
+                    if (hub) {
+                      hub.triggerAutoStatusNotification(app, stage, getHubCtx());
+                    }
                     showToast("Updated " + app.candidate_name + " to " + stage.replace(/_/g, " "));
                     await refreshAllData(false);
                   } catch (err) {
@@ -3525,6 +3684,32 @@
         }
 
         const actions = [];
+        if (hub && app.candidate_phone) {
+          actions.push(
+            el("button", {
+              className: "btn btn-whatsapp btn-sm",
+              type: "button",
+              text: "WhatsApp",
+              onClick: () => hub.openWhatsApp(app.candidate_phone, hub.buildApplicationWhatsAppMessage(app), showToast)
+            })
+          );
+        }
+        if (hub && app.candidate_email) {
+          actions.push(
+            el("button", {
+              className: "btn btn-outline btn-sm",
+              type: "button",
+              text: "Email",
+              onClick: () =>
+                hub.openEmailDraft(
+                  app.candidate_email,
+                  "MILA Hospitality Talent — " + (app.role_title || "Application Update"),
+                  hub.buildApplicationWhatsAppMessage(app),
+                  showToast
+                )
+            })
+          );
+        }
         if (matchedCand && matchedCand.cv_storage_path) {
           actions.push(
             el("button", { className: "btn btn-gold btn-sm", type: "button", text: "Download Candidate CV", onClick: () => downloadCandidateCv(matchedCand) })
@@ -3571,12 +3756,25 @@
 
   function renderNotifications(container) {
     const writable = canWrite("notifications");
-    const addBtn =
-      writable && state.data.candidates.length
-        ? el("button", { className: "btn btn-gold", type: "button", text: "+ Send Notification", onClick: openSendNotificationModal })
-        : null;
+    const hub = window.MilaAdminIntegrations;
+    const headerBtns = [];
+    if (writable && hub) {
+      headerBtns.push(
+        el("button", {
+          className: "btn btn-gold",
+          type: "button",
+          text: "+ Android Push Broadcast",
+          onClick: () => hub.openPushBroadcastModal(getHubCtx())
+        })
+      );
+    }
+    if (writable && state.data.candidates.length) {
+      headerBtns.push(
+        el("button", { className: "btn btn-outline", type: "button", text: "+ Send Notification", onClick: openSendNotificationModal })
+      );
+    }
     container.appendChild(
-      renderModuleHeader("Candidate Notifications", "Dispatch direct role alerts or delete notification history (" + state.data.notifications.length + ").", addBtn)
+      renderModuleHeader("Candidate Notifications", "Broadcast Android push alerts, dispatch direct role messages, or manage notification history (" + state.data.notifications.length + ").", headerBtns.length ? headerBtns : null)
     );
     const list = el("div", { className: "records-list" });
     if (!state.data.notifications.length) {
@@ -8399,6 +8597,11 @@
       case "invoices": renderClientInvoicesLauncher(container); break;
       case "quotations": renderClientQuotationsLauncher(container); break;
       case "terms_pdf": renderTermsPdfLauncher(container); break;
+      case "growth_hub":
+        if (window.MilaAdminIntegrations) {
+          window.MilaAdminIntegrations.renderGrowthHub(container, getHubCtx());
+        }
+        break;
       case "users": renderAppUsers(container); break;
       case "clients": renderClients(container); break;
       case "enquiries": renderEnquiries(container); break;
