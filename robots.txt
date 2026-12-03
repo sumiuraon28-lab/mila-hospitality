@@ -1,0 +1,7 @@
+User-agent: *
+Allow: /
+Disallow: /admin-portal/
+Disallow: /whatsapp-catalog/
+Disallow: /invoice/
+
+Sitemap: https://milahospitalityconsultant.in/sitemap.xml

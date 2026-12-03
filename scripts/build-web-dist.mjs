@@ -27,6 +27,8 @@ copyRecursive(path.join(root, "legal"), path.join(outDir, "legal"));
 copyRecursive(path.join(root, "whatsapp-catalog"), path.join(outDir, "whatsapp-catalog"));
 copyRecursive(path.join(root, "src/assets/images"), path.join(outDir, "whatsapp-catalog/images"));
 copyFileSafe("index.html", "index.html");
+copyFileSafe("robots.txt", "robots.txt");
+copyFileSafe("sitemap.xml", "sitemap.xml");
 copyFileSafe("CNAME", "CNAME");
 
 const imageCopies = [
