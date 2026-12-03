@@ -11,6 +11,7 @@ on:
       - "whatsapp-catalog/**"
       - "src/assets/images/**"
       - "legal/**"
+      - "services/**"
       - "index.html"
       - "robots.txt"
       - "sitemap.xml"
@@ -87,6 +88,7 @@ jobs:
           cp app/src/main/res/drawable/img_mixology_bar_1795637233060.jpg _pages_dist/admin-portal/mixology-bar.jpg
           cp app/src/main/res/drawable/img_hero_hotel_1795637232836.jpg _pages_dist/admin-portal/hero-hotel.jpg
           cp -r legal _pages_dist/legal
+          [ -d services ] && cp -r services _pages_dist/services || true
           cp index.html _pages_dist/index.html
           [ -f robots.txt ] && cp robots.txt _pages_dist/robots.txt || true
           [ -f sitemap.xml ] && cp sitemap.xml _pages_dist/sitemap.xml || true
