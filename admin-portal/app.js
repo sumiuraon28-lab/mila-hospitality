@@ -8903,7 +8903,15 @@
     window.addEventListener("online", () => updateLiveStatusIndicator("live"));
     window.addEventListener("offline", () => updateLiveStatusIndicator("offline"));
     if ("serviceWorker" in navigator) {
-      navigator.serviceWorker.register("./sw.js").catch(() => {});
+      let reloadedForSw = false;
+      navigator.serviceWorker.addEventListener("controllerchange", () => {
+        if (reloadedForSw) return;
+        reloadedForSw = true;
+        window.location.reload();
+      });
+      navigator.serviceWorker.register("./sw.js", { updateViaCache: "none" }).then((reg) => {
+        try { reg.update(); } catch (_) {}
+      }).catch(() => {});
     }
     const changePasswordBtn = document.getElementById("changePasswordBtn");
     if (changePasswordBtn) {

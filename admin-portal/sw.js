@@ -1,4 +1,4 @@
-const CACHE_NAME = "mila-admin-v20261204c";
+const CACHE_NAME = "mila-admin-v20261204d";
 
 self.addEventListener("install", (event) => {
   self.skipWaiting();
@@ -17,10 +17,15 @@ self.addEventListener("activate", (event) => {
   );
 });
 
-// Always prefer live network so admin updates and live data are never stale
+// Always revalidate with GitHub Pages so installed PWAs never stay stuck on old HTML/CSS/JS
 self.addEventListener("fetch", (event) => {
   if (event.request.method !== "GET") return;
+  const reqUrl = new URL(event.request.url);
+  const isSameOrigin = reqUrl.origin === self.location.origin;
+  const fetchPromise = isSameOrigin
+    ? fetch(event.request, { cache: "no-cache" })
+    : fetch(event.request);
   event.respondWith(
-    fetch(event.request).catch(() => caches.match(event.request))
+    fetchPromise.catch(() => caches.match(event.request))
   );
 });
