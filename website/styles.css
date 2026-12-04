@@ -282,14 +282,17 @@ textarea {
   transform: translateY(-1px);
 }
 
-.btn-gold {
+.btn-gold,
+.btn-primary {
   background: linear-gradient(135deg, #ead09f, #c19957);
   color: #141009;
   box-shadow: 0 12px 32px rgba(212, 180, 122, 0.24);
 }
 
-.btn-gold:hover {
+.btn-gold:hover,
+.btn-primary:hover {
   background: linear-gradient(135deg, #f3deb3, #cfa867);
+  color: #141009;
   box-shadow: 0 14px 36px rgba(212, 180, 122, 0.34);
 }
 
@@ -1578,5 +1581,47 @@ textarea {
     bottom: 16px;
     padding: 11px 15px;
     font-size: 0.78rem;
+  }
+
+  .svc-header .nav-inner {
+    gap: 10px;
+    min-height: 66px;
+  }
+
+  .svc-header .brand-lockup {
+    gap: 8px;
+    min-width: 0;
+    flex-shrink: 1;
+  }
+
+  .svc-header .brand-crest {
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+  }
+
+  .svc-header .brand-name {
+    font-size: 1.15rem;
+    letter-spacing: 0.12em;
+  }
+
+  .svc-header .brand-sub {
+    font-size: 0.54rem;
+    letter-spacing: 0.12em;
+  }
+
+  .svc-header .btn {
+    min-height: 38px;
+    padding: 0 12px;
+    font-size: 0.72rem;
+    flex-shrink: 0;
+  }
+
+  .svc-cta-row .btn {
+    width: 100%;
+    white-space: normal;
+    text-align: center;
+    padding: 12px 18px;
+    line-height: 1.3;
   }
 }
