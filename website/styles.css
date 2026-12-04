@@ -1583,41 +1583,48 @@ textarea {
     font-size: 0.78rem;
   }
 
-  .svc-header .nav-inner {
+  .svc-header .nav-inner,
+  .guide-header .nav-inner {
     gap: 10px;
     min-height: 66px;
   }
 
-  .svc-header .brand-lockup {
+  .svc-header .brand-lockup,
+  .guide-header .brand-lockup {
     gap: 8px;
     min-width: 0;
     flex-shrink: 1;
   }
 
-  .svc-header .brand-crest {
+  .svc-header .brand-crest,
+  .guide-header .brand-crest {
     width: 36px;
     height: 36px;
     border-radius: 10px;
   }
 
-  .svc-header .brand-name {
+  .svc-header .brand-name,
+  .guide-header .brand-name {
     font-size: 1.15rem;
     letter-spacing: 0.12em;
   }
 
-  .svc-header .brand-sub {
+  .svc-header .brand-sub,
+  .guide-header .brand-sub {
     font-size: 0.54rem;
     letter-spacing: 0.12em;
   }
 
-  .svc-header .btn {
+  .svc-header .btn,
+  .guide-header .btn {
     min-height: 38px;
     padding: 0 12px;
     font-size: 0.72rem;
     flex-shrink: 0;
   }
 
-  .svc-cta-row .btn {
+  .svc-cta-row .btn,
+  .cta-row .btn {
     width: 100%;
     white-space: normal;
     text-align: center;
