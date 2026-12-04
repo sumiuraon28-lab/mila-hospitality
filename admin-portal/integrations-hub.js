@@ -650,13 +650,11 @@
       } catch (_) {}
     }
 
-    try {
-      await navigator.clipboard.writeText(title + "\n" + msg);
-    } catch (_) {}
-    showToast(
-      "Sent " + deliveredInApp + " in-app alerts & copied alert text! Opening Firebase Messaging for instant lock-screen push..."
-    );
-    window.open(FIREBASE_MESSAGING_URL, "_blank", "noopener,noreferrer");
+    if (deliveredInApp > 0) {
+      showToast("Job published & sent " + deliveredInApp + " in-app alerts to registered candidates.");
+    } else {
+      showToast("Job published live! Candidates can now view and apply in the MILA app.");
+    }
     if (refreshAllData) await refreshAllData(false);
   }
 
