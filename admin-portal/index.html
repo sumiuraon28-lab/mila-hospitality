@@ -12,9 +12,13 @@
   <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png?v=20261130f" />
   <link rel="icon" type="image/png" sizes="512x512" href="./icon-512.png?v=20261130f" />
   <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png?v=20261130f" />
-  <link rel="stylesheet" href="./styles.css?v=20261202a" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" />
+  <link rel="stylesheet" href="./styles.css?v=20261204c" />
+  <link rel="stylesheet" href="./modern-theme.css?v=20261204c" />
 </head>
-<body>
+<body class="theme-modern">
   <!-- Dedicated Standalone Admin Login Screen -->
   <section id="loginView" class="login-shell">
     <div class="login-card">
@@ -193,12 +197,45 @@
           </div>
         </div>
         <div class="topbar-actions">
+          <div class="topbar-search-box">
+            <input id="topbarGlobalSearch" class="topbar-search-input" type="search" placeholder="Search something here..." aria-label="Search modules and tools" />
+            <svg class="topbar-search-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="11" cy="11" r="8"></circle>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+            </svg>
+          </div>
+          <button id="topbarEnqBtn" class="topbar-circle-btn" type="button" title="Service Enquiries" aria-label="Open Service Enquiries">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+            </svg>
+            <span id="topbarEnqBadge" class="topbar-badge-count">0</span>
+          </button>
+          <button id="topbarBellBtn" class="topbar-circle-btn" type="button" title="Live Website Visitors" aria-label="Open Live Website Visitors">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
+              <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+            </svg>
+            <span id="topbarBellBadge" class="topbar-badge-count">0</span>
+          </button>
+          <button id="themeToggleBtn" class="topbar-circle-btn" type="button" title="Switch Light Modern / Dark Gold Theme" aria-label="Toggle dashboard theme">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="4"></circle>
+              <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+            </svg>
+          </button>
           <button id="liveStatusPill" class="live-sync-pill" type="button" title="Connected live — tap to sync now" aria-label="Live connection status">
             <span class="live-dot" aria-hidden="true"></span>
             <span id="liveStatusText">LIVE</span>
           </button>
-          <button id="refreshBtn" class="btn btn-outline btn-sm" type="button">Refresh</button>
-          <button id="changePasswordBtn" class="btn btn-ghost btn-sm desktop-only" type="button">Password</button>
+          <button id="refreshBtn" class="btn btn-outline btn-sm desktop-only" type="button">Refresh</button>
+          <button id="topbarAdminChip" class="topbar-admin-chip desktop-only" type="button" title="Account & Password Settings">
+            <span id="topbarAdminAvatar" class="topbar-admin-avatar">MA</span>
+            <span class="topbar-admin-meta">
+              <span id="topbarAdminName" class="topbar-admin-name">MILA Admin</span>
+              <span id="topbarAdminRole" class="topbar-admin-role">Super Admin</span>
+            </span>
+          </button>
+          <button id="changePasswordBtn" class="btn btn-ghost btn-sm hidden" type="button">Password</button>
           <button id="signOutBtn" class="btn btn-danger btn-sm desktop-only" type="button">Sign Out</button>
         </div>
       </header>
@@ -227,10 +264,11 @@
 
   <script src="./config.js"></script>
   <script src="./pages-cms.js?v=20261202a"></script>
-  <script src="./invoice-studio.js?v=20261204b"></script>
-  <script src="./terms-studio.js?v=20261204b"></script>
-  <script src="./integrations-hub.js?v=20261204b"></script>
-  <script src="./visitor-tracker.js?v=20261204b"></script>
-  <script src="./app.js?v=20261204b"></script>
+  <script src="./invoice-studio.js?v=20261204c"></script>
+  <script src="./terms-studio.js?v=20261204c"></script>
+  <script src="./integrations-hub.js?v=20261204c"></script>
+  <script src="./visitor-tracker.js?v=20261204c"></script>
+  <script src="./overview-modern.js?v=20261204c"></script>
+  <script src="./app.js?v=20261204c"></script>
 </body>
 </html>

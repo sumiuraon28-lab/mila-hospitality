@@ -495,12 +495,17 @@
     document.getElementById("sidebarAdminName").textContent = state.admin.displayName;
     document.getElementById("sidebarAdminEmail").textContent = state.admin.email;
     const avatarEl = document.getElementById("sidebarAvatarInitials");
-    if (avatarEl) {
-      const words = String(state.admin.displayName || "MA").trim().split(/\s+/).filter(Boolean);
-      avatarEl.textContent = words.length >= 2
-        ? (words[0][0] + words[1][0]).toUpperCase()
-        : String(state.admin.displayName || "MA").slice(0, 2).toUpperCase();
-    }
+    const words = String(state.admin.displayName || "MA").trim().split(/\s+/).filter(Boolean);
+    const initials = words.length >= 2
+      ? (words[0][0] + words[1][0]).toUpperCase()
+      : String(state.admin.displayName || "MA").slice(0, 2).toUpperCase();
+    if (avatarEl) avatarEl.textContent = initials;
+    const topAvatar = document.getElementById("topbarAdminAvatar");
+    const topName = document.getElementById("topbarAdminName");
+    const topRole = document.getElementById("topbarAdminRole");
+    if (topAvatar) topAvatar.textContent = initials;
+    if (topName) topName.textContent = state.admin.displayName;
+    if (topRole) topRole.textContent = ROLE_LABELS[state.admin.role] || state.admin.role;
   }
 
   function forceSessionExpiredSignOut(reason) {
@@ -1515,6 +1520,14 @@
       state.knownReviewIds = new Set(incomingReviews.map((r) => r.id).filter(Boolean));
       state.hasInitialSync = true;
 
+      const enqBadge = document.getElementById("topbarEnqBadge");
+      const bellBadge = document.getElementById("topbarBellBadge");
+      if (enqBadge) enqBadge.textContent = String((state.data.enquiries || []).length);
+      if (bellBadge) {
+        const visitsCount = (state.data.websiteVisits || []).filter((v) => (v.event_type || "page_view") === "page_view").length;
+        bellBadge.textContent = String(visitsCount);
+      }
+
       renderSidebar();
       renderActiveModule();
       if (savedScrollY > 0) {
@@ -1980,6 +1993,24 @@
   }
 
   function renderOverview(container) {
+    if (window.MilaModernOverview && typeof window.MilaModernOverview.renderModernOverview === "function") {
+      window.MilaModernOverview.renderModernOverview(container, {
+        state,
+        el,
+        svgIcon,
+        setModule,
+        allowedModules,
+        moduleCount,
+        MODULES,
+        ROLE_LABELS,
+        canWrite,
+        openVacancyModal,
+        openBannerModal,
+        buildAppUsersDirectory,
+        getPromoBanners
+      });
+      return;
+    }
     const d = state.data;
     const cvCount = d.candidates.filter((c) => c.cv_file_name && c.cv_storage_path).length;
     const canManageJobs = canWrite("vacancies");
@@ -8898,6 +8929,70 @@
       sidebarSearchInput.addEventListener("input", (e) => {
         state.sidebarQuery = e.target.value || "";
         renderSidebar();
+      });
+    }
+
+    // Modern Topbar: Theme Switcher (Light Modern default vs Dark Gold), Global Search & Live Badges
+    const THEME_PREF_KEY = "mila_admin_theme_mode";
+    try {
+      const savedTheme = localStorage.getItem(THEME_PREF_KEY);
+      if (savedTheme === "dark") {
+        document.body.classList.remove("theme-modern");
+      } else {
+        document.body.classList.add("theme-modern");
+      }
+    } catch (_) {
+      document.body.classList.add("theme-modern");
+    }
+
+    const themeToggleBtn = document.getElementById("themeToggleBtn");
+    if (themeToggleBtn) {
+      themeToggleBtn.addEventListener("click", () => {
+        const isModern = document.body.classList.toggle("theme-modern");
+        try {
+          localStorage.setItem(THEME_PREF_KEY, isModern ? "modern" : "dark");
+        } catch (_) {}
+        showToast(isModern ? "Switched to Modern Light Dashboard" : "Switched to Dark Gold Executive Theme");
+      });
+    }
+
+    const topbarEnqBtn = document.getElementById("topbarEnqBtn");
+    if (topbarEnqBtn) {
+      topbarEnqBtn.addEventListener("click", () => setModule("enquiries"));
+    }
+
+    const topbarBellBtn = document.getElementById("topbarBellBtn");
+    if (topbarBellBtn) {
+      topbarBellBtn.addEventListener("click", () => setModule("website_visitors"));
+    }
+
+    const topbarAdminChip = document.getElementById("topbarAdminChip");
+    if (topbarAdminChip) {
+      topbarAdminChip.addEventListener("click", openChangePasswordModal);
+    }
+
+    const topbarGlobalSearch = document.getElementById("topbarGlobalSearch");
+    if (topbarGlobalSearch) {
+      topbarGlobalSearch.addEventListener("input", (e) => {
+        const q = e.target.value || "";
+        state.sidebarQuery = q;
+        if (sidebarSearchInput) sidebarSearchInput.value = q;
+        renderSidebar();
+      });
+      topbarGlobalSearch.addEventListener("keydown", (e) => {
+        if (e.key !== "Enter") return;
+        const q = String(topbarGlobalSearch.value || "").trim().toLowerCase();
+        if (!q) return;
+        const match = allowedModules().find(
+          (m) =>
+            m.label.toLowerCase().includes(q) ||
+            (m.desc || "").toLowerCase().includes(q) ||
+            m.id.toLowerCase().includes(q)
+        );
+        if (match) {
+          setModule(match.id);
+          topbarGlobalSearch.blur();
+        }
       });
     }
     const sidebarCloseBtn = document.getElementById("sidebarCloseBtn");

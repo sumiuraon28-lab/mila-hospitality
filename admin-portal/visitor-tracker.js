@@ -387,8 +387,7 @@
       const list = el("div", { style: "display:grid;gap:10px;" });
       filtered.slice(0, 80).forEach((r) => {
         const item = el("div", {
-          style:
-            "padding:12px 14px;border-radius:12px;border:1px solid rgba(212,180,122,0.18);background:rgba(18,16,13,0.72);display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;"
+          className: "vt-feed-row"
         });
 
         const left = el("div", { style: "min-width:200px;flex:1;" });
