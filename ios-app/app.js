@@ -2281,6 +2281,24 @@
         ])
       );
     }
+    directChildren.push(
+      el(
+        "a",
+        {
+          className: "contact-row",
+          href: "https://www.instagram.com/milahospitalityconsultant/",
+          target: "_blank",
+          rel: "noopener noreferrer"
+        },
+        [
+          el("div", { className: "contact-icon", text: "◎" }),
+          el("div", null, [
+            el("div", { style: "font-size:11px;color:#989082;", text: "Instagram" }),
+            el("div", { style: "font-size:15px;font-weight:700;", text: "@milahospitalityconsultant" })
+          ])
+        ]
+      )
+    );
 
     if (!safePhone && !safeEmail) {
       directChildren.push(el("p", { className: "muted-copy", text: "Direct phone and email details will be updated soon by the MILA partner desk." }));

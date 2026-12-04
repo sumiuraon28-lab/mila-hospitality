@@ -24,6 +24,7 @@ copyRecursive(path.join(root, "website"), path.join(outDir, "website"));
 copyRecursive(path.join(root, "admin-portal"), path.join(outDir, "admin-portal"));
 copyRecursive(path.join(root, "ios-app"), path.join(outDir, "ios-app"));
 copyRecursive(path.join(root, "legal"), path.join(outDir, "legal"));
+copyRecursive(path.join(root, "links"), path.join(outDir, "links"));
 copyRecursive(path.join(root, "services"), path.join(outDir, "services"));
 copyRecursive(path.join(root, "guides"), path.join(outDir, "guides"));
 copyRecursive(path.join(root, "whatsapp-catalog"), path.join(outDir, "whatsapp-catalog"));

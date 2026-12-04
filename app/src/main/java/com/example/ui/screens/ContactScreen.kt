@@ -79,6 +79,16 @@ fun ContactUsScreen(
         }
     }
 
+    val openInstagram: () -> Unit = {
+        runCatching {
+            val intent = Intent(
+                Intent.ACTION_VIEW,
+                Uri.parse("https://www.instagram.com/milahospitalityconsultant/")
+            )
+            context.startActivity(intent)
+        }
+    }
+
     LazyColumn(
         modifier = modifier.fillMaxSize(),
         contentPadding = PaddingValues(vertical = 20.dp),
@@ -186,6 +196,42 @@ fun ContactUsScreen(
                                         )
                                     )
                                 }
+                            }
+                        }
+                    }
+
+                    Surface(
+                        color = MilaCharcoalDeep,
+                        shape = MaterialTheme.shapes.medium,
+                        border = BorderStroke(1.dp, MilaGoldSubtle),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("contact_instagram_row")
+                            .clickable(onClick = openInstagram)
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(14.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Public,
+                                contentDescription = "MILA Instagram Profile",
+                                tint = MilaChampagneGold,
+                                modifier = Modifier.size(20.dp)
+                            )
+                            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                Text(
+                                    text = "Instagram",
+                                    style = MaterialTheme.typography.labelSmall.copy(color = MilaWarmStone)
+                                )
+                                Text(
+                                    text = "@milahospitalityconsultant",
+                                    style = MaterialTheme.typography.titleSmall.copy(
+                                        color = MilaIvory,
+                                        fontWeight = FontWeight.SemiBold
+                                    )
+                                )
                             }
                         }
                     }
