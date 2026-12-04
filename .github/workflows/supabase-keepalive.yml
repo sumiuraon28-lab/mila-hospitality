@@ -1,0 +1,63 @@
+name: MILA Supabase Keep-Alive & AI Concierge Monitor
+
+on:
+  schedule:
+    # Runs every 3 days at 04:00 UTC (prevents Supabase Free Tier 7-day inactivity pause)
+    - cron: "0 4 */3 * *"
+  workflow_dispatch:
+
+jobs:
+  keepalive-and-monitor:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ping Supabase Postgres & Monitor AI Concierge Edge Function
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+        run: |
+          set -euo pipefail
+
+          if [ -z "${SUPABASE_URL}" ] || [ -z "${SUPABASE_ANON_KEY}" ]; then
+            echo "ERROR: SUPABASE_URL or SUPABASE_ANON_KEY secret is not configured." >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+
+          BASE_URL="${SUPABASE_URL%/}"
+
+          echo "## MILA Backend Keep-Alive & Health Report" >> "$GITHUB_STEP_SUMMARY"
+          echo "" >> "$GITHUB_STEP_SUMMARY"
+
+          # 1. Keep Supabase Database Active (prevents 7-day auto-pause)
+          DB_STATUS=$(curl -sS -o /tmp/db_ping.json -w "%{http_code}" \
+            -H "apikey: ${SUPABASE_ANON_KEY}" \
+            -H "Authorization: Bearer ${SUPABASE_ANON_KEY}" \
+            "${BASE_URL}/rest/v1/services?select=id&limit=1")
+
+          echo "Supabase REST DB Ping HTTP Status: ${DB_STATUS}"
+          if [ "${DB_STATUS}" -ge 200 ] && [ "${DB_STATUS}" -lt 300 ]; then
+            echo "- **Supabase Database Keep-Alive:** Active (HTTP ${DB_STATUS})" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "- **Supabase Database Keep-Alive:** Failed (HTTP ${DB_STATUS})" >> "$GITHUB_STEP_SUMMARY"
+            cat /tmp/db_ping.json || true
+            exit 1
+          fi
+
+          # 2. Monitor MILA AI Concierge Edge Function / Gemini Quota (non-blocking health check)
+          AI_STATUS=$(curl -sS -o /tmp/ai_ping.json -w "%{http_code}" \
+            -X POST \
+            -H "apikey: ${SUPABASE_ANON_KEY}" \
+            -H "Authorization: Bearer ${SUPABASE_ANON_KEY}" \
+            -H "Content-Type: application/json" \
+            -d '{"messages":[{"role":"user","content":"Hello"}]}' \
+            "${BASE_URL}/functions/v1/mila-ai-concierge" || echo "000")
+
+          echo "MILA AI Concierge Edge Function HTTP Status: ${AI_STATUS}"
+          if [ "${AI_STATUS}" -ge 200 ] && [ "${AI_STATUS}" -lt 300 ]; then
+            echo "- **MILA AI Concierge:** Live & Responding (HTTP ${AI_STATUS})" >> "$GITHUB_STEP_SUMMARY"
+          elif [ "${AI_STATUS}" = "429" ]; then
+            echo "- **MILA AI Concierge:** Rate/Quota Limited (HTTP 429) — awaiting Gemini billing/quota upgrade." >> "$GITHUB_STEP_SUMMARY"
+          elif [ "${AI_STATUS}" = "401" ] || [ "${AI_STATUS}" = "403" ]; then
+            echo "- **MILA AI Concierge:** Reachable & Protected (HTTP ${AI_STATUS} — requires signed-in user JWT)." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "- **MILA AI Concierge:** Warning / Degraded (HTTP ${AI_STATUS}). Check Supabase Edge Function logs." >> "$GITHUB_STEP_SUMMARY"
+          fi

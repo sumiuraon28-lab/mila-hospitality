@@ -104,7 +104,7 @@
 
   function openPartnerWhatsApp(messageText) {
     const rawPhone = (state && state.data && state.data.contact && state.data.contact.phone) || DEFAULT_CONTACT.phone;
-    const digits = String(rawPhone || "+916363262421").replace(/\D/g, "") || "916363262421";
+    const digits = String(rawPhone || "+919187942421").replace(/\D/g, "") || "919187942421";
     const url = "https://wa.me/" + digits + "?text=" + encodeURIComponent(messageText);
     window.open(url, "_blank", "noopener");
   }
@@ -227,8 +227,8 @@
   }
 
   const DEFAULT_CONTACT = {
-    email: "mdkhanrashid2@gmail.com",
-    phone: "+916363262421",
+    email: "info@milahospitalityconsultant.in",
+    phone: "+919187942421",
     responseWindow: "Partner Response Window: Within 1 Business Day (IST)",
     deskNote: "Reach our partner desk directly by phone or email for consultancy mandates, pre-opening advisory, or talent partnerships."
   };

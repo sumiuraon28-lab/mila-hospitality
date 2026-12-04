@@ -70,8 +70,8 @@ fun SitePageContent.toPromoBanner(): PromoBanner {
 const val CONTACT_DETAILS_PAGE_KEY = "contact_details"
 
 data class ContactDetails(
-    val email: String = "mdkhanrashid2@gmail.com",
-    val phone: String = "+916363262421",
+    val email: String = "info@milahospitalityconsultant.in",
+    val phone: String = "+919187942421",
     val responseWindow: String = "Partner Response Window: Within 1 Business Day (IST)",
     val deskNote: String = "Reach our partner desk directly by phone or email for consultancy mandates, pre-opening advisory, or talent partnerships."
 )

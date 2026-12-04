@@ -9,34 +9,19 @@
   let showApplications = true;
 
   function getThemePalette() {
-    const isLight = document.body.classList.contains("theme-modern");
-    return isLight
-      ? {
-          primary: "#4E22C5",
-          secondary: "#17C964",
-          tertiary: "#F53D5C",
-          ring1: "#FF9F1C",
-          ring2: "#17C964",
-          ring3: "#14B8A6",
-          avatarTrack: "rgba(64, 24, 157, 0.14)",
-          dotFill: "#ffffff",
-          iconBg1: "linear-gradient(135deg,#FF8A1E,#FF6229)",
-          iconBg2: "linear-gradient(135deg,#4B18AB,#7B3FE4)",
-          iconBg3: "linear-gradient(135deg,#13C57B,#1FD98C)"
-        }
-      : {
-          primary: "#D6BD96",
-          secondary: "#48B885",
-          tertiary: "#E06D5B",
-          ring1: "#E2C48B",
-          ring2: "#48B885",
-          ring3: "#C89452",
-          avatarTrack: "rgba(214, 189, 150, 0.18)",
-          dotFill: "#191713",
-          iconBg1: "linear-gradient(135deg,#C7A46B,#8B6935)",
-          iconBg2: "linear-gradient(135deg,#5E4425,#3B2915)",
-          iconBg3: "linear-gradient(135deg,#1B4D3A,#113326)"
-        };
+    return {
+      primary: "#D6BD96",
+      secondary: "#48B885",
+      tertiary: "#E06D5B",
+      ring1: "#E8D2AD",
+      ring2: "#48B885",
+      ring3: "#C89452",
+      avatarTrack: "rgba(214, 189, 150, 0.2)",
+      dotFill: "#191713",
+      iconBg1: "linear-gradient(135deg,#C7A46B,#8B6935)",
+      iconBg2: "linear-gradient(135deg,#5E4425,#3B2915)",
+      iconBg3: "linear-gradient(135deg,#1B4D3A,#113326)"
+    };
   }
 
   function svgEl(tag, attrs, children) {
@@ -194,8 +179,8 @@
     const pal = getThemePalette();
     // Subtle soft gradient fills for waves
     const defs = svgEl("defs", null, [
-      svgEl("linearGradient", { id: "mjGradViolet", x1: "0", y1: "0", x2: "0", y2: "1" }, [
-        svgEl("stop", { offset: "0%", "stop-color": pal.primary, "stop-opacity": "0.24" }),
+      svgEl("linearGradient", { id: "mjGradGold", x1: "0", y1: "0", x2: "0", y2: "1" }, [
+        svgEl("stop", { offset: "0%", "stop-color": pal.primary, "stop-opacity": "0.26" }),
         svgEl("stop", { offset: "100%", "stop-color": pal.primary, "stop-opacity": "0.0" })
       ]),
       svgEl("linearGradient", { id: "mjGradEmerald", x1: "0", y1: "0", x2: "0", y2: "1" }, [
@@ -296,7 +281,7 @@
       });
     };
 
-    if (showVisitors) drawSeries("visitors", pal.primary, "url(#mjGradViolet)");
+    if (showVisitors) drawSeries("visitors", pal.primary, "url(#mjGradGold)");
     if (showEnquiries) drawSeries("enquiries", pal.secondary, "url(#mjGradEmerald)");
     if (showApplications) drawSeries("applications", pal.tertiary, null);
 
@@ -381,7 +366,7 @@
     };
 
     // ------------------------------------------------------------------
-    // 1. TOP ROW: 4 Vivid Full-Color KPI Cards (Exact Reference Match!)
+    // 1. TOP ROW: 4 MILA Obsidian & Champagne Gold Luxury KPI Cards
     // ------------------------------------------------------------------
     const topStats = [
       {
@@ -389,14 +374,14 @@
         value: pageViews.length,
         mod: "website_visitors",
         icon: "chart",
-        tone: "mj-stat-violet"
+        tone: "mj-stat-gold"
       },
       {
         label: "Service Enquiries",
         value: (d.enquiries || []).length,
         mod: "enquiries",
         icon: "inbox",
-        tone: "mj-stat-blue"
+        tone: "mj-stat-obsidian"
       },
       {
         label: "Job Applications",
@@ -410,7 +395,7 @@
         value: publishedVacancies.length,
         mod: "vacancies",
         icon: "briefcase",
-        tone: "mj-stat-lime"
+        tone: "mj-stat-bronze"
       }
     ];
 
@@ -587,7 +572,7 @@
       el("div", { className: "mj-chart-head" }, [
         el("div", { className: "mj-chart-title", text: "MILA Live Stats" }),
         el("div", { className: "mj-chart-controls" }, [
-          makeToggle("Visitors", showVisitors, "on-violet", () => {
+          makeToggle("Visitors", showVisitors, "on-gold", () => {
             showVisitors = !showVisitors;
           }),
           makeToggle("Enquiries", showEnquiries, "on-emerald", () => {

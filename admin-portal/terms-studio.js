@@ -191,6 +191,9 @@
   function saveJson(key, value) {
     try {
       window.localStorage.setItem(key, JSON.stringify(value));
+      if (window.MilaBillingCloudSync && typeof window.MilaBillingCloudSync.pushKey === "function") {
+        window.MilaBillingCloudSync.pushKey(key, value);
+      }
       return true;
     } catch {
       return false;

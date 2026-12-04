@@ -1509,6 +1509,19 @@
         tasks.push(safeFetchList("/rest/v1/team_members?order=sort_order.asc").then((r) => (state.data.team = r)));
         tasks.push(safeFetchList("/rest/v1/website_content?order=updated_at.desc").then((r) => (state.data.pages = r)));
       }
+      if (window.MilaBillingCloudSync && typeof window.MilaBillingCloudSync.configure === "function") {
+        window.MilaBillingCloudSync.configure({
+          apiFetch,
+          admin: state.admin,
+          showToast,
+          onCloudUpdated: () => {
+            if (["invoices", "quotations", "terms_pdf"].includes(state.activeModule)) {
+              renderActiveModule();
+            }
+          }
+        });
+        tasks.push(window.MilaBillingCloudSync.pullAllFromCloud().catch(() => {}));
+      }
       await Promise.all(tasks);
 
       // Keep known IDs synced for manual refreshes
@@ -8589,8 +8602,15 @@
   }
 
   function renderClientInvoicesLauncher(container) {
+    if (window.MilaBillingCloudSync && typeof window.MilaBillingCloudSync.renderCloudStatusBanner === "function") {
+      window.MilaBillingCloudSync.renderCloudStatusBanner(container, el, {
+        onRefreshView: () => renderActiveModule()
+      });
+    }
+    const studioHost = el("div");
+    container.appendChild(studioHost);
     if (window.MilaInvoiceStudio && typeof window.MilaInvoiceStudio.render === "function") {
-      window.MilaInvoiceStudio.render(container, {
+      window.MilaInvoiceStudio.render(studioHost, {
         mode: "invoice",
         showToast,
         defaultLogoPath: "./icon-192.png",
@@ -8600,15 +8620,22 @@
       return;
     }
     renderModuleHeader(
-      container,
+      studioHost,
       "MILA Client Invoices",
       "Reload this page to load the MILA Invoice PDF Studio."
     );
   }
 
   function renderClientQuotationsLauncher(container) {
+    if (window.MilaBillingCloudSync && typeof window.MilaBillingCloudSync.renderCloudStatusBanner === "function") {
+      window.MilaBillingCloudSync.renderCloudStatusBanner(container, el, {
+        onRefreshView: () => renderActiveModule()
+      });
+    }
+    const studioHost = el("div");
+    container.appendChild(studioHost);
     if (window.MilaInvoiceStudio && typeof window.MilaInvoiceStudio.render === "function") {
-      window.MilaInvoiceStudio.render(container, {
+      window.MilaInvoiceStudio.render(studioHost, {
         mode: "quotation",
         showToast,
         defaultLogoPath: "./icon-192.png",
@@ -8619,15 +8646,22 @@
       return;
     }
     renderModuleHeader(
-      container,
+      studioHost,
       "MILA Client Quotations",
       "Reload this page to load the MILA Quotation PDF Studio."
     );
   }
 
   function renderTermsPdfLauncher(container) {
+    if (window.MilaBillingCloudSync && typeof window.MilaBillingCloudSync.renderCloudStatusBanner === "function") {
+      window.MilaBillingCloudSync.renderCloudStatusBanner(container, el, {
+        onRefreshView: () => renderActiveModule()
+      });
+    }
+    const studioHost = el("div");
+    container.appendChild(studioHost);
     if (window.MilaTermsStudio && typeof window.MilaTermsStudio.render === "function") {
-      window.MilaTermsStudio.render(container, {
+      window.MilaTermsStudio.render(studioHost, {
         showToast,
         defaultLogoPath: "./icon-192.png",
         adminClients: state.data.clients || [],
@@ -8636,7 +8670,7 @@
       return;
     }
     renderModuleHeader(
-      container,
+      studioHost,
       "MILA Terms & Conditions (PDF)",
       "Reload this page to load the MILA Terms & Conditions PDF Studio."
     );
@@ -8940,30 +8974,12 @@
       });
     }
 
-    // Modern Topbar: Theme Switcher (MILA Obsidian & Gold default, optional Light Modern toggle)
-    const THEME_PREF_KEY = "mila_admin_theme_mode_v2";
+    // Permanently lock MILA Admin Portal to MILA Obsidian Black & Champagne Gold app theme
+    document.body.classList.remove("theme-modern");
     try {
-      const savedTheme = localStorage.getItem(THEME_PREF_KEY);
-      if (savedTheme === "modern") {
-        document.body.classList.add("theme-modern");
-      } else {
-        document.body.classList.remove("theme-modern");
-      }
-    } catch (_) {
-      document.body.classList.remove("theme-modern");
-    }
-
-    const themeToggleBtn = document.getElementById("themeToggleBtn");
-    if (themeToggleBtn) {
-      themeToggleBtn.addEventListener("click", () => {
-        const isModern = document.body.classList.toggle("theme-modern");
-        try {
-          localStorage.setItem(THEME_PREF_KEY, isModern ? "modern" : "obsidian");
-        } catch (_) {}
-        if (state.admin) renderActiveModule();
-        showToast(isModern ? "Switched to Modern Light Colors" : "Switched to MILA Obsidian & Gold Theme");
-      });
-    }
+      localStorage.removeItem("mila_admin_theme_mode");
+      localStorage.removeItem("mila_admin_theme_mode_v2");
+    } catch (_) {}
 
     const topbarEnqBtn = document.getElementById("topbarEnqBtn");
     if (topbarEnqBtn) {

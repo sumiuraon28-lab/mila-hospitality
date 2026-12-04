@@ -1,10 +1,10 @@
-const CACHE_NAME = "mila-ios-pwa-v24";
+const CACHE_NAME = "mila-ios-pwa-v25";
 const SHELL_ASSETS = [
   "./",
   "./index.html",
-  "./styles.css?v=20261202a",
-  "./app.js?v=20261202a",
-  "./ai-concierge.js?v=20261202a",
+  "./styles.css?v=20261204g",
+  "./app.js?v=20261204g",
+  "./ai-concierge.js?v=20261204g",
   "./manifest.json",
   "./apple-touch-icon.png",
   "./icon-192.png",
@@ -47,7 +47,7 @@ self.addEventListener("fetch", (event) => {
     url.pathname.endsWith(".css")
   ) {
     event.respondWith(
-      fetch(req)
+      fetch(req, { cache: "no-cache" })
         .then((res) => {
           if (res && res.ok) {
             const copy = res.clone();

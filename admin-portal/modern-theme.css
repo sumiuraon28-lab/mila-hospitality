@@ -1,298 +1,12 @@
 /* ==========================================================================
-   MILA Executive Admin Portal — Modern Light + Royal Violet Theme
-   Clean Jobie-inspired dashboard shell with curved active sidebar pill,
-   vivid 4-color KPI cards, executive profile donuts, smooth spline chart,
-   and 1-tap Light Modern / Dark Gold theme switching.
+   MILA Executive Admin Portal — Permanent MILA Obsidian Black & Champagne Gold
+   Preserves the modern Jobie-inspired dashboard architecture (4 KPI cards,
+   Executive Profile + 3 donut rings + Recent Activities, smooth wave Activity
+   Stats chart, 2-column Active Vacancies & Quick Studios, topbar search,
+   notification badges & admin chip) locked strictly to MILA's app colors.
    ========================================================================== */
 
-body.theme-modern {
-  --bg-deep: #f4f5f9;
-  --bg-main: #f4f5f9;
-  --bg-surface: #ffffff;
-  --bg-elevated: #f8f9fd;
-  --bg-glass: rgba(244, 245, 249, 0.92);
-
-  --brand: #40189d;
-  --brand-deep: #321080;
-  --brand-bright: #5628c6;
-  --brand-soft: #ede7fa;
-
-  /* Remap legacy gold & ivory variables cleanly so ALL 20+ modules look crisp in Light Modern */
-  --gold: #40189d;
-  --gold-strong: #2d0e76;
-  --gold-bright: #40189d;
-  --gold-muted: rgba(64, 24, 157, 0.28);
-  --gold-subtle: rgba(64, 24, 157, 0.12);
-  --gold-tint: rgba(64, 24, 157, 0.06);
-
-  --ivory: #1b2032;
-  --ivory-muted: #5a6278;
-  --stone: #828a9e;
-  --emerald: #17c964;
-  --terracotta: #f31260;
-  --border: #e6e9f2;
-
-  --radius-sm: 12px;
-  --radius-md: 18px;
-  --radius-lg: 22px;
-  --shadow-card: 0 8px 26px rgba(24, 30, 58, 0.055);
-  --shadow-elevated: 0 20px 50px rgba(24, 30, 58, 0.14);
-
-  background: var(--brand);
-  color: var(--ivory);
-  font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
-}
-
-body.theme-modern .serif {
-  font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
-  font-weight: 700;
-  letter-spacing: -0.02em;
-}
-
-/* ---------- Login Screen in Light Modern ---------- */
-body.theme-modern .login-shell {
-  background:
-    radial-gradient(circle at 18% 12%, rgba(86, 40, 198, 0.22), transparent 45%),
-    radial-gradient(circle at 82% 88%, rgba(42, 161, 246, 0.18), transparent 45%),
-    linear-gradient(135deg, #321080 0%, #40189d 48%, #280d6b 100%);
-}
-
-body.theme-modern .login-card {
-  background: #ffffff;
-  border: 1px solid rgba(255, 255, 255, 0.9);
-  border-radius: 26px;
-  box-shadow: 0 28px 70px rgba(17, 8, 46, 0.42);
-}
-
-body.theme-modern .login-header h1 {
-  color: #1b2032;
-}
-
-body.theme-modern .login-header p {
-  color: #646c84;
-}
-
-body.theme-modern .crest-badge-img {
-  border-color: var(--brand);
-  box-shadow: 0 10px 26px rgba(64, 24, 157, 0.22);
-}
-
-body.theme-modern .info-box {
-  background: #f5f2fd;
-  border-color: #e1d6f8;
-  color: #4b3d7a;
-}
-
-/* ---------- Main App Shell & Rounded Light Workspace ---------- */
-body.theme-modern .admin-shell {
-  background: linear-gradient(180deg, #40189d 0%, #341187 100%);
-  min-height: 100vh;
-}
-
-body.theme-modern .sidebar {
-  width: 268px;
-  background: transparent;
-  border-right: none;
-  color: #ffffff;
-}
-
-body.theme-modern .sidebar-brand {
-  padding: 22px 20px 16px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
-}
-
-body.theme-modern .sidebar-brand .eyebrow {
-  color: #ffffff;
-  font-size: 13px;
-  letter-spacing: 0.4px;
-  font-weight: 800;
-  text-transform: none;
-}
-
-body.theme-modern .sidebar-role-label {
-  color: rgba(255, 255, 255, 0.72);
-  font-size: 11.5px;
-}
-
-body.theme-modern .sidebar-crest-img {
-  border-color: rgba(255, 255, 255, 0.35);
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.25);
-}
-
-body.theme-modern .sidebar .live-micro-pill {
-  background: rgba(23, 201, 100, 0.2);
-  border-color: rgba(74, 242, 148, 0.55);
-  color: #b7ffda;
-}
-
-body.theme-modern .sidebar-search-wrap {
-  padding: 12px 16px 8px;
-}
-
-body.theme-modern .sidebar-search-icon {
-  color: rgba(255, 255, 255, 0.65);
-  left: 28px;
-}
-
-body.theme-modern .sidebar-search-input {
-  background: rgba(255, 255, 255, 0.12);
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  border-radius: 999px;
-  color: #ffffff;
-  padding: 9px 14px 9px 36px;
-}
-
-body.theme-modern .sidebar-search-input::placeholder {
-  color: rgba(255, 255, 255, 0.62);
-}
-
-body.theme-modern .sidebar-search-input:focus {
-  border-color: rgba(255, 255, 255, 0.48);
-  background: rgba(255, 255, 255, 0.18);
-}
-
-body.theme-modern .sidebar-nav {
-  padding: 8px 0 18px 14px;
-  scrollbar-color: rgba(255, 255, 255, 0.22) transparent;
-}
-
-body.theme-modern .nav-group-toggle {
-  color: rgba(255, 255, 255, 0.58);
-  padding: 12px 14px 6px;
-  font-size: 10px;
-  letter-spacing: 1.5px;
-}
-
-body.theme-modern .nav-group-toggle:hover {
-  color: #ffffff;
-}
-
-body.theme-modern .nav-item {
-  color: rgba(255, 255, 255, 0.84);
-  border-radius: 999px 0 0 999px;
-  padding: 11px 16px 11px 16px;
-  margin-bottom: 4px;
-  border: none;
-  font-size: 13.5px;
-  font-weight: 500;
-}
-
-body.theme-modern .nav-icon {
-  color: rgba(255, 255, 255, 0.72);
-}
-
-body.theme-modern .nav-item:hover {
-  background: rgba(255, 255, 255, 0.12);
-  color: #ffffff;
-}
-
-body.theme-modern .nav-item:hover .nav-icon {
-  color: #ffffff;
-}
-
-/* Signature curved white active sidebar pill sticking into light canvas */
-body.theme-modern .nav-item.active {
-  background: #f4f5f9;
-  color: #1b2032;
-  font-weight: 700;
-  border-radius: 999px 0 0 999px;
-  box-shadow: -4px 4px 16px rgba(17, 8, 46, 0.14);
-}
-
-body.theme-modern .nav-item.active::before {
-  display: none;
-}
-
-body.theme-modern .nav-item.active .nav-icon {
-  color: #40189d;
-}
-
-body.theme-modern .nav-count {
-  background: rgba(255, 255, 255, 0.16);
-  border-color: rgba(255, 255, 255, 0.18);
-  color: #ffffff;
-  font-size: 11px;
-}
-
-body.theme-modern .nav-item.active .nav-count {
-  background: #40189d;
-  border-color: #40189d;
-  color: #ffffff;
-}
-
-body.theme-modern .sidebar-footer {
-  background: rgba(20, 6, 56, 0.35);
-  border-top: 1px solid rgba(255, 255, 255, 0.12);
-  padding: 14px 16px 16px;
-}
-
-body.theme-modern .admin-avatar-badge {
-  background: rgba(255, 255, 255, 0.18);
-  border-color: rgba(255, 255, 255, 0.32);
-  color: #ffffff;
-  border-radius: 999px;
-}
-
-body.theme-modern .sidebar-admin-name {
-  color: #ffffff;
-}
-
-body.theme-modern .sidebar-admin-email {
-  color: rgba(255, 255, 255, 0.65);
-}
-
-body.theme-modern .sidebar-footer .btn-outline {
-  background: rgba(255, 255, 255, 0.12);
-  border-color: rgba(255, 255, 255, 0.24);
-  color: #ffffff;
-}
-
-body.theme-modern .sidebar-footer .btn-danger {
-  background: rgba(243, 18, 96, 0.24);
-  border-color: rgba(255, 130, 170, 0.45);
-  color: #ffd7e5;
-}
-
-body.theme-modern .sidebar-close-btn {
-  background: rgba(255, 255, 255, 0.14);
-  border-color: rgba(255, 255, 255, 0.24);
-  color: #ffffff;
-}
-
-/* Rounded Light Main Canvas */
-body.theme-modern .main-area {
-  background: #f4f5f9;
-  border-top-left-radius: 34px;
-  border-bottom-left-radius: 34px;
-  overflow-x: clip;
-  box-shadow: -12px 0 36px rgba(17, 8, 46, 0.18);
-}
-
-/* ---------- Crisp Modern Topbar ---------- */
-body.theme-modern .topbar {
-  background: rgba(244, 245, 249, 0.92);
-  border-bottom: 1px solid #e6e9f2;
-  padding: 14px 28px;
-  min-height: 76px;
-  border-top-left-radius: 34px;
-}
-
-body.theme-modern .topbar-crest-wrap {
-  display: none;
-}
-
-body.theme-modern #topbarGroupLabel {
-  display: none;
-}
-
-body.theme-modern .topbar-module-title {
-  font-size: 22px;
-  font-weight: 800;
-  color: #151929;
-  letter-spacing: -0.02em;
-}
-
-/* Topbar Pill Search, Notification Circles & Profile Chip */
+/* ---------- Topbar Pill Search, Notification Circles & Profile Chip ---------- */
 .topbar-search-box {
   position: relative;
   display: flex;
@@ -320,19 +34,8 @@ body.theme-modern .topbar-module-title {
 
 .topbar-search-input:focus {
   border-color: var(--gold);
+  background: var(--bg-elevated);
   box-shadow: 0 0 0 3px rgba(214, 189, 150, 0.14);
-}
-
-body.theme-modern .topbar-search-input {
-  border-color: transparent;
-  background: #e9ecf4;
-  color: #1b2032;
-}
-
-body.theme-modern .topbar-search-input:focus {
-  background: #ffffff;
-  border-color: #c7b6f2;
-  box-shadow: 0 0 0 3px rgba(64, 24, 157, 0.1);
 }
 
 .topbar-search-icon {
@@ -340,10 +43,6 @@ body.theme-modern .topbar-search-input:focus {
   right: 14px;
   color: var(--stone);
   pointer-events: none;
-}
-
-body.theme-modern .topbar-search-icon {
-  color: #6b7280;
 }
 
 .topbar-circle-btn {
@@ -358,21 +57,15 @@ body.theme-modern .topbar-search-icon {
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  transition: transform 0.14s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+  transition: transform 0.14s ease, border-color 0.15s ease, box-shadow 0.15s ease, color 0.15s ease;
   flex-shrink: 0;
 }
 
-body.theme-modern .topbar-circle-btn {
-  background: #e9ecf4;
-  border-color: transparent;
-  color: #252b40;
-}
-
-body.theme-modern .topbar-circle-btn:hover {
-  background: #ffffff;
-  border-color: #d6ccf5;
-  color: #40189d;
-  box-shadow: 0 6px 16px rgba(64, 24, 157, 0.12);
+.topbar-circle-btn:hover {
+  background: var(--bg-elevated);
+  border-color: var(--gold-muted);
+  color: var(--gold-strong);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.36);
   transform: translateY(-1px);
 }
 
@@ -384,20 +77,14 @@ body.theme-modern .topbar-circle-btn:hover {
   height: 20px;
   padding: 0 5px;
   border-radius: 999px;
-  background: #40189d;
-  color: #ffffff;
+  background: var(--gold);
+  color: #14120e;
   font-size: 10px;
   font-weight: 800;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border: 2px solid #f4f5f9;
-}
-
-body:not(.theme-modern) .topbar-badge-count {
-  background: var(--gold);
-  color: #14120e;
-  border-color: #0d0c0a;
+  border: 2px solid #0b0a08;
 }
 
 .topbar-admin-chip {
@@ -409,19 +96,19 @@ body:not(.theme-modern) .topbar-badge-count {
   cursor: pointer;
   border: 1px solid transparent;
   background: transparent;
-  transition: background-color 0.15s ease;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
 }
 
-body.theme-modern .topbar-admin-chip:hover {
-  background: #ffffff;
-  border-color: #e6e9f2;
+.topbar-admin-chip:hover {
+  background: var(--bg-surface);
+  border-color: var(--border);
 }
 
 .topbar-admin-avatar {
   width: 40px;
   height: 40px;
   border-radius: 999px;
-  background: linear-gradient(135deg, #c7a46b 0%, #8d6b36 100%);
+  background: linear-gradient(135deg, #d6bd96 0%, #8d6b36 100%);
   color: #12100c;
   font-size: 13px;
   font-weight: 800;
@@ -431,13 +118,6 @@ body.theme-modern .topbar-admin-chip:hover {
   border: 2px solid var(--gold-muted);
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
   flex-shrink: 0;
-}
-
-body.theme-modern .topbar-admin-avatar {
-  background: linear-gradient(135deg, #40189d 0%, #6d3be0 100%);
-  color: #ffffff;
-  border-color: #ffffff;
-  box-shadow: 0 4px 12px rgba(64, 24, 157, 0.24);
 }
 
 .topbar-admin-meta {
@@ -458,215 +138,7 @@ body.theme-modern .topbar-admin-avatar {
   white-space: nowrap;
 }
 
-body.theme-modern .live-sync-pill {
-  background: #e7f9ef;
-  border-color: #a9ecc7;
-  color: #0d8c45;
-}
-
-body.theme-modern .live-sync-pill:hover {
-  background: #d5f4e3;
-}
-
-body.theme-modern .live-dot {
-  background: #17c964;
-}
-
-body.theme-modern .icon-btn {
-  background: #ffffff;
-  border-color: #e2e6f0;
-  color: #252b40;
-}
-
-/* ---------- Buttons, Inputs, Cards & Modals in Light Modern ---------- */
-body.theme-modern .btn-gold {
-  background: linear-gradient(135deg, #4d22ba 0%, #3d1698 100%);
-  color: #ffffff;
-  box-shadow: 0 6px 18px rgba(64, 24, 157, 0.24);
-}
-
-body.theme-modern .btn-gold:hover:not(:disabled) {
-  background: linear-gradient(135deg, #5a2cd1 0%, #481cb0 100%);
-}
-
-body.theme-modern .btn-outline {
-  background: #ffffff;
-  border-color: #d6ccf5;
-  color: #40189d;
-}
-
-body.theme-modern .btn-outline:hover:not(:disabled) {
-  background: #f3eefe;
-  border-color: #40189d;
-}
-
-body.theme-modern .btn-ghost {
-  background: #ffffff;
-  border-color: #e2e6f0;
-  color: #464e66;
-}
-
-body.theme-modern .btn-ghost:hover:not(:disabled) {
-  background: #f5f2fd;
-  border-color: #c8b8f2;
-  color: #40189d;
-}
-
-body.theme-modern .btn-danger {
-  background: #fff0f4;
-  border-color: #fbc2d4;
-  color: #d31252;
-}
-
-body.theme-modern .btn-danger:hover:not(:disabled) {
-  background: #ffe1ea;
-}
-
-body.theme-modern .btn-whatsapp {
-  background: #e6f9ee;
-  border-color: #9de5bc;
-  color: #0e8a42;
-}
-
-body.theme-modern .btn-whatsapp:hover {
-  background: #d2f4e0;
-  color: #0a6e34;
-}
-
-body.theme-modern .field input,
-body.theme-modern .field select,
-body.theme-modern .field textarea,
-body.theme-modern .search-input,
-body.theme-modern .filter-select {
-  background: #ffffff;
-  border: 1px solid #dde1ec;
-  color: #1b2032;
-}
-
-body.theme-modern .field input:focus,
-body.theme-modern .field select:focus,
-body.theme-modern .field textarea:focus,
-body.theme-modern .search-input:focus {
-  border-color: #40189d;
-  box-shadow: 0 0 0 3px rgba(64, 24, 157, 0.12);
-}
-
-body.theme-modern .record-card,
-body.theme-modern .hub-card,
-body.theme-modern .hub-panel,
-body.theme-modern .feed-panel,
-body.theme-modern .kpi-card {
-  background: #ffffff;
-  border: 1px solid #eaedf5;
-  box-shadow: var(--shadow-card);
-}
-
-body.theme-modern .feed-panel .record-card,
-body.theme-modern .hub-link {
-  background: #f8f9fd;
-  border-color: #e6e9f2;
-}
-
-body.theme-modern .hub-link:hover {
-  background: #f3eefe;
-  border-color: #c9b7f4;
-}
-
-body.theme-modern .feed-tab {
-  background: #f4f5f9;
-  border-color: #e2e6f0;
-  color: #555d75;
-}
-
-body.theme-modern .feed-tab.active {
-  background: #40189d;
-  border-color: #40189d;
-  color: #ffffff;
-}
-
-body.theme-modern .pill-gold {
-  background: #efe9fc;
-  color: #40189d;
-  border-color: #d6c8f7;
-}
-
-body.theme-modern .pill-emerald {
-  background: #e6f9ee;
-  color: #0e8a42;
-  border-color: #a9ecc7;
-}
-
-body.theme-modern .pill-alert {
-  background: #fff0f4;
-  color: #d31252;
-  border-color: #fbc2d4;
-}
-
-body.theme-modern .pill-muted {
-  background: #eff1f7;
-  color: #5a6278;
-  border-color: #dde1ec;
-}
-
-body.theme-modern .empty-state,
-body.theme-modern .hub-empty-inline {
-  background: #f8f9fd;
-  border-color: #d8ddea;
-  color: #6c748c;
-}
-
-body.theme-modern .modal-backdrop {
-  background: rgba(17, 14, 42, 0.55);
-}
-
-body.theme-modern .modal-box {
-  background: #ffffff;
-  border-color: #e6e9f2;
-}
-
-body.theme-modern .modal-footer {
-  background: #f8f9fd;
-}
-
-body.theme-modern .toast {
-  background: #1b2032;
-  border-color: #40189d;
-  color: #ffffff;
-}
-
-body.theme-modern .hub-kpi {
-  background: #f8f9fd;
-  border-color: #e6e9f2;
-}
-
-body.theme-modern .hub-table th {
-  background: #f3eefe;
-  color: #40189d;
-}
-
-body.theme-modern .hub-table td {
-  border-bottom-color: #eef0f6;
-}
-
-body.theme-modern .review-reply-box {
-  background: #f5f2fd;
-  border-color: #d9cdf7;
-  border-left-color: #40189d;
-}
-
-body.theme-modern .chip-btn {
-  background: #f4f5f9;
-  color: #555d75;
-  border-color: #dde1ec;
-}
-
-body.theme-modern .chip-btn.active {
-  background: #40189d;
-  color: #ffffff;
-  border-color: #40189d;
-}
-
-/* Visitor Tracker Row Styling (works in both Light Modern & Dark Gold) */
+/* ---------- Visitor Tracker Feed Row ---------- */
 .vt-feed-row {
   padding: 13px 15px;
   border-radius: 14px;
@@ -679,24 +151,59 @@ body.theme-modern .chip-btn.active {
   gap: 10px;
 }
 
-/* Mobile Bottom Nav in Light Modern */
-body.theme-modern .mobile-bottom-nav {
-  background: rgba(255, 255, 255, 0.96);
-  border-top: 1px solid #e4e7f2;
-  box-shadow: 0 -8px 28px rgba(24, 30, 58, 0.08);
+/* ---------- Billing Cloud Sync Banner ---------- */
+.cloud-sync-banner {
+  margin-bottom: 16px;
+  padding: 14px 18px;
+  border-radius: 16px;
+  border: 1px solid var(--gold-subtle);
+  background: linear-gradient(135deg, rgba(25, 23, 19, 0.96) 0%, rgba(34, 31, 26, 0.96) 100%);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  box-shadow: var(--shadow-card);
 }
 
-body.theme-modern .mobile-nav-btn {
-  color: #7c849c;
+.cloud-sync-banner.synced {
+  border-color: rgba(72, 184, 133, 0.38);
 }
 
-body.theme-modern .mobile-nav-btn.active {
-  color: #40189d;
+.cloud-sync-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 220px;
+  flex: 1;
+}
+
+.cloud-sync-title {
+  font-size: 13.5px;
   font-weight: 700;
+  color: var(--ivory);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.cloud-sync-sub {
+  font-size: 12px;
+  color: var(--ivory-muted);
+  line-height: 1.45;
+}
+
+.cloud-sync-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
 }
 
 /* ==========================================================================
-   JOBIE-INSPIRED OVERVIEW DASHBOARD COMPONENTS (.mj-*)
+   MILA EXECUTIVE OVERVIEW DASHBOARD COMPONENTS (.mj-*)
+   Locked 100% to MILA Obsidian Black & Champagne Gold Luxury Palette
    ========================================================================== */
 
 .mj-kpi-grid {
@@ -709,18 +216,17 @@ body.theme-modern .mobile-nav-btn.active {
 .mj-stat-card {
   border-radius: 20px;
   padding: 20px 22px;
-  color: #ffffff;
+  color: #f6f3ec;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 14px;
   cursor: pointer;
-  border: none;
   text-align: left;
   font-family: inherit;
   position: relative;
   overflow: hidden;
-  transition: transform 0.16s ease, box-shadow 0.16s ease;
+  transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
 }
 
 .mj-stat-card::after {
@@ -731,74 +237,50 @@ body.theme-modern .mobile-nav-btn.active {
   width: 96px;
   height: 96px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.09);
+  background: rgba(232, 210, 173, 0.09);
   pointer-events: none;
 }
 
 .mj-stat-card:hover {
   transform: translateY(-3px);
+  box-shadow: 0 16px 32px rgba(0, 0, 0, 0.48);
 }
 
-/* Default MILA Obsidian & Champagne Gold Luxury Stat Cards */
-.mj-stat-violet {
+/* MILA Signature Obsidian & Champagne Gold Luxury KPI Cards */
+.mj-stat-gold {
   background: linear-gradient(135deg, #b89458 0%, #8b6935 100%);
-  border: 1px solid rgba(232, 210, 173, 0.45);
+  border: 1px solid rgba(232, 210, 173, 0.5);
   box-shadow: 0 12px 26px rgba(0, 0, 0, 0.38);
 }
 
-.mj-stat-blue {
-  background: linear-gradient(135deg, #2d251b 0%, #1b1711 100%);
-  border: 1px solid rgba(214, 189, 150, 0.34);
+.mj-stat-obsidian {
+  background: linear-gradient(135deg, #2d251b 0%, #191611 100%);
+  border: 1px solid rgba(214, 189, 150, 0.36);
   box-shadow: 0 12px 26px rgba(0, 0, 0, 0.38);
 }
 
 .mj-stat-emerald {
   background: linear-gradient(135deg, #1b4d3a 0%, #113326 100%);
-  border: 1px solid rgba(72, 184, 133, 0.38);
+  border: 1px solid rgba(72, 184, 133, 0.42);
   box-shadow: 0 12px 26px rgba(0, 0, 0, 0.38);
 }
 
-.mj-stat-lime {
+.mj-stat-bronze {
   background: linear-gradient(135deg, #5e4425 0%, #3b2915 100%);
-  border: 1px solid rgba(214, 189, 150, 0.36);
+  border: 1px solid rgba(214, 189, 150, 0.38);
   box-shadow: 0 12px 26px rgba(0, 0, 0, 0.38);
-}
-
-/* Light Modern variant colors (if user switches via toggle) */
-body.theme-modern .mj-stat-violet {
-  background: linear-gradient(135deg, #4b18ab 0%, #5e27c9 100%);
-  border: none;
-  box-shadow: 0 12px 26px rgba(75, 24, 171, 0.28);
-}
-
-body.theme-modern .mj-stat-blue {
-  background: linear-gradient(135deg, #28a0f7 0%, #4cb6ff 100%);
-  border: none;
-  box-shadow: 0 12px 26px rgba(40, 160, 247, 0.28);
-}
-
-body.theme-modern .mj-stat-emerald {
-  background: linear-gradient(135deg, #13c57b 0%, #24dc8f 100%);
-  border: none;
-  box-shadow: 0 12px 26px rgba(19, 197, 123, 0.28);
-}
-
-body.theme-modern .mj-stat-lime {
-  background: linear-gradient(135deg, #7cc62a 0%, #95d943 100%);
-  border: none;
-  box-shadow: 0 12px 26px rgba(124, 198, 42, 0.28);
 }
 
 .mj-stat-icon-box {
   width: 54px;
   height: 54px;
   border-radius: 16px;
-  border: 1.5px solid rgba(255, 255, 255, 0.42);
-  background: rgba(255, 255, 255, 0.14);
+  border: 1.5px solid rgba(232, 210, 173, 0.42);
+  background: rgba(11, 10, 8, 0.24);
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #ffffff;
+  color: #f6f3ec;
   flex-shrink: 0;
 }
 
@@ -812,7 +294,7 @@ body.theme-modern .mj-stat-lime {
 .mj-stat-label {
   font-size: 13px;
   font-weight: 500;
-  color: rgba(255, 255, 255, 0.92);
+  color: rgba(246, 243, 236, 0.92);
   margin-bottom: 4px;
   white-space: nowrap;
 }
@@ -872,9 +354,9 @@ body.theme-modern .mj-stat-lime {
   height: 74px;
   border-radius: 999px;
   overflow: hidden;
-  background: #141816;
+  background: #14120e;
   border: 3px solid var(--bg-surface);
-  box-shadow: 0 6px 18px rgba(64, 24, 157, 0.16);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
 }
 
 .mj-avatar-inner img {
@@ -1059,10 +541,6 @@ body.theme-modern .mj-stat-lime {
   flex-shrink: 0;
 }
 
-body.theme-modern .mj-switch-pill {
-  background: #d5d9e5;
-}
-
 .mj-switch-pill::after {
   content: "";
   position: absolute;
@@ -1071,12 +549,12 @@ body.theme-modern .mj-switch-pill {
   width: 16px;
   height: 16px;
   border-radius: 999px;
-  background: #ffffff;
-  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.24);
+  background: #f6f3ec;
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.34);
   transition: transform 0.16s ease;
 }
 
-.mj-switch-pill.on-violet {
+.mj-switch-pill.on-gold {
   background: #d6bd96;
 }
 .mj-switch-pill.on-emerald {
@@ -1086,17 +564,7 @@ body.theme-modern .mj-switch-pill {
   background: #e06d5b;
 }
 
-body.theme-modern .mj-switch-pill.on-violet {
-  background: #4e22c5;
-}
-body.theme-modern .mj-switch-pill.on-emerald {
-  background: #17c964;
-}
-body.theme-modern .mj-switch-pill.on-coral {
-  background: #f53d5c;
-}
-
-.mj-switch-pill.on-violet::after,
+.mj-switch-pill.on-gold::after,
 .mj-switch-pill.on-emerald::after,
 .mj-switch-pill.on-coral::after {
   transform: translateX(16px);
@@ -1105,7 +573,7 @@ body.theme-modern .mj-switch-pill.on-coral {
 .mj-range-select {
   border-radius: 999px;
   border: 1px solid var(--border);
-  background: var(--bg-surface);
+  background: var(--bg-elevated);
   color: var(--ivory);
   padding: 7px 14px;
   font-size: 12.5px;
@@ -1150,7 +618,7 @@ body.theme-modern .mj-switch-pill.on-coral {
   border-radius: 999px;
 }
 
-/* Featured 2-Column Cards ("Recommended Jobs" style -> MILA Live Vacancies & Quick Launch) */
+/* Featured 2-Column Cards */
 .mj-featured-head {
   display: flex;
   align-items: center;
@@ -1217,17 +685,14 @@ body.theme-modern .mj-switch-pill.on-coral {
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #ffffff;
+  color: #f6f3ec;
+  border: 1px solid rgba(214, 189, 150, 0.34);
   flex-shrink: 0;
 }
 
 .mj-feature-highlight {
   font-size: 14px;
   font-weight: 800;
-  color: #40189d;
-}
-
-body:not(.theme-modern) .mj-feature-highlight {
   color: var(--gold);
 }
 
@@ -1253,17 +718,13 @@ body:not(.theme-modern) .mj-feature-highlight {
 .mj-feature-pill {
   padding: 5px 13px;
   border-radius: 999px;
-  background: #ede7fa;
-  color: #40189d;
+  background: rgba(214, 189, 150, 0.14);
+  border: 1px solid rgba(214, 189, 150, 0.28);
+  color: var(--gold);
   font-size: 11px;
   font-weight: 800;
   letter-spacing: 0.4px;
   text-transform: uppercase;
-}
-
-body:not(.theme-modern) .mj-feature-pill {
-  background: rgba(214, 189, 150, 0.14);
-  color: var(--gold);
 }
 
 .mj-feature-loc {
@@ -1294,26 +755,6 @@ body:not(.theme-modern) .mj-feature-pill {
 }
 
 @media (max-width: 860px) {
-  body.theme-modern .main-area {
-    border-radius: 0;
-    box-shadow: none;
-  }
-  body.theme-modern .topbar {
-    border-radius: 0;
-    padding: 10px 14px;
-    min-height: 62px;
-  }
-  body.theme-modern .topbar-module-title {
-    font-size: 17px;
-  }
-  body.theme-modern .sidebar {
-    background: linear-gradient(180deg, #40189d 0%, #300f7d 100%);
-  }
-  body.theme-modern .nav-item,
-  body.theme-modern .nav-item.active {
-    border-radius: 14px;
-    margin-right: 12px;
-  }
   .topbar-search-box,
   .topbar-admin-meta {
     display: none !important;
