@@ -8,6 +8,37 @@
   let showEnquiries = true;
   let showApplications = true;
 
+  function getThemePalette() {
+    const isLight = document.body.classList.contains("theme-modern");
+    return isLight
+      ? {
+          primary: "#4E22C5",
+          secondary: "#17C964",
+          tertiary: "#F53D5C",
+          ring1: "#FF9F1C",
+          ring2: "#17C964",
+          ring3: "#14B8A6",
+          avatarTrack: "rgba(64, 24, 157, 0.14)",
+          dotFill: "#ffffff",
+          iconBg1: "linear-gradient(135deg,#FF8A1E,#FF6229)",
+          iconBg2: "linear-gradient(135deg,#4B18AB,#7B3FE4)",
+          iconBg3: "linear-gradient(135deg,#13C57B,#1FD98C)"
+        }
+      : {
+          primary: "#D6BD96",
+          secondary: "#48B885",
+          tertiary: "#E06D5B",
+          ring1: "#E2C48B",
+          ring2: "#48B885",
+          ring3: "#C89452",
+          avatarTrack: "rgba(214, 189, 150, 0.18)",
+          dotFill: "#191713",
+          iconBg1: "linear-gradient(135deg,#C7A46B,#8B6935)",
+          iconBg2: "linear-gradient(135deg,#5E4425,#3B2915)",
+          iconBg3: "linear-gradient(135deg,#1B4D3A,#113326)"
+        };
+  }
+
   function svgEl(tag, attrs, children) {
     const node = document.createElementNS(SVG_NS, tag);
     if (attrs) {
@@ -160,15 +191,16 @@
       "aria-label": "MILA Activity Trend Chart"
     });
 
+    const pal = getThemePalette();
     // Subtle soft gradient fills for waves
     const defs = svgEl("defs", null, [
       svgEl("linearGradient", { id: "mjGradViolet", x1: "0", y1: "0", x2: "0", y2: "1" }, [
-        svgEl("stop", { offset: "0%", "stop-color": "#4E22C5", "stop-opacity": "0.18" }),
-        svgEl("stop", { offset: "100%", "stop-color": "#4E22C5", "stop-opacity": "0.0" })
+        svgEl("stop", { offset: "0%", "stop-color": pal.primary, "stop-opacity": "0.24" }),
+        svgEl("stop", { offset: "100%", "stop-color": pal.primary, "stop-opacity": "0.0" })
       ]),
       svgEl("linearGradient", { id: "mjGradEmerald", x1: "0", y1: "0", x2: "0", y2: "1" }, [
-        svgEl("stop", { offset: "0%", "stop-color": "#17C964", "stop-opacity": "0.16" }),
-        svgEl("stop", { offset: "100%", "stop-color": "#17C964", "stop-opacity": "0.0" })
+        svgEl("stop", { offset: "0%", "stop-color": pal.secondary, "stop-opacity": "0.18" }),
+        svgEl("stop", { offset: "100%", "stop-color": pal.secondary, "stop-opacity": "0.0" })
       ])
     ]);
     svg.appendChild(defs);
@@ -253,7 +285,7 @@
           cx: p.x.toFixed(1),
           cy: p.y.toFixed(1),
           r: 4,
-          fill: "#ffffff",
+          fill: pal.dotFill,
           stroke: strokeColor,
           "stroke-width": 2.4
         });
@@ -264,9 +296,9 @@
       });
     };
 
-    if (showVisitors) drawSeries("visitors", "#4E22C5", "url(#mjGradViolet)");
-    if (showEnquiries) drawSeries("enquiries", "#17C964", "url(#mjGradEmerald)");
-    if (showApplications) drawSeries("applications", "#F53D5C", null);
+    if (showVisitors) drawSeries("visitors", pal.primary, "url(#mjGradViolet)");
+    if (showEnquiries) drawSeries("enquiries", pal.secondary, "url(#mjGradEmerald)");
+    if (showApplications) drawSeries("applications", pal.tertiary, null);
 
     return svg;
   }
@@ -413,6 +445,7 @@
     // LEFT COLUMN CARD
     const profileCard = el("div", { className: "mj-profile-card" });
 
+    const pal = getThemePalette();
     const avatarRingWrap = el("div", { className: "mj-avatar-ring" });
     avatarRingWrap.appendChild(
       svgEl("svg", { viewBox: "0 0 96 96", "aria-hidden": "true" }, [
@@ -421,7 +454,7 @@
           cy: 48,
           r: 43,
           fill: "none",
-          stroke: "rgba(64, 24, 157, 0.14)",
+          stroke: pal.avatarTrack,
           "stroke-width": 5
         }),
         svgEl("circle", {
@@ -429,7 +462,7 @@
           cy: 48,
           r: 43,
           fill: "none",
-          stroke: "#4E22C5",
+          stroke: pal.primary,
           "stroke-width": 5,
           "stroke-linecap": "round",
           "stroke-dasharray": "270",
@@ -466,9 +499,9 @@
         el("div", { className: "mj-profile-name", text: adminName }),
         el("div", { className: "mj-profile-role", text: adminRole + " • MILA Hospitality" }),
         el("div", { className: "mj-rings-row" }, [
-          buildDonutRing(el, mobilePct, "#FF9F1C", mobileRingLabel),
-          buildDonutRing(el, jobsPct, "#17C964", "Live Jobs"),
-          buildDonutRing(el, cvPct, "#14B8A6", "CVs Ready")
+          buildDonutRing(el, mobilePct, pal.ring1, mobileRingLabel),
+          buildDonutRing(el, jobsPct, pal.ring2, "Live Jobs"),
+          buildDonutRing(el, cvPct, pal.ring3, "CVs Ready")
         ])
       ])
     );
@@ -576,15 +609,15 @@
     chartCard.appendChild(
       el("div", { className: "mj-chart-legend" }, [
         el("span", { className: "mj-legend-item" }, [
-          el("span", { className: "mj-legend-dot", style: "background:#4E22C5;" }),
+          el("span", { className: "mj-legend-dot", style: "background:" + pal.primary + ";" }),
           el("span", { text: "Website Visitors" })
         ]),
         el("span", { className: "mj-legend-item" }, [
-          el("span", { className: "mj-legend-dot", style: "background:#17C964;" }),
+          el("span", { className: "mj-legend-dot", style: "background:" + pal.secondary + ";" }),
           el("span", { text: "Service Enquiries" })
         ]),
         el("span", { className: "mj-legend-item" }, [
-          el("span", { className: "mj-legend-dot", style: "background:#F53D5C;" }),
+          el("span", { className: "mj-legend-dot", style: "background:" + pal.tertiary + ";" }),
           el("span", { text: "Job Applications" })
         ])
       ])
@@ -635,7 +668,7 @@
         desc: job.summary || job.responsibilities || "Live hospitality opening published on MILA Careers.",
         pill: job.employment_type || "FULL-TIME",
         loc: job.location || "Bengaluru / Pan-India",
-        iconBg: idx === 0 ? "linear-gradient(135deg,#FF8A1E,#FF6229)" : "linear-gradient(135deg,#4B18AB,#7B3FE4)",
+        iconBg: idx === 0 ? pal.iconBg1 : pal.iconBg2,
         icon: "briefcase",
         onClick: () => setModule("vacancies")
       });
@@ -649,7 +682,7 @@
         desc: "Create editable hospitality consultancy invoices, quotations, and terms PDFs ready to share on WhatsApp.",
         pill: "PDF STUDIO",
         loc: "WhatsApp Ready",
-        iconBg: "linear-gradient(135deg,#FF8A1E,#FF6229)",
+        iconBg: pal.iconBg1,
         icon: "layers",
         onClick: () => setModule("invoices")
       });
@@ -663,7 +696,7 @@
         desc: "Monitor live mobile & desktop visitors, Google Search / Instagram sources, and instant WhatsApp button taps.",
         pill: "REAL-TIME",
         loc: "All 9 Pages",
-        iconBg: "linear-gradient(135deg,#13C57B,#1FD98C)",
+        iconBg: pal.iconBg3,
         icon: "chart",
         onClick: () => setModule("website_visitors")
       });

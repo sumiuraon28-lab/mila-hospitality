@@ -295,30 +295,41 @@ body.theme-modern .topbar-module-title {
 /* Topbar Pill Search, Notification Circles & Profile Chip */
 .topbar-search-box {
   position: relative;
-  display: none;
-  align-items: center;
-  width: 260px;
-}
-
-body.theme-modern .topbar-search-box {
   display: flex;
+  align-items: center;
+  width: 240px;
 }
 
 .topbar-search-input {
   width: 100%;
-  height: 42px;
+  height: 40px;
   border-radius: 999px;
-  border: 1px solid transparent;
-  background: #e9ecf4;
-  color: #1b2032;
-  padding: 0 38px 0 18px;
+  border: 1px solid var(--gold-subtle);
+  background: var(--bg-surface);
+  color: var(--ivory);
+  padding: 0 38px 0 16px;
   font-size: 13px;
   font-family: inherit;
   outline: none;
   transition: all 0.16s ease;
 }
 
+.topbar-search-input::placeholder {
+  color: var(--stone);
+}
+
 .topbar-search-input:focus {
+  border-color: var(--gold);
+  box-shadow: 0 0 0 3px rgba(214, 189, 150, 0.14);
+}
+
+body.theme-modern .topbar-search-input {
+  border-color: transparent;
+  background: #e9ecf4;
+  color: #1b2032;
+}
+
+body.theme-modern .topbar-search-input:focus {
   background: #ffffff;
   border-color: #c7b6f2;
   box-shadow: 0 0 0 3px rgba(64, 24, 157, 0.1);
@@ -327,8 +338,12 @@ body.theme-modern .topbar-search-box {
 .topbar-search-icon {
   position: absolute;
   right: 14px;
-  color: #6b7280;
+  color: var(--stone);
   pointer-events: none;
+}
+
+body.theme-modern .topbar-search-icon {
+  color: #6b7280;
 }
 
 .topbar-circle-btn {
@@ -406,16 +421,23 @@ body.theme-modern .topbar-admin-chip:hover {
   width: 40px;
   height: 40px;
   border-radius: 999px;
-  background: linear-gradient(135deg, #40189d 0%, #6d3be0 100%);
-  color: #ffffff;
+  background: linear-gradient(135deg, #c7a46b 0%, #8d6b36 100%);
+  color: #12100c;
   font-size: 13px;
   font-weight: 800;
   display: flex;
   align-items: center;
   justify-content: center;
-  border: 2px solid #ffffff;
-  box-shadow: 0 4px 12px rgba(64, 24, 157, 0.24);
+  border: 2px solid var(--gold-muted);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
   flex-shrink: 0;
+}
+
+body.theme-modern .topbar-admin-avatar {
+  background: linear-gradient(135deg, #40189d 0%, #6d3be0 100%);
+  color: #ffffff;
+  border-color: #ffffff;
+  box-shadow: 0 4px 12px rgba(64, 24, 157, 0.24);
 }
 
 .topbar-admin-meta {
@@ -717,23 +739,53 @@ body.theme-modern .mobile-nav-btn.active {
   transform: translateY(-3px);
 }
 
+/* Default MILA Obsidian & Champagne Gold Luxury Stat Cards */
 .mj-stat-violet {
-  background: linear-gradient(135deg, #4b18ab 0%, #5e27c9 100%);
-  box-shadow: 0 12px 26px rgba(75, 24, 171, 0.28);
+  background: linear-gradient(135deg, #b89458 0%, #8b6935 100%);
+  border: 1px solid rgba(232, 210, 173, 0.45);
+  box-shadow: 0 12px 26px rgba(0, 0, 0, 0.38);
 }
 
 .mj-stat-blue {
-  background: linear-gradient(135deg, #28a0f7 0%, #4cb6ff 100%);
-  box-shadow: 0 12px 26px rgba(40, 160, 247, 0.28);
+  background: linear-gradient(135deg, #2d251b 0%, #1b1711 100%);
+  border: 1px solid rgba(214, 189, 150, 0.34);
+  box-shadow: 0 12px 26px rgba(0, 0, 0, 0.38);
 }
 
 .mj-stat-emerald {
-  background: linear-gradient(135deg, #13c57b 0%, #24dc8f 100%);
-  box-shadow: 0 12px 26px rgba(19, 197, 123, 0.28);
+  background: linear-gradient(135deg, #1b4d3a 0%, #113326 100%);
+  border: 1px solid rgba(72, 184, 133, 0.38);
+  box-shadow: 0 12px 26px rgba(0, 0, 0, 0.38);
 }
 
 .mj-stat-lime {
+  background: linear-gradient(135deg, #5e4425 0%, #3b2915 100%);
+  border: 1px solid rgba(214, 189, 150, 0.36);
+  box-shadow: 0 12px 26px rgba(0, 0, 0, 0.38);
+}
+
+/* Light Modern variant colors (if user switches via toggle) */
+body.theme-modern .mj-stat-violet {
+  background: linear-gradient(135deg, #4b18ab 0%, #5e27c9 100%);
+  border: none;
+  box-shadow: 0 12px 26px rgba(75, 24, 171, 0.28);
+}
+
+body.theme-modern .mj-stat-blue {
+  background: linear-gradient(135deg, #28a0f7 0%, #4cb6ff 100%);
+  border: none;
+  box-shadow: 0 12px 26px rgba(40, 160, 247, 0.28);
+}
+
+body.theme-modern .mj-stat-emerald {
+  background: linear-gradient(135deg, #13c57b 0%, #24dc8f 100%);
+  border: none;
+  box-shadow: 0 12px 26px rgba(19, 197, 123, 0.28);
+}
+
+body.theme-modern .mj-stat-lime {
   background: linear-gradient(135deg, #7cc62a 0%, #95d943 100%);
+  border: none;
   box-shadow: 0 12px 26px rgba(124, 198, 42, 0.28);
 }
 
@@ -1000,11 +1052,15 @@ body.theme-modern .mobile-nav-btn.active {
   width: 36px;
   height: 20px;
   border-radius: 999px;
-  background: #d5d9e5;
+  background: #353027;
   position: relative;
   transition: background-color 0.16s ease;
   display: inline-block;
   flex-shrink: 0;
+}
+
+body.theme-modern .mj-switch-pill {
+  background: #d5d9e5;
 }
 
 .mj-switch-pill::after {
@@ -1016,17 +1072,27 @@ body.theme-modern .mobile-nav-btn.active {
   height: 16px;
   border-radius: 999px;
   background: #ffffff;
-  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.24);
   transition: transform 0.16s ease;
 }
 
 .mj-switch-pill.on-violet {
-  background: #4e22c5;
+  background: #d6bd96;
 }
 .mj-switch-pill.on-emerald {
-  background: #17c964;
+  background: #48b885;
 }
 .mj-switch-pill.on-coral {
+  background: #e06d5b;
+}
+
+body.theme-modern .mj-switch-pill.on-violet {
+  background: #4e22c5;
+}
+body.theme-modern .mj-switch-pill.on-emerald {
+  background: #17c964;
+}
+body.theme-modern .mj-switch-pill.on-coral {
   background: #f53d5c;
 }
 

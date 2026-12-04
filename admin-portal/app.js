@@ -8940,17 +8940,17 @@
       });
     }
 
-    // Modern Topbar: Theme Switcher (Light Modern default vs Dark Gold), Global Search & Live Badges
-    const THEME_PREF_KEY = "mila_admin_theme_mode";
+    // Modern Topbar: Theme Switcher (MILA Obsidian & Gold default, optional Light Modern toggle)
+    const THEME_PREF_KEY = "mila_admin_theme_mode_v2";
     try {
       const savedTheme = localStorage.getItem(THEME_PREF_KEY);
-      if (savedTheme === "dark") {
-        document.body.classList.remove("theme-modern");
-      } else {
+      if (savedTheme === "modern") {
         document.body.classList.add("theme-modern");
+      } else {
+        document.body.classList.remove("theme-modern");
       }
     } catch (_) {
-      document.body.classList.add("theme-modern");
+      document.body.classList.remove("theme-modern");
     }
 
     const themeToggleBtn = document.getElementById("themeToggleBtn");
@@ -8958,9 +8958,10 @@
       themeToggleBtn.addEventListener("click", () => {
         const isModern = document.body.classList.toggle("theme-modern");
         try {
-          localStorage.setItem(THEME_PREF_KEY, isModern ? "modern" : "dark");
+          localStorage.setItem(THEME_PREF_KEY, isModern ? "modern" : "obsidian");
         } catch (_) {}
-        showToast(isModern ? "Switched to Modern Light Dashboard" : "Switched to Dark Gold Executive Theme");
+        if (state.admin) renderActiveModule();
+        showToast(isModern ? "Switched to Modern Light Colors" : "Switched to MILA Obsidian & Gold Theme");
       });
     }
 
