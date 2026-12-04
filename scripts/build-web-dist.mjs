@@ -32,6 +32,7 @@ copyRecursive(path.join(root, "src/assets/images"), path.join(outDir, "whatsapp-
 copyFileSafe("index.html", "index.html");
 copyFileSafe("robots.txt", "robots.txt");
 copyFileSafe("sitemap.xml", "sitemap.xml");
+copyFileSafe("llms.txt", "llms.txt");
 copyFileSafe("CNAME", "CNAME");
 
 const imageCopies = [

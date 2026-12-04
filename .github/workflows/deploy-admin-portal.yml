@@ -17,6 +17,7 @@ on:
       - "index.html"
       - "robots.txt"
       - "sitemap.xml"
+      - "llms.txt"
       - "CNAME"
       - ".github/workflows/deploy-admin-portal.yml"
   workflow_dispatch:
@@ -96,6 +97,7 @@ jobs:
           cp index.html _pages_dist/index.html
           [ -f robots.txt ] && cp robots.txt _pages_dist/robots.txt || true
           [ -f sitemap.xml ] && cp sitemap.xml _pages_dist/sitemap.xml || true
+          [ -f llms.txt ] && cp llms.txt _pages_dist/llms.txt || true
           if [ -f CNAME ]; then
             cp CNAME _pages_dist/CNAME
           fi
