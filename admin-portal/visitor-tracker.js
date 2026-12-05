@@ -40,10 +40,22 @@
   const FRIENDLY_PAGES = {
     "/": "Homepage (MILA Flagship)",
     "/index.html": "Homepage (MILA Flagship)",
-    "/services/cafe-restaurant-setup-bangalore.html": "Service: Café & Restaurant Setup",
+    "/links/": "Official MILA Links Hub",
+    "/links/index.html": "Official MILA Links Hub",
+    "/ios-app/": "iOS / Web Client App",
+    "/services/cafe-restaurant-setup-bangalore.html": "Service: Café & Restaurant Setup (BLR)",
+    "/services/hotel-pre-opening-consultant-india.html": "Service: Hotel & Resort Pre-Opening (India)",
+    "/services/bar-nightlife-setup-consultant.html": "Service: Bar, Pub & Nightlife Setup",
     "/services/menu-mixology-consultant.html": "Service: Menu & Mixology Setup",
-    "/services/hospitality-staff-hiring-bangalore.html": "Service: Hospitality Staff Hiring",
+    "/services/hospitality-staff-hiring-bangalore.html": "Service: Hospitality Staff Hiring (BLR)",
+    "/services/pan-india-hospitality-recruitment-consultant.html": "Service: Pan-India Hospitality Hiring",
+    "/services/hospitality-consultant-guwahati-northeast.html": "City: Guwahati & Northeast India",
+    "/services/hospitality-consultant-hyderabad.html": "City: Hyderabad & Telangana",
+    "/services/hospitality-consultant-ranchi-jharkhand.html": "City: Ranchi & Jharkhand",
     "/guides/cost-to-open-cafe-restaurant-bangalore.html": "Guide: Bengaluru Setup Cost (2026)",
+    "/guides/bar-pub-license-setup-cost-bangalore.html": "Guide: Bar & Pub License Cost",
+    "/guides/boutique-hotel-resort-setup-cost-india.html": "Guide: Boutique Hotel & Resort Cost",
+    "/guides/commercial-kitchen-equipment-cost-india.html": "Guide: Commercial Kitchen Cost",
     "/guides/restaurant-staff-hiring-salary-guide-bangalore.html": "Guide: Bengaluru Staff Salary",
     "/guides/restaurant-menu-engineering-food-cost-guide.html": "Guide: Menu & Food Cost Control"
   };
@@ -269,7 +281,7 @@
       ["today", "Today"],
       ["7d", "Last 7 Days"],
       ["30d", "Last 30 Days"],
-      ["all", "All (500)"]
+      ["all", "All (" + allRows.length + ")"]
     ].forEach(([val, label]) => {
       rangeWrap.appendChild(
         el("button", {

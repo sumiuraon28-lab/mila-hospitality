@@ -1485,15 +1485,24 @@
             })
         );
         tasks.push(
-          apiFetch("/rest/v1/website_visits?order=created_at.desc&limit=500")
-            .then((r) => {
-              state.websiteVisitsTableReady = true;
-              state.data.websiteVisits = Array.isArray(r) ? r : [];
-            })
-            .catch(() => {
-              state.websiteVisitsTableReady = false;
-              state.data.websiteVisits = [];
-            })
+          (async () => {
+            const pageSize = 1000;
+            const maxRows = 10000;
+            const collected = [];
+            for (let offset = 0; offset < maxRows; offset += pageSize) {
+              const batch = await apiFetch(
+                `/rest/v1/website_visits?order=created_at.desc&limit=${pageSize}&offset=${offset}`
+              );
+              if (!Array.isArray(batch) || batch.length === 0) break;
+              collected.push(...batch);
+              if (batch.length < pageSize) break;
+            }
+            state.websiteVisitsTableReady = true;
+            state.data.websiteVisits = collected;
+          })().catch(() => {
+            state.websiteVisitsTableReady = false;
+            state.data.websiteVisits = [];
+          })
         );
       }
       if (["SUPER_ADMIN", "RECRUITMENT_ADMIN", "REPORTING_ADMIN"].includes(role)) {
