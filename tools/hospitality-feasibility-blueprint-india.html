@@ -1,0 +1,1207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Free India Hospitality Cost, ROI &amp; Feasibility Blueprint Calculator (2026) | MILA</title>
+  <meta
+    name="description"
+    content="Free interactive 2026 India Caf&eacute;, Restaurant, Bar, Pub &amp; Hotel Feasibility Blueprint Generator by MILA Hospitality Consultant. Calculate city-wise CAPEX, monthly break-even, staffing roster, state liquor/FSSAI licenses &amp; print a 1-page investor PDF."
+  />
+  <meta
+    name="keywords"
+    content="restaurant setup cost calculator India, cafe setup cost calculator India, bar and pub setup budget India, hotel pre-opening cost calculator India, restaurant ROI break even calculator India, hospitality feasibility blueprint India, food cost and rent ratio calculator India, MILA Hospitality Consultant"
+  />
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+  <link rel="canonical" href="https://milahospitalityconsultant.in/tools/hospitality-feasibility-blueprint-india.html" />
+  <meta property="og:locale" content="en_IN" />
+  <meta property="og:site_name" content="MILA Hospitality Consultant" />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="Free 2026 India Caf&eacute;, Restaurant, Bar &amp; Hotel Feasibility Blueprint Generator | MILA" />
+  <meta
+    property="og:description"
+    content="Pick your Indian city, format &amp; size to generate an instant CAPEX budget, rent-health check, opening team roster, state license checklist &amp; printable 1-page investor blueprint."
+  />
+  <meta property="og:url" content="https://milahospitalityconsultant.in/tools/hospitality-feasibility-blueprint-india.html" />
+  <meta property="og:image" content="https://milahospitalityconsultant.in/assets/hero-hotel.jpg" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="India Hospitality Feasibility &amp; Cost Calculator (2026) | MILA" />
+  <meta
+    name="twitter:description"
+    content="Instant city-wise CAPEX, monthly P&amp;L, staffing headcount, state licenses &amp; printable feasibility blueprint for caf&eacute;s, restaurants, bars, pubs &amp; hotels across India."
+  />
+  <meta name="twitter:image" content="https://milahospitalityconsultant.in/assets/hero-hotel.jpg" />
+  <meta name="theme-color" content="#090807" />
+  <link rel="icon" type="image/jpeg" href="../assets/mila-crest.jpg" />
+  <link rel="apple-touch-icon" href="../assets/mila-crest.jpg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="../website/styles.css?v=20261204i" />
+  <style>
+    .tool-header {
+      position: sticky;
+      top: 0;
+      z-index: 90;
+      background: rgba(9, 8, 7, 0.94);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border-bottom: 1px solid var(--border);
+    }
+    .tool-nav-links {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      flex-wrap: wrap;
+    }
+    .tool-nav-links a {
+      font-size: 0.85rem;
+      color: var(--ivory-muted);
+      transition: color 0.2s ease;
+    }
+    .tool-nav-links a:hover,
+    .tool-nav-links a.active {
+      color: var(--gold-bright);
+    }
+    .tool-hero {
+      padding: 48px 0 36px;
+      border-bottom: 1px solid var(--border);
+    }
+    .breadcrumb {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.82rem;
+      color: var(--stone);
+      margin-bottom: 14px;
+    }
+    .breadcrumb a:hover {
+      color: var(--gold-bright);
+    }
+    .tool-title {
+      font-family: var(--font-display);
+      font-size: clamp(2.15rem, 4.2vw, 3.45rem);
+      line-height: 1.08;
+      font-weight: 600;
+      margin: 10px 0 14px;
+      color: var(--ivory);
+    }
+    .tool-title em {
+      color: var(--gold-bright);
+      font-style: italic;
+    }
+    .tool-lead {
+      font-size: 1rem;
+      color: var(--ivory-muted);
+      max-width: 760px;
+      margin: 0;
+    }
+    .workspace-section {
+      padding: 40px 0 64px;
+      border-bottom: 1px solid var(--border);
+    }
+    .calc-shell {
+      display: grid;
+      grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.25fr);
+      gap: 24px;
+      align-items: start;
+    }
+    .calc-panel,
+    .report-panel {
+      background: linear-gradient(180deg, rgba(26, 23, 19, 0.95), rgba(15, 13, 10, 0.96));
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-lg);
+      padding: 26px;
+      box-shadow: var(--shadow-lg);
+    }
+    .panel-kicker {
+      font-size: 0.74rem;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--gold-bright);
+      font-weight: 600;
+      margin-bottom: 6px;
+    }
+    .panel-heading {
+      font-family: var(--font-display);
+      font-size: 1.65rem;
+      margin: 0 0 18px;
+      color: var(--ivory);
+    }
+    .ctrl-group {
+      margin-bottom: 18px;
+    }
+    .ctrl-label {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--ivory);
+      margin-bottom: 8px;
+    }
+    .ctrl-val-pill {
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: var(--gold-faint);
+      border: 1px solid var(--border);
+      color: var(--gold-bright);
+      font-size: 0.8rem;
+      font-weight: 600;
+    }
+    .ctrl-select,
+    .ctrl-input {
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-strong);
+      background: #12100d;
+      color: var(--ivory);
+      font-size: 0.94rem;
+      font-family: inherit;
+    }
+    .ctrl-select:focus,
+    .ctrl-input:focus {
+      outline: none;
+      border-color: var(--gold-bright);
+    }
+    .format-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+    .format-btn {
+      text-align: left;
+      padding: 12px 14px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: rgba(18, 16, 13, 0.9);
+      color: var(--ivory-muted);
+      cursor: pointer;
+      transition: all 0.2s ease;
+      font-family: inherit;
+    }
+    .format-btn strong {
+      display: block;
+      color: var(--ivory);
+      font-size: 0.9rem;
+      margin-bottom: 2px;
+    }
+    .format-btn span {
+      font-size: 0.75rem;
+      color: var(--stone);
+    }
+    .format-btn.active {
+      border-color: var(--gold-bright);
+      background: rgba(212, 180, 122, 0.14);
+      box-shadow: 0 0 0 1px rgba(212, 180, 122, 0.35);
+    }
+    .format-btn.active strong {
+      color: var(--gold-bright);
+    }
+    .tier-row {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+    }
+    .tier-btn {
+      padding: 10px 8px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: rgba(18, 16, 13, 0.9);
+      color: var(--ivory-muted);
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+      font-family: inherit;
+    }
+    .tier-btn.active {
+      border-color: var(--gold-bright);
+      background: var(--gold-faint);
+      color: var(--gold-bright);
+    }
+    .ctrl-range {
+      width: 100%;
+      accent-color: #d4b47a;
+      cursor: pointer;
+    }
+    .range-hints {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.74rem;
+      color: var(--stone);
+      margin-top: 4px;
+    }
+    .report-top-bar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 14px;
+      padding-bottom: 18px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 20px;
+    }
+    .report-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: rgba(212, 180, 122, 0.12);
+      border: 1px solid var(--border);
+      color: var(--gold-bright);
+      font-size: 0.78rem;
+      font-weight: 600;
+    }
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+      margin-bottom: 20px;
+    }
+    .kpi-box {
+      background: rgba(14, 12, 10, 0.9);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 16px;
+    }
+    .kpi-box.highlight {
+      border-color: var(--gold);
+      background: linear-gradient(135deg, rgba(212, 180, 122, 0.12), rgba(14, 12, 10, 0.95));
+    }
+    .kpi-label {
+      font-size: 0.76rem;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--stone);
+      margin-bottom: 6px;
+    }
+    .kpi-value {
+      font-family: var(--font-display);
+      font-size: clamp(1.55rem, 2.4vw, 2.05rem);
+      font-weight: 700;
+      color: var(--gold-bright);
+      line-height: 1.1;
+    }
+    .kpi-sub {
+      font-size: 0.78rem;
+      color: var(--ivory-muted);
+      margin-top: 5px;
+    }
+    .health-banner {
+      padding: 14px 16px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      margin-bottom: 20px;
+      font-size: 0.87rem;
+      line-height: 1.45;
+    }
+    .health-banner.good {
+      background: rgba(34, 197, 94, 0.1);
+      border-color: rgba(34, 197, 94, 0.35);
+      color: #d9f99d;
+    }
+    .health-banner.warn {
+      background: rgba(245, 158, 11, 0.12);
+      border-color: rgba(245, 158, 11, 0.4);
+      color: #fde68a;
+    }
+    .health-banner.risk {
+      background: rgba(239, 68, 68, 0.12);
+      border-color: rgba(239, 68, 68, 0.42);
+      color: #fecaca;
+    }
+    .sub-block {
+      margin-top: 20px;
+      padding-top: 18px;
+      border-top: 1px solid var(--border);
+    }
+    .sub-block h3 {
+      font-family: var(--font-display);
+      font-size: 1.32rem;
+      margin: 0 0 12px;
+      color: var(--ivory);
+    }
+    .bar-row {
+      margin-bottom: 12px;
+    }
+    .bar-meta {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.84rem;
+      margin-bottom: 5px;
+      color: var(--ivory-muted);
+    }
+    .bar-meta strong {
+      color: var(--ivory);
+    }
+    .bar-track {
+      height: 8px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.08);
+      overflow: hidden;
+    }
+    .bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #b89152, #e8cc96);
+    }
+    .two-col-detail {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+      margin-top: 20px;
+      padding-top: 18px;
+      border-top: 1px solid var(--border);
+    }
+    .detail-box {
+      background: rgba(14, 12, 10, 0.82);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 16px;
+    }
+    .detail-box h4 {
+      font-family: var(--font-display);
+      font-size: 1.2rem;
+      margin: 0 0 10px;
+      color: var(--gold-bright);
+    }
+    .detail-list {
+      margin: 0;
+      padding-left: 18px;
+      color: var(--ivory-muted);
+      font-size: 0.84rem;
+    }
+    .detail-list li {
+      margin-bottom: 6px;
+    }
+    .action-stack {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-top: 22px;
+      padding-top: 18px;
+      border-top: 1px solid var(--border);
+    }
+    .seo-section {
+      padding: 56px 0;
+      border-bottom: 1px solid var(--border);
+    }
+    .snippet-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 18px;
+      margin-top: 24px;
+    }
+    .snippet-card {
+      background: rgba(22, 19, 15, 0.9);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 22px;
+    }
+    .snippet-card h3 {
+      font-family: var(--font-display);
+      font-size: 1.38rem;
+      margin: 0 0 8px;
+      color: var(--gold-bright);
+    }
+    .snippet-card p {
+      margin: 0;
+      font-size: 0.9rem;
+      color: var(--ivory-muted);
+    }
+    .faq-list {
+      display: grid;
+      gap: 12px;
+      margin-top: 22px;
+    }
+    .faq-item {
+      background: rgba(26, 23, 19, 0.85);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 16px 20px;
+    }
+    .faq-item summary {
+      cursor: pointer;
+      font-weight: 600;
+      color: var(--ivory);
+      list-style: none;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+    .faq-item summary::-webkit-details-marker {
+      display: none;
+    }
+    .faq-item summary::after {
+      content: "+";
+      color: var(--gold-bright);
+      font-size: 1.25rem;
+    }
+    .faq-item[open] summary::after {
+      content: "−";
+    }
+    .faq-item p {
+      margin: 10px 0 0;
+      color: var(--ivory-muted);
+      font-size: 0.9rem;
+    }
+    .print-only-footer {
+      display: none;
+    }
+    @media (max-width: 960px) {
+      .calc-shell,
+      .two-col-detail,
+      .snippet-grid {
+        grid-template-columns: 1fr;
+      }
+      .tool-nav-links {
+        display: none;
+      }
+    }
+    @media (max-width: 560px) {
+      .kpi-grid,
+      .format-grid {
+        grid-template-columns: 1fr;
+      }
+      .calc-panel,
+      .report-panel {
+        padding: 18px;
+      }
+    }
+    @media print {
+      body {
+        background: #ffffff !important;
+        color: #111111 !important;
+      }
+      .tool-header,
+      .tool-hero,
+      .calc-panel,
+      .action-stack,
+      .seo-section,
+      .floating-concierge,
+      .site-footer {
+        display: none !important;
+      }
+      .workspace-section {
+        padding: 0 !important;
+        border: none !important;
+      }
+      .calc-shell {
+        display: block !important;
+      }
+      .report-panel {
+        background: #ffffff !important;
+        color: #111111 !important;
+        border: 2px solid #b89152 !important;
+        box-shadow: none !important;
+        padding: 20px !important;
+      }
+      .panel-heading,
+      .sub-block h3,
+      .bar-meta strong,
+      .detail-box h4 {
+        color: #111111 !important;
+      }
+      .kpi-box,
+      .detail-box {
+        background: #faf8f4 !important;
+        border: 1px solid #d4b47a !important;
+      }
+      .kpi-value {
+        color: #8a6427 !important;
+      }
+      .kpi-label,
+      .kpi-sub,
+      .bar-meta,
+      .detail-list {
+        color: #333333 !important;
+      }
+      .health-banner {
+        background: #faf6ee !important;
+        color: #222222 !important;
+        border: 1px solid #b89152 !important;
+      }
+      .print-only-footer {
+        display: block !important;
+        margin-top: 18px;
+        padding-top: 12px;
+        border-top: 1px solid #cccccc;
+        font-size: 0.82rem;
+        color: #333333;
+      }
+    }
+  </style>
+  <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@graph": [
+        {
+          "@type": "WebApplication",
+          "@id": "https://milahospitalityconsultant.in/tools/hospitality-feasibility-blueprint-india.html#app",
+          "name": "MILA India Hospitality Feasibility, Cost & ROI Blueprint Calculator (2026)",
+          "applicationCategory": "BusinessApplication",
+          "operatingSystem": "All",
+          "isAccessibleForFree": true,
+          "url": "https://milahospitalityconsultant.in/tools/hospitality-feasibility-blueprint-india.html",
+          "description": "Free interactive 2026 Indian hospitality feasibility generator calculating city-wise CAPEX, monthly break-even, rent-to-revenue health, opening team roster, state liquor/FSSAI licenses, and printable 1-page investor blueprints for cafés, restaurants, bars, pubs, and hotels.",
+          "provider": {
+            "@type": "ProfessionalService",
+            "name": "MILA Hospitality Consultant",
+            "url": "https://milahospitalityconsultant.in/",
+            "telephone": "+919187942421",
+            "email": "info@milahospitalityconsultant.in",
+            "sameAs": [
+              "https://www.instagram.com/milahospitalityconsultant/",
+              "https://www.linkedin.com/in/mila-hospitality-consultant-604521454/",
+              "https://www.crunchbase.com/organization/mila-hospitality-consultant"
+            ]
+          }
+        },
+        {
+          "@type": "BreadcrumbList",
+          "itemListElement": [
+            { "@type": "ListItem", "position": 1, "name": "MILA Hospitality Consultant", "item": "https://milahospitalityconsultant.in/" },
+            { "@type": "ListItem", "position": 2, "name": "Pan-India Hospitality Consultant", "item": "https://milahospitalityconsultant.in/services/hospitality-consultant-india.html" },
+            { "@type": "ListItem", "position": 3, "name": "2026 India Feasibility Blueprint Calculator", "item": "https://milahospitalityconsultant.in/tools/hospitality-feasibility-blueprint-india.html" }
+          ]
+        },
+        {
+          "@type": "FAQPage",
+          "mainEntity": [
+            {
+              "@type": "Question",
+              "name": "How much does it cost to open a café, restaurant, bar, or boutique hotel in India in 2026?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "In 2026, typical Indian hospitality setup budgets range from ₹25 Lakhs–₹90 Lakhs for a specialty café, ₹65 Lakhs–₹2.8 Crores for a full-service restaurant, ₹1.2 Crores–₹6+ Crores for a bar, pub, or lounge (including state excise), and ₹6 Crores–₹35+ Crores for a 20-to-60-key boutique hotel or resort."
+              }
+            },
+            {
+              "@type": "Question",
+              "name": "What is the ideal rent-to-revenue ratio for a profitable restaurant or café in India?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "Healthy Indian cafés, restaurants, and bars keep monthly rent between 8% and 14% of projected monthly revenue. Once rent crosses 18% of revenue, net profitability becomes severely pressured even with high footfall."
+              }
+            },
+            {
+              "@type": "Question",
+              "name": "What are the ideal food cost, pour cost, and labor cost percentages in India?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "Well-engineered Indian hospitality venues target 24%–30% food cost, 18%–23% bar pour cost, and 16%–22% total staffing payroll so net EBITDA stays between 18% and 28%."
+              }
+            }
+          ]
+        }
+      ]
+    }
+  </script>
+</head>
+<body>
+  <header class="tool-header">
+    <div class="container nav-inner">
+      <a href="../index.html" class="brand-lockup" aria-label="MILA Hospitality Consultant Home">
+        <img src="../assets/mila-crest.jpg" alt="MILA Hospitality Consultant Crest" class="brand-crest" />
+        <span class="brand-text">
+          <span class="brand-name">MILA</span>
+          <span class="brand-sub">Hospitality Consultant</span>
+        </span>
+      </a>
+      <nav class="tool-nav-links" aria-label="Tool Navigation">
+        <a href="../index.html">Home</a>
+        <a href="./hospitality-feasibility-blueprint-india.html" class="active">2026 Cost &amp; ROI Blueprint</a>
+        <a href="../services/hospitality-consultant-india.html">All India</a>
+        <a href="../services/cafe-restaurant-setup-bangalore.html">Bengaluru</a>
+        <a href="../services/bar-nightlife-setup-consultant.html">Bar &amp; Pubs</a>
+      </nav>
+      <a
+        href="https://wa.me/919187942421?text=Hello%20MILA%20Hospitality%20Consultant%2C%20I%20just%20used%20the%202026%20Feasibility%20Blueprint%20Calculator."
+        target="_blank"
+        rel="noopener noreferrer"
+        class="btn btn-primary"
+      >
+        WhatsApp Partner Desk
+      </a>
+    </div>
+  </header>
+
+  <main>
+    <section class="tool-hero">
+      <div class="container">
+        <nav class="breadcrumb" aria-label="Breadcrumb">
+          <a href="../index.html">Home</a>
+          <span>/</span>
+          <a href="../services/hospitality-consultant-india.html">All India</a>
+          <span>/</span>
+          <span>2026 Feasibility Blueprint Generator</span>
+        </nav>
+        <div class="eyebrow">Free Pan-India Investor Tool &bull; Zero Sign-Up Required</div>
+        <h1 class="tool-title">
+          2026 India <em>Hospitality Cost, ROI &amp; Feasibility</em> Blueprint Generator
+        </h1>
+        <p class="tool-lead">
+          Select your Indian city, venue format (Caf&eacute;, Restaurant, Bar/Pub, or Hotel), size, and rent to instantly
+          build a boardroom-ready 1-page feasibility summary&mdash;complete with CAPEX breakdown, rent-health stress test,
+          opening team headcount, state license checklist, and printable PDF export.
+        </p>
+      </div>
+    </section>
+
+    <section class="workspace-section">
+      <div class="container">
+        <div class="calc-shell">
+          <!-- Left Controls Panel -->
+          <div class="calc-panel" aria-label="Feasibility Calculator Inputs">
+            <div class="panel-kicker">Step 1 &bull; Configure Your Venue</div>
+            <h2 class="panel-heading">Project Parameters</h2>
+
+            <div class="ctrl-group">
+              <label class="ctrl-label" for="citySelect">
+                <span>Select City / State in India</span>
+                <span class="ctrl-val-pill" id="cityTierPill">Metro Tier-1</span>
+              </label>
+              <select id="citySelect" class="ctrl-select">
+                <option value="bengaluru">Bengaluru, Karnataka</option>
+                <option value="mumbai">Mumbai, Maharashtra</option>
+                <option value="pune">Pune, Maharashtra</option>
+                <option value="delhi">Delhi NCR (Delhi / Gurugram / Noida)</option>
+                <option value="hyderabad">Hyderabad, Telangana</option>
+                <option value="goa">Goa (North &amp; South Goa)</option>
+                <option value="guwahati">Guwahati &amp; Northeast India</option>
+                <option value="ranchi">Ranchi &amp; Jharkhand</option>
+                <option value="kolkata">Kolkata &amp; East India</option>
+                <option value="chennai">Chennai &amp; Tamil Nadu</option>
+                <option value="kochi">Kochi &amp; Kerala</option>
+                <option value="jaipur">Jaipur / Udaipur, Rajasthan</option>
+                <option value="tier2">Other Tier-2 / Tier-3 City in India</option>
+              </select>
+            </div>
+
+            <div class="ctrl-group">
+              <div class="ctrl-label">
+                <span>Hospitality Concept Format</span>
+              </div>
+              <div class="format-grid" id="formatGrid">
+                <button type="button" class="format-btn active" data-format="cafe">
+                  <strong>Caf&eacute; / Bakery</strong>
+                  <span>Coffee, bistro &amp; all-day</span>
+                </button>
+                <button type="button" class="format-btn" data-format="restaurant">
+                  <strong>Restaurant</strong>
+                  <span>Casual / fine dining</span>
+                </button>
+                <button type="button" class="format-btn" data-format="bar">
+                  <strong>Bar / Pub / Lounge</strong>
+                  <span>Cocktails, pub or brewery</span>
+                </button>
+                <button type="button" class="format-btn" data-format="hotel">
+                  <strong>Hotel / Resort</strong>
+                  <span>Boutique or leisure stay</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="ctrl-group">
+              <div class="ctrl-label">
+                <span>Finish &amp; Positioning Tier</span>
+              </div>
+              <div class="tier-row" id="tierRow">
+                <button type="button" class="tier-btn" data-tier="smart">Smart Value</button>
+                <button type="button" class="tier-btn active" data-tier="premium">Premium</button>
+                <button type="button" class="tier-btn" data-tier="luxury">Flagship Luxury</button>
+              </div>
+            </div>
+
+            <div class="ctrl-group">
+              <label class="ctrl-label" for="sizeSlider">
+                <span id="sizeLabelText">Carpet Area (sq.ft.)</span>
+                <span class="ctrl-val-pill" id="sizeValText">1,200 sq.ft.</span>
+              </label>
+              <input id="sizeSlider" type="range" class="ctrl-range" min="400" max="6000" step="100" value="1200" />
+              <div class="range-hints">
+                <span id="sizeMinHint">400 sq.ft.</span>
+                <span id="sizeMaxHint">6,000 sq.ft.</span>
+              </div>
+            </div>
+
+            <div class="ctrl-group" id="rentGroup">
+              <label class="ctrl-label" for="rentInput">
+                <span>Expected Monthly Rent / Lease (&#8377;)</span>
+                <span class="ctrl-val-pill" id="rentAutoTag">Editable</span>
+              </label>
+              <input id="rentInput" type="number" class="ctrl-input" min="0" step="10000" value="180000" />
+              <div class="range-hints">
+                <span>Set 0 if you own the property</span>
+                <button type="button" id="resetRentBtn" style="background:none;border:none;color:var(--gold-bright);cursor:pointer;font-size:0.75rem;padding:0;text-decoration:underline;">Auto-estimate for city</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right Live Blueprint Report -->
+          <div class="report-panel" id="blueprintReport" aria-live="polite">
+            <div class="report-top-bar">
+              <div>
+                <div class="panel-kicker">MILA Hospitality Consultant &bull; Live Investor Blueprint</div>
+                <h2 class="panel-heading" id="reportTitle" style="margin-bottom:4px;">Premium Caf&eacute; / Bakery &bull; Bengaluru</h2>
+                <div style="font-size:0.84rem;color:var(--ivory-muted);" id="reportSubtitle">1,200 sq.ft. &bull; ~42 Covers &bull; Turnkey 2026 Estimate</div>
+              </div>
+              <span class="report-badge">milahospitalityconsultant.in</span>
+            </div>
+
+            <div class="kpi-grid">
+              <div class="kpi-box highlight">
+                <div class="kpi-label">Estimated Turnkey CAPEX</div>
+                <div class="kpi-value" id="kpiCapex">&#8377;58.4 Lakhs</div>
+                <div class="kpi-sub" id="kpiCapexNote">Includes 3-month working capital buffer</div>
+              </div>
+              <div class="kpi-box">
+                <div class="kpi-label">Target Monthly Revenue</div>
+                <div class="kpi-value" id="kpiRevenue">&#8377;18.5 Lakhs</div>
+                <div class="kpi-sub" id="kpiRevNote">Stabilized month 4&ndash;6 benchmark</div>
+              </div>
+              <div class="kpi-box">
+                <div class="kpi-label">Projected Monthly Net Profit</div>
+                <div class="kpi-value" id="kpiProfit">&#8377;3.4 Lakhs</div>
+                <div class="kpi-sub" id="kpiMarginNote">~18.4% net EBITDA margin</div>
+              </div>
+              <div class="kpi-box">
+                <div class="kpi-label">Estimated Capital Payback</div>
+                <div class="kpi-value" id="kpiPayback">17 Months</div>
+                <div class="kpi-sub" id="kpiBreakEvenNote">Break-even sales: &#8377;11.8 Lakhs/mo</div>
+              </div>
+            </div>
+
+            <div class="health-banner good" id="rentHealthBox">
+              <strong>Rent-to-Revenue Check:</strong> Healthy lease ratio.
+            </div>
+
+            <div class="sub-block">
+              <h3>Turnkey CAPEX Breakdown</h3>
+              <div id="capexBars"></div>
+            </div>
+
+            <div class="two-col-detail">
+              <div class="detail-box">
+                <h4 id="staffHeading">Opening Team &amp; Payroll</h4>
+                <ul class="detail-list" id="staffList"></ul>
+              </div>
+              <div class="detail-box">
+                <h4 id="licenseHeading">Mandatory Licenses Checklist</h4>
+                <ul class="detail-list" id="licenseList"></ul>
+              </div>
+            </div>
+
+            <div class="action-stack">
+              <a
+                id="waBlueprintBtn"
+                href="https://wa.me/919187942421"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="btn btn-primary"
+              >
+                Send This Blueprint to MILA on WhatsApp
+              </a>
+              <button type="button" id="printBlueprintBtn" class="btn btn-ghost">
+                Save / Print 1-Page PDF
+              </button>
+            </div>
+
+            <div class="print-only-footer">
+              <strong>Prepared via MILA Hospitality Consultant (Pan-India Turnkey Advisory)</strong> &bull;
+              WhatsApp Partner Desk: +91 91879 42421 &bull; Email: info@milahospitalityconsultant.in &bull;
+              Website: https://milahospitalityconsultant.in/
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="seo-section">
+      <div class="container">
+        <div class="eyebrow">2026 Quick Reference Rules</div>
+        <h2 class="section-title">Golden Financial Ratios Every Indian Hospitality Owner Must Know</h2>
+        <div class="snippet-grid">
+          <article class="snippet-card">
+            <h3>Rent-to-Revenue Rule (8%&ndash;14%)</h3>
+            <p>Never sign a caf&eacute;, restaurant, or bar lease where fixed monthly rent exceeds 15% of realistic monthly sales. Above 18%, even packed weekend venues struggle to recover CAPEX.</p>
+          </article>
+          <article class="snippet-card">
+            <h3>Food &amp; Pour Cost Control</h3>
+            <p>Target 24%&ndash;28% food cost for caf&eacute;s, 26%&ndash;30% for restaurants, and 18%&ndash;23% beverage pour cost for bars &amp; pubs through strict recipe cards and daily variance tracking.</p>
+          </article>
+          <article class="snippet-card">
+            <h3>Staffing &amp; Working Capital</h3>
+            <p>Keep payroll between 16%&ndash;22% of revenue and always hold 3&ndash;4 months of working capital separate from interior fit-outs so your brand scales smoothly past launch month.</p>
+          </article>
+        </div>
+
+        <div class="faq-list" style="margin-top:34px;">
+          <details class="faq-item" open>
+            <summary>How accurate is this 2026 India hospitality setup cost calculator?</summary>
+            <p>Our estimates are built from real 2026 Indian fit-out, commercial kitchen BOQ, state excise, and staffing benchmarks across Tier-1 metros and Tier-2 growth cities. Before signing your lease, MILA converts this model into a line-by-line site feasibility study and equipment BOQ.</p>
+          </details>
+          <details class="faq-item">
+            <summary>Does this work for owned properties (zero rent) and boutique hotels?</summary>
+            <p>Yes. Set monthly rent to 0 for owned commercial plots or switch to the Hotel / Resort format to model per-key CAPEX (10 to 100 rooms), ADR, occupancy, and department staffing across India.</p>
+          </details>
+          <details class="faq-item">
+            <summary>Can MILA execute the entire project after I review my numbers?</summary>
+            <p>Yes. MILA Hospitality Consultant delivers end-to-end turnkey setup across India&mdash;kitchen &amp; bar CAD, menu engineering, signature mixology, SOP manuals, staff hiring, and on-site opening supervision.</p>
+          </details>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <a
+    href="https://wa.me/919187942421?text=Hello%20MILA%20Hospitality%20Consultant%2C%20I%20need%20a%20custom%20feasibility%20blueprint%20for%20my%20hospitality%20project."
+    target="_blank"
+    rel="noopener noreferrer"
+    class="floating-concierge"
+    aria-label="Message MILA Partner Desk on WhatsApp"
+  >
+    <span class="concierge-dot" aria-hidden="true"></span>
+    <span>WhatsApp Partner Desk</span>
+  </a>
+
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-bottom">
+        <span>&copy; 2026 MILA Hospitality Consultant &bull; Pan-India Hospitality Advisory</span>
+        <span>
+          <a href="../index.html">Home</a> &bull;
+          <a href="../services/hospitality-consultant-india.html">All India</a> &bull;
+          <a href="../services/cafe-restaurant-setup-bangalore.html">Bengaluru</a> &bull;
+          <a href="../services/hospitality-consultant-mumbai-pune.html">Mumbai &amp; Pune</a> &bull;
+          <a href="../services/hospitality-consultant-delhi-ncr.html">Delhi NCR</a> &bull;
+          <a href="../services/hospitality-consultant-guwahati-northeast.html">Guwahati &amp; NE</a>
+        </span>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    (() => {
+      "use strict";
+
+      const CITIES = {
+        bengaluru: { name: "Bengaluru, Karnataka", tier: "Metro Tier-1", costMult: 1.08, revMult: 1.12, rentPerSqft: 160, exciseLakhs: 28, exciseNote: "Karnataka CL-9 / CL-7 / Microbrewery Excise" },
+        mumbai: { name: "Mumbai, Maharashtra", tier: "Flagship Metro", costMult: 1.24, revMult: 1.28, rentPerSqft: 270, exciseLakhs: 32, exciseNote: "Maharashtra FL-III / Permit Room Excise" },
+        pune: { name: "Pune, Maharashtra", tier: "Metro Tier-1", costMult: 1.02, revMult: 1.05, rentPerSqft: 135, exciseLakhs: 22, exciseNote: "Maharashtra FL-III / Craft Brewery Excise" },
+        delhi: { name: "Delhi NCR", tier: "Flagship Metro", costMult: 1.15, revMult: 1.20, rentPerSqft: 210, exciseLakhs: 35, exciseNote: "Delhi L-17 / Haryana L-4/L-5 Excise" },
+        hyderabad: { name: "Hyderabad, Telangana", tier: "Metro Tier-1", costMult: 1.06, revMult: 1.12, rentPerSqft: 145, exciseLakhs: 30, exciseNote: "Telangana 2B Bar / Microbrewery Excise" },
+        goa: { name: "Goa", tier: "Coastal Leisure", costMult: 1.08, revMult: 1.14, rentPerSqft: 140, exciseLakhs: 14, exciseNote: "Goa Excise Bar License + Panchayat/CRZ NOC" },
+        guwahati: { name: "Guwahati & Northeast", tier: "High-Growth Hub", costMult: 0.90, revMult: 0.92, rentPerSqft: 95, exciseLakhs: 16, exciseNote: "Assam IMFL On-Premise Bar Excise License" },
+        ranchi: { name: "Ranchi & Jharkhand", tier: "High-Growth Hub", costMult: 0.86, revMult: 0.88, rentPerSqft: 85, exciseLakhs: 15, exciseNote: "Jharkhand Bar & Restaurant Excise License" },
+        kolkata: { name: "Kolkata & East India", tier: "Metro Tier-1", costMult: 0.95, revMult: 0.98, rentPerSqft: 120, exciseLakhs: 18, exciseNote: "West Bengal On-Shop FL Bar License" },
+        chennai: { name: "Chennai & Tamil Nadu", tier: "Metro Tier-1", costMult: 1.00, revMult: 1.02, rentPerSqft: 130, exciseLakhs: 26, exciseNote: "Tamil Nadu FL-3 (Star Hotel Attached Bar)" },
+        kochi: { name: "Kochi & Kerala", tier: "South Coastal", costMult: 0.96, revMult: 0.98, rentPerSqft: 115, exciseLakhs: 28, exciseNote: "Kerala FL-3 / Beer & Wine Parlour Rules" },
+        jaipur: { name: "Jaipur / Rajasthan", tier: "Heritage & Leisure", costMult: 0.94, revMult: 1.00, rentPerSqft: 110, exciseLakhs: 20, exciseNote: "Rajasthan Hotel / Restaurant Bar Excise" },
+        tier2: { name: "Tier-2 / Tier-3 India", tier: "Emerging Market", costMult: 0.84, revMult: 0.86, rentPerSqft: 75, exciseLakhs: 14, exciseNote: "State Excise Bar / Restaurant Permit" }
+      };
+
+      const FORMATS = {
+        cafe: {
+          label: "Café / Bakery",
+          unit: "sq.ft.",
+          min: 400, max: 4000, step: 100, defaultSize: 1200,
+          interiorPerUnit: 2200, equipPerUnit: 1250, preOpenPct: 0.14,
+          revPerUnit: 1450, cogsPct: 0.26, laborPct: 0.19, utilMktPct: 0.12,
+          sqftPerCover: 28
+        },
+        restaurant: {
+          label: "Full-Service Restaurant",
+          unit: "sq.ft.",
+          min: 1000, max: 8000, step: 100, defaultSize: 2400,
+          interiorPerUnit: 2600, equipPerUnit: 1450, preOpenPct: 0.15,
+          revPerUnit: 1600, cogsPct: 0.28, laborPct: 0.20, utilMktPct: 0.12,
+          sqftPerCover: 24
+        },
+        bar: {
+          label: "Bar, Pub & Lounge",
+          unit: "sq.ft.",
+          min: 1500, max: 10000, step: 250, defaultSize: 3500,
+          interiorPerUnit: 3300, equipPerUnit: 1600, preOpenPct: 0.16,
+          revPerUnit: 1950, cogsPct: 0.23, laborPct: 0.18, utilMktPct: 0.14,
+          sqftPerCover: 22
+        },
+        hotel: {
+          label: "Boutique Hotel / Resort",
+          unit: "Rooms",
+          min: 10, max: 100, step: 5, defaultSize: 30,
+          capexPerKeyLakhs: 24,
+          adrBase: 5800, occRate: 0.66, fbRevBoost: 1.32,
+          cogsPct: 0.16, laborPct: 0.22, utilMktPct: 0.20
+        }
+      };
+
+      const TIERS = {
+        smart: { label: "Smart Value", capexMult: 0.80, revMult: 0.86 },
+        premium: { label: "Premium", capexMult: 1.00, revMult: 1.00 },
+        luxury: { label: "Flagship Luxury", capexMult: 1.35, revMult: 1.24 }
+      };
+
+      let state = {
+        city: "bengaluru",
+        format: "cafe",
+        tier: "premium",
+        size: 1200,
+        rent: 192000,
+        manualRent: false
+      };
+
+      const $ = (id) => document.getElementById(id);
+
+      function formatINR(amount) {
+        if (amount >= 10000000) {
+          return "₹" + (amount / 10000000).toFixed(2) + " Cr";
+        }
+        if (amount >= 100000) {
+          return "₹" + (amount / 100000).toFixed(1) + " Lakhs";
+        }
+        return "₹" + Math.round(amount).toLocaleString("en-IN");
+      }
+
+      function autoRentForState() {
+        const c = CITIES[state.city];
+        if (state.format === "hotel") return 0;
+        return Math.round((state.size * c.rentPerSqft) / 10000) * 10000;
+      }
+
+      function syncSliderForFormat() {
+        const f = FORMATS[state.format];
+        const slider = $("sizeSlider");
+        slider.min = f.min;
+        slider.max = f.max;
+        slider.step = f.step;
+        state.size = f.defaultSize;
+        slider.value = state.size;
+        $("sizeLabelText").textContent = state.format === "hotel" ? "Property Inventory (Keys / Rooms)" : "Carpet Area (sq.ft.)";
+        $("sizeMinHint").textContent = f.min.toLocaleString("en-IN") + " " + f.unit;
+        $("sizeMaxHint").textContent = f.max.toLocaleString("en-IN") + " " + f.unit;
+        $("rentGroup").style.display = state.format === "hotel" ? "none" : "block";
+        state.manualRent = false;
+        state.rent = autoRentForState();
+        $("rentInput").value = state.rent;
+      }
+
+      function render() {
+        const c = CITIES[state.city];
+        const f = FORMATS[state.format];
+        const t = TIERS[state.tier];
+
+        $("cityTierPill").textContent = c.tier;
+        $("sizeValText").textContent = state.size.toLocaleString("en-IN") + " " + f.unit;
+
+        if (!state.manualRent && state.format !== "hotel") {
+          state.rent = autoRentForState();
+          $("rentInput").value = state.rent;
+        }
+
+        let interiors, equipment, licensing, workingCap, totalCapex;
+        let monthlyRev, monthlyOpex, monthlyProfit, marginPct, paybackMonths, breakEvenRev;
+        let subtitle = "";
+        let staffItems = [];
+        let licenseItems = [];
+
+        if (state.format === "hotel") {
+          totalCapex = state.size * f.capexPerKeyLakhs * 100000 * c.costMult * t.capexMult;
+          interiors = totalCapex * 0.56;
+          equipment = totalCapex * 0.22;
+          licensing = totalCapex * 0.08 + c.exciseLakhs * 100000;
+          workingCap = totalCapex - interiors - equipment - licensing;
+
+          const adr = Math.round(f.adrBase * c.revMult * t.revMult);
+          const roomRev = state.size * adr * 30 * f.occRate;
+          monthlyRev = roomRev * f.fbRevBoost;
+          monthlyOpex = monthlyRev * (f.cogsPct + f.laborPct + f.utilMktPct);
+          monthlyProfit = Math.max(0, monthlyRev - monthlyOpex);
+          marginPct = monthlyRev > 0 ? (monthlyProfit / monthlyRev) * 100 : 0;
+          paybackMonths = monthlyProfit > 0 ? Math.round(totalCapex / monthlyProfit) : 60;
+          breakEvenRev = monthlyRev * 0.54;
+
+          subtitle = `${state.size} Keys • Est. ADR ₹${adr.toLocaleString("en-IN")} • ${Math.round(f.occRate * 100)}% Target Occupancy`;
+
+          const totalStaff = Math.max(16, Math.round(state.size * 1.15));
+          const monthlyPayroll = monthlyRev * f.laborPct;
+          staffItems = [
+            `Total Opening Team: ~${totalStaff} Staff (${formatINR(monthlyPayroll)}/mo est.)`,
+            `Leadership: General Manager + F&B / Rooms HODs`,
+            `Kitchen & F&B: ${Math.max(6, Math.round(totalStaff * 0.35))} Chefs, Stewards & Bartenders`,
+            `Front Office & Housekeeping: ${Math.max(8, Math.round(totalStaff * 0.45))} Staff`
+          ];
+          licenseItems = [
+            `FSSAI Food & Kitchen License + Fire Department NOC`,
+            `Building Occupancy, Trade, Police & Pollution Board NOC`,
+            `${c.exciseNote} (if serving alcohol)`,
+            `GST Registration, Signage, Music/PPL & Tourism Classification`
+          ];
+        } else {
+          const covers = Math.max(16, Math.round(state.size / f.sqftPerCover));
+          interiors = state.size * f.interiorPerUnit * c.costMult * t.capexMult;
+          equipment = state.size * f.equipPerUnit * c.costMult * t.capexMult;
+          const exciseAdd = state.format === "bar" ? c.exciseLakhs * 100000 : 0;
+          licensing = (state.rent * 4) + 350000 + exciseAdd;
+          workingCap = (interiors + equipment) * f.preOpenPct + (state.rent * 2);
+          totalCapex = interiors + equipment + licensing + workingCap;
+
+          monthlyRev = state.size * f.revPerUnit * c.revMult * t.revMult;
+          const variableCosts = monthlyRev * (f.cogsPct + f.utilMktPct);
+          const payroll = monthlyRev * f.laborPct;
+          monthlyOpex = variableCosts + payroll + state.rent;
+          monthlyProfit = monthlyRev - monthlyOpex;
+          marginPct = monthlyRev > 0 ? (monthlyProfit / monthlyRev) * 100 : 0;
+          paybackMonths = monthlyProfit > 0 ? Math.round(totalCapex / monthlyProfit) : 0;
+          const contributionMargin = 1 - (f.cogsPct + f.utilMktPct);
+          breakEvenRev = (payroll + state.rent) / Math.max(0.25, contributionMargin);
+
+          subtitle = `${state.size.toLocaleString("en-IN")} sq.ft. • ~${covers} Covers • Turnkey 2026 Estimate`;
+
+          const totalStaff = Math.max(6, Math.round(covers / (state.format === "bar" ? 3.2 : 3.8)) + 3);
+          staffItems = [
+            `Total Opening Brigade: ~${totalStaff} Staff (${formatINR(payroll)}/mo est.)`,
+            state.format === "cafe"
+              ? `Barista & Coffee Bar: ${Math.max(2, Math.round(totalStaff * 0.30))} Baristas + Head Barista`
+              : state.format === "bar"
+              ? `Bar Team: Bar Manager + ${Math.max(3, Math.round(totalStaff * 0.28))} Mixologists & Barbacks`
+              : `Floor Leadership: Restaurant Manager + ${Math.max(2, Math.round(totalStaff * 0.20))} Captains`,
+            `Kitchen Brigade: Executive/Head Chef + ${Math.max(3, Math.round(totalStaff * 0.40))} Chefs & Stewards`,
+            `Service & Utility: ${Math.max(2, Math.round(totalStaff * 0.30))} Hosts, Servers & Housekeeping`
+          ];
+          licenseItems = [
+            `FSSAI Registration / State Food License & GST Registration`,
+            `Municipal Eating House / Health Trade & Shop & Establishment`,
+            `Fire Safety NOC, Exhaust Compliance & Signage Permit`,
+            state.format === "bar"
+              ? `${c.exciseNote} + PPL / Novex Music License`
+              : `Music License (PPL/Novex) & Packaging / Delivery Compliance`
+          ];
+        }
+
+        $("reportTitle").textContent = `${t.label} ${f.label} • ${c.name}`;
+        $("reportSubtitle").textContent = subtitle;
+        $("kpiCapex").textContent = formatINR(totalCapex);
+        $("kpiRevenue").textContent = formatINR(monthlyRev);
+        $("kpiProfit").textContent = monthlyProfit > 0 ? formatINR(monthlyProfit) : "Needs Re-Modeling";
+        $("kpiMarginNote").textContent = monthlyProfit > 0
+          ? `~${marginPct.toFixed(1)}% projected net EBITDA`
+          : "Rent or cost load exceeds safe margin";
+        $("kpiPayback").textContent = monthlyProfit > 0 && paybackMonths <= 72 ? `${paybackMonths} Months` : "High Risk";
+        $("kpiBreakEvenNote").textContent = `Break-even sales: ${formatINR(breakEvenRev)}/mo`;
+
+        const healthBox = $("rentHealthBox");
+        if (state.format === "hotel") {
+          healthBox.className = "health-banner good";
+          healthBox.innerHTML = `<strong>Hotel Pre-Opening Health Check:</strong> Per-key CAPEX (~${formatINR(totalCapex / state.size)}/key) and 3-to-4-year payback align with healthy 2026 Indian boutique resort benchmarks.`;
+        } else if (state.rent === 0) {
+          healthBox.className = "health-banner good";
+          healthBox.innerHTML = `<strong>Owned Property Advantage (0% Rent):</strong> Zero lease burden dramatically accelerates payback (~${paybackMonths} months) and protects cash flow during slow months.`;
+        } else {
+          const rentPct = (state.rent / monthlyRev) * 100;
+          if (rentPct <= 14) {
+            healthBox.className = "health-banner good";
+            healthBox.innerHTML = `<strong>Rent-to-Revenue Check (${rentPct.toFixed(1)}%):</strong> Healthy lease! Staying under 14% gives strong breathing room for profitability and marketing.`;
+          } else if (rentPct <= 18.5) {
+            healthBox.className = "health-banner warn";
+            healthBox.innerHTML = `<strong>Rent-to-Revenue Caution (${rentPct.toFixed(1)}%):</strong> Slightly tight (ideal is 8%–14%). Negotiate a rent-free fit-out period or boost average ticket size with engineered menus.`;
+          } else {
+            healthBox.className = "health-banner risk";
+            healthBox.innerHTML = `<strong>High Rent Warning (${rentPct.toFixed(1)}%):</strong> Danger zone above 18%! Do NOT sign this lease without negotiating lower fixed rent or a revenue-share model with MILA.`;
+          }
+        }
+
+        const bars = [
+          { label: "Interiors, Civil, MEP & Ambience", val: interiors },
+          { label: "Commercial Kitchen, Bar & Tech/POS Equipment", val: equipment },
+          { label: state.format === "bar" ? "State Excise, Licenses & Security Deposits" : "Licenses, Approvals & Security Deposits", val: licensing },
+          { label: "Pre-Opening, Menu Trials & Working Capital Buffer", val: workingCap }
+        ];
+        $("capexBars").innerHTML = bars.map((b) => {
+          const pct = Math.max(4, Math.round((b.val / totalCapex) * 100));
+          return `
+            <div class="bar-row">
+              <div class="bar-meta">
+                <span>${b.label}</span>
+                <strong>${formatINR(b.val)} (${pct}%)</strong>
+              </div>
+              <div class="bar-track"><div class="bar-fill" style="width:${pct}%"></div></div>
+            </div>
+          `;
+        }).join("");
+
+        $("staffList").innerHTML = staffItems.map((item) => `<li>${item}</li>`).join("");
+        $("licenseList").innerHTML = licenseItems.map((item) => `<li>${item}</li>`).join("");
+
+        const waMsg = [
+          `Hello MILA Hospitality Consultant,`,
+          `I generated a 2026 Feasibility Blueprint on your website:`,
+          `• City: ${c.name}`,
+          `• Format: ${t.label} ${f.label}`,
+          `• Size: ${state.size.toLocaleString("en-IN")} ${f.unit}`,
+          state.format !== "hotel" ? `• Monthly Rent: ${formatINR(state.rent)}` : `• Property Type: Boutique Hotel / Resort`,
+          `• Est. CAPEX: ${formatINR(totalCapex)} | Payback: ${paybackMonths > 0 ? paybackMonths + " months" : "Needs review"}`,
+          `Please share a custom turnkey proposal & discovery call slot.`
+        ].join("\n");
+        $("waBlueprintBtn").href = "https://wa.me/919187942421?text=" + encodeURIComponent(waMsg);
+      }
+
+      $("citySelect").addEventListener("change", (e) => {
+        state.city = e.target.value;
+        state.manualRent = false;
+        render();
+      });
+
+      $("formatGrid").addEventListener("click", (e) => {
+        const btn = e.target.closest(".format-btn");
+        if (!btn) return;
+        document.querySelectorAll(".format-btn").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        state.format = btn.dataset.format;
+        syncSliderForFormat();
+        render();
+      });
+
+      $("tierRow").addEventListener("click", (e) => {
+        const btn = e.target.closest(".tier-btn");
+        if (!btn) return;
+        document.querySelectorAll(".tier-btn").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        state.tier = btn.dataset.tier;
+        render();
+      });
+
+      $("sizeSlider").addEventListener("input", (e) => {
+        state.size = Number(e.target.value);
+        render();
+      });
+
+      $("rentInput").addEventListener("input", (e) => {
+        state.manualRent = true;
+        state.rent = Math.max(0, Number(e.target.value) || 0);
+        render();
+      });
+
+      $("resetRentBtn").addEventListener("click", () => {
+        state.manualRent = false;
+        render();
+      });
+
+      $("printBlueprintBtn").addEventListener("click", () => {
+        window.print();
+      });
+
+      syncSliderForFormat();
+      render();
+    })();
+  </script>
+  <script src="../website/config.js"></script>
+  <script src="../website/visitor-ping.js?v=20261204a" defer></script>
+</body>
+</html>

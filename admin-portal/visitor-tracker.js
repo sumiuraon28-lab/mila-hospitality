@@ -43,6 +43,7 @@
     "/links/": "Official MILA Links Hub",
     "/links/index.html": "Official MILA Links Hub",
     "/ios-app/": "iOS / Web Client App",
+    "/tools/hospitality-feasibility-blueprint-india.html": "Tool: 2026 India Cost & ROI Blueprint",
     "/services/hospitality-consultant-india.html": "Hub: Pan-India Hospitality Consultant",
     "/services/cafe-restaurant-setup-bangalore.html": "Service: Café & Restaurant Setup (BLR)",
     "/services/hotel-pre-opening-consultant-india.html": "Service: Hotel & Resort Pre-Opening (India)",
