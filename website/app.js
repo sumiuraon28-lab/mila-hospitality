@@ -11,14 +11,14 @@
     phone: "+91 91879 42421",
     responseWindow: "Partner Response Window: Within 1 Business Day (IST)",
     deskNote:
-      "Connect directly with our partner desk for luxury hotel pre-openings, restaurant & café setups, champion mixology labs, or executive hospitality recruitment."
+      "Connect directly with our partner desk for luxury hotel pre-openings, restaurant & café setups, signature bar & mixology labs, or executive hospitality recruitment."
   };
 
   const DEFAULT_METRICS = [
     { figure: "15+", label: "Years Experience", detail: "Indian & International Hospitality" },
     { figure: "30+", label: "Pre-Opening Projects", detail: "Hotels, Resorts & Heritage Properties" },
     { figure: "20+", label: "Café & Restaurant Setups", detail: "Fine Dining, Roasteries & Lounges" },
-    { figure: "3×", label: "Champion Mixologist", detail: "Award-Winning Beverage Leadership" }
+    { figure: "13+", label: "Indian Cities Covered", detail: "Pan-India On-Site Advisory & Hiring" }
   ];
 
   const DEFAULT_REGIONS = [
@@ -100,11 +100,11 @@
       service_type: "BAR_BEVERAGE_CONSULTANCY",
       division_name: "MILA Academy & Expertise",
       title: "Bar & Beverage Consultancy",
-      subtitle: "Award-Winning Three-Time Champion Mixology",
+      subtitle: "Signature Craft Cocktail & Beverage Architecture",
       summary:
         "Signature craft cocktail programs, ergonomic speed-bar design, and high-margin beverage curation.",
       detailed_description:
-        "Led by our three-time champion mixologist, MILA designs bespoke beverage identities, zero-waste prep laboratories, glassware standards, and profitable pour-cost controls.",
+        "Led by specialist beverage directors, MILA designs bespoke cocktail identities, zero-waste prep laboratories, glassware standards, and profitable pour-cost controls.",
       services_included: [
         "Signature cocktail & zero-proof menu engineering",
         "Speed-bar station design & ice program setup",
@@ -220,7 +220,7 @@
       category: "Bar & Mixology • Mumbai",
       location: "Mumbai",
       summary:
-        "Zero-waste botanical beverage lab, ergonomic speed-bar design, and bespoke cocktail program architected by our three-time champion mixologist.",
+        "Zero-waste botanical beverage lab, ergonomic speed-bar design, and bespoke cocktail program engineered for peak bar profitability.",
       outcome: "+34% beverage check uplift and 19% pour-cost discipline in Quarter 1.",
       image: "./assets/mixology-bar.jpg"
     },
@@ -254,7 +254,7 @@
     },
     {
       quote:
-        "Our bar program became the city's talking point within weeks of opening. Their champion mixology team engineered both theater and razor-sharp pour costs.",
+        "Our bar program became the city's talking point within weeks of opening. Their signature mixology team engineered both theater and razor-sharp pour costs.",
       author_name: "Ananya Deshmukh",
       author_role: "Founder, Craft Cocktail Lounge & Dining • Mumbai",
       rating: 5
