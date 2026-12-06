@@ -1,0 +1,1342 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>2026 Hospitality Staff &amp; Payroll Calculator | MILA Hospitality Consultant</title>
+  <meta
+    name="description"
+    content="Free 2026 India Hotel, Restaurant, Caf&eacute; &amp; Bar Staff Roster and Payroll Calculator by MILA Hospitality Consultant. Estimate city-wise chef, barista, bartender &amp; GM salaries, opening headcount &amp; payroll-to-revenue ratio."
+  />
+  <meta
+    name="keywords"
+    content="hotel restaurant staff salary calculator India 2026, hospitality staff recruitment agency India, restaurant payroll calculator India, cafe staff headcount calculator, hotel pre-opening staffing roster India, chef barista bartender salary Bengaluru Mumbai Delhi Goa, hospitality staffing consultant India, MILA Hospitality Consultant"
+  />
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+  <link rel="canonical" href="https://milahospitalityconsultant.in/tools/hospitality-staff-payroll-calculator-india.html" />
+  <meta property="og:locale" content="en_IN" />
+  <meta property="og:site_name" content="MILA Hospitality Consultant" />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="2026 Hospitality Staff &amp; Payroll Calculator | MILA Hospitality Consultant" />
+  <meta
+    property="og:description"
+    content="Pick your Indian city, venue format &amp; size to generate an instant opening team roster, 2026 chef/barista/GM salary breakdown, payroll health check &amp; 1-page printable staffing plan."
+  />
+  <meta property="og:url" content="https://milahospitalityconsultant.in/tools/hospitality-staff-payroll-calculator-india.html" />
+  <meta property="og:image" content="https://milahospitalityconsultant.in/assets/executive-recruitment.jpg" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="2026 Hospitality Staff &amp; Payroll Calculator | MILA Hospitality Consultant" />
+  <meta
+    name="twitter:description"
+    content="Instant city-wise headcount, 2026 hospitality salary ranges &amp; payroll-to-revenue check for hotels, resorts, restaurants, caf&eacute;s &amp; bars across India."
+  />
+  <meta name="twitter:image" content="https://milahospitalityconsultant.in/assets/executive-recruitment.jpg" />
+  <meta name="theme-color" content="#090807" />
+  <link rel="icon" type="image/jpeg" href="../assets/mila-crest.jpg" />
+  <link rel="apple-touch-icon" href="../assets/mila-crest.jpg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="../website/styles.css?v=20261206a" />
+  <style>
+    html,
+    body {
+      overflow-x: hidden;
+    }
+    .tool-header {
+      position: sticky;
+      top: 0;
+      z-index: 90;
+      background: rgba(9, 8, 7, 0.94);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border-bottom: 1px solid var(--border);
+    }
+    .tool-nav-links {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+      flex-wrap: wrap;
+    }
+    .tool-nav-links a {
+      font-size: 0.85rem;
+      color: var(--ivory-muted);
+      transition: color 0.2s ease;
+    }
+    .tool-nav-links a:hover,
+    .tool-nav-links a.active {
+      color: var(--gold-bright);
+    }
+    .tool-hero {
+      padding: 48px 0 36px;
+      border-bottom: 1px solid var(--border);
+    }
+    .breadcrumb {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.82rem;
+      color: var(--stone);
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+    }
+    .breadcrumb a:hover {
+      color: var(--gold-bright);
+    }
+    .tool-title {
+      font-family: var(--font-display);
+      font-size: clamp(2.15rem, 4.2vw, 3.45rem);
+      line-height: 1.08;
+      font-weight: 600;
+      margin: 10px 0 14px;
+      color: var(--ivory);
+    }
+    .tool-title em {
+      color: var(--gold-bright);
+      font-style: italic;
+    }
+    .tool-lead {
+      font-size: 1rem;
+      color: var(--ivory-muted);
+      max-width: 780px;
+      margin: 0;
+    }
+    .workspace-section {
+      padding: 40px 0 64px;
+      border-bottom: 1px solid var(--border);
+    }
+    .calc-shell {
+      display: grid;
+      grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.3fr);
+      gap: 24px;
+      align-items: start;
+    }
+    .calc-panel,
+    .report-panel {
+      position: relative;
+      background: linear-gradient(180deg, rgba(26, 23, 19, 0.96), rgba(14, 12, 9, 0.98));
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-lg);
+      padding: 26px;
+      box-shadow: var(--shadow-lg);
+    }
+    .calc-panel::before,
+    .report-panel::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 24px;
+      right: 24px;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, rgba(234, 208, 159, 0.55), transparent);
+    }
+    .panel-kicker {
+      font-size: 0.72rem;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--gold-bright);
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+    .panel-heading {
+      font-family: var(--font-display);
+      font-size: 1.65rem;
+      margin: 0 0 18px;
+      color: var(--ivory);
+    }
+    .ctrl-group {
+      margin-bottom: 18px;
+    }
+    .ctrl-label {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--ivory);
+      margin-bottom: 8px;
+    }
+    .ctrl-val-pill {
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: var(--gold-faint);
+      border: 1px solid var(--border);
+      color: var(--gold-bright);
+      font-size: 0.78rem;
+      font-weight: 600;
+    }
+    .ctrl-select,
+    .ctrl-input {
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-strong);
+      background: #12100d;
+      color: var(--ivory);
+      font-size: 0.93rem;
+      font-family: inherit;
+    }
+    .ctrl-select:focus,
+    .ctrl-input:focus {
+      outline: none;
+      border-color: var(--gold-bright);
+    }
+    .ctrl-range {
+      width: 100%;
+      accent-color: #d4b47a;
+      cursor: pointer;
+    }
+    .ctrl-hint {
+      font-size: 0.76rem;
+      color: var(--stone);
+      margin-top: 6px;
+    }
+    .format-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+    .format-btn {
+      padding: 12px 12px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: rgba(18, 16, 13, 0.82);
+      color: var(--ivory-muted);
+      text-align: left;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .format-btn strong {
+      display: block;
+      font-size: 0.86rem;
+      color: var(--ivory);
+      margin-bottom: 2px;
+    }
+    .format-btn span {
+      display: block;
+      font-size: 0.72rem;
+      color: var(--stone);
+    }
+    .format-btn:hover {
+      border-color: var(--border-strong);
+    }
+    .format-btn.active {
+      background: linear-gradient(135deg, rgba(212, 180, 122, 0.2), rgba(24, 21, 17, 0.96));
+      border-color: var(--gold-bright);
+      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.35);
+    }
+    .format-btn.active strong {
+      color: var(--gold-bright);
+    }
+    .seg-row {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+    }
+    .seg-row.two-col {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .seg-btn {
+      padding: 10px 8px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: rgba(18, 16, 13, 0.82);
+      color: var(--ivory-muted);
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+      text-align: center;
+      transition: all 0.2s ease;
+    }
+    .seg-btn.active {
+      background: linear-gradient(135deg, #ead09f, #c19957);
+      color: #141009;
+      border-color: transparent;
+    }
+
+    /* Report Panel */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+    .kpi-card {
+      padding: 16px 18px;
+      border-radius: var(--radius-md);
+      background: rgba(9, 8, 7, 0.65);
+      border: 1px solid var(--border);
+    }
+    .kpi-card.highlight {
+      border-color: var(--border-strong);
+      background: linear-gradient(135deg, rgba(212, 180, 122, 0.14), rgba(14, 12, 9, 0.92));
+    }
+    .kpi-label {
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.14em;
+      color: var(--gold);
+      margin-bottom: 6px;
+    }
+    .kpi-value {
+      font-family: var(--font-display);
+      font-size: clamp(1.55rem, 2.6vw, 2.15rem);
+      font-weight: 700;
+      line-height: 1.05;
+      color: var(--ivory);
+      font-variant-numeric: tabular-nums;
+    }
+    .kpi-sub {
+      font-size: 0.76rem;
+      color: var(--stone);
+      margin-top: 5px;
+    }
+    .health-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      margin-top: 6px;
+    }
+    .health-pill.good {
+      background: rgba(74, 222, 128, 0.14);
+      color: #86efac;
+      border: 1px solid rgba(74, 222, 128, 0.32);
+    }
+    .health-pill.warn {
+      background: rgba(251, 191, 36, 0.14);
+      color: #fde68a;
+      border: 1px solid rgba(251, 191, 36, 0.34);
+    }
+    .health-pill.high {
+      background: rgba(248, 113, 113, 0.14);
+      color: #fca5a5;
+      border: 1px solid rgba(248, 113, 113, 0.34);
+    }
+    .table-wrap {
+      overflow-x: auto;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border);
+      background: rgba(9, 8, 7, 0.52);
+      margin-bottom: 18px;
+    }
+    .roster-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.85rem;
+    }
+    .roster-table th {
+      text-align: left;
+      padding: 12px 14px;
+      font-size: 0.72rem;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--gold);
+      border-bottom: 1px solid var(--border);
+      background: rgba(26, 23, 19, 0.85);
+      white-space: nowrap;
+    }
+    .roster-table td {
+      padding: 11px 14px;
+      border-bottom: 1px solid rgba(212, 180, 122, 0.08);
+      color: var(--ivory-muted);
+      vertical-align: middle;
+    }
+    .roster-table tr:last-child td {
+      border-bottom: none;
+    }
+    .roster-table td.role-name {
+      color: var(--ivory);
+      font-weight: 600;
+    }
+    .roster-table td.num {
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+    .dept-row td {
+      background: rgba(212, 180, 122, 0.07);
+      color: var(--gold-bright);
+      font-size: 0.74rem;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      padding: 8px 14px;
+    }
+    .statutory-box {
+      padding: 14px 16px;
+      border-radius: var(--radius-sm);
+      background: rgba(212, 180, 122, 0.07);
+      border: 1px solid var(--border);
+      font-size: 0.82rem;
+      color: var(--ivory-muted);
+      margin-bottom: 20px;
+    }
+    .statutory-box strong {
+      color: var(--gold-bright);
+    }
+    .timeline-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 22px;
+    }
+    .timeline-card {
+      padding: 13px 14px;
+      border-radius: var(--radius-sm);
+      background: rgba(9, 8, 7, 0.56);
+      border: 1px solid var(--border);
+    }
+    .timeline-card small {
+      display: block;
+      font-size: 0.7rem;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--gold);
+      margin-bottom: 4px;
+    }
+    .timeline-card strong {
+      display: block;
+      font-size: 0.86rem;
+      color: var(--ivory);
+      margin-bottom: 3px;
+    }
+    .timeline-card p {
+      margin: 0;
+      font-size: 0.77rem;
+      color: var(--stone);
+      line-height: 1.45;
+    }
+    .cta-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    .guide-section {
+      padding: 64px 0;
+      border-bottom: 1px solid var(--border);
+    }
+    .ref-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.88rem;
+    }
+    .ref-table th,
+    .ref-table td {
+      padding: 13px 16px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+    }
+    .ref-table th {
+      font-size: 0.74rem;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      color: var(--gold);
+      background: rgba(26, 23, 19, 0.9);
+    }
+    .ref-table td {
+      color: var(--ivory-muted);
+    }
+    .ref-table td:first-child {
+      color: var(--ivory);
+      font-weight: 600;
+    }
+    @media (max-width: 1020px) {
+      .calc-shell {
+        grid-template-columns: 1fr;
+      }
+      .tool-nav-links {
+        display: none;
+      }
+    }
+    @media (max-width: 680px) {
+      .calc-panel,
+      .report-panel {
+        padding: 20px 16px;
+      }
+      .kpi-grid,
+      .timeline-grid {
+        grid-template-columns: 1fr;
+      }
+      .kpi-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .kpi-card {
+        padding: 14px 12px;
+      }
+      .kpi-value {
+        font-size: 1.4rem;
+      }
+      .cta-row .btn {
+        width: 100%;
+        white-space: normal;
+        text-align: center;
+        padding: 12px 16px;
+      }
+    }
+    @media print {
+      body {
+        background: #ffffff !important;
+        color: #111111 !important;
+      }
+      .tool-header,
+      .calc-panel,
+      .cta-row,
+      .guide-section,
+      .site-footer,
+      .floating-concierge {
+        display: none !important;
+      }
+      .calc-shell {
+        display: block !important;
+      }
+      .report-panel {
+        border: 1px solid #cccccc !important;
+        background: #ffffff !important;
+        box-shadow: none !important;
+        color: #111111 !important;
+      }
+      .kpi-card,
+      .timeline-card,
+      .table-wrap,
+      .statutory-box {
+        background: #fafafa !important;
+        color: #111111 !important;
+        border-color: #dddddd !important;
+      }
+      .kpi-value,
+      .roster-table td,
+      .roster-table th,
+      .panel-heading,
+      .tool-title {
+        color: #111111 !important;
+      }
+    }
+  </style>
+  <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@graph": [
+        {
+          "@type": "WebApplication",
+          "@id": "https://milahospitalityconsultant.in/tools/hospitality-staff-payroll-calculator-india.html#app",
+          "name": "2026 India Hospitality Staff Roster & Payroll Calculator",
+          "url": "https://milahospitalityconsultant.in/tools/hospitality-staff-payroll-calculator-india.html",
+          "applicationCategory": "BusinessApplication",
+          "operatingSystem": "All",
+          "inLanguage": "en-IN",
+          "offers": {
+            "@type": "Offer",
+            "price": "0",
+            "priceCurrency": "INR"
+          },
+          "description": "Free interactive 2026 India hotel, restaurant, cafe and bar staffing roster and monthly payroll calculator by MILA Hospitality Consultant.",
+          "provider": { "@id": "https://milahospitalityconsultant.in/#agency" }
+        },
+        {
+          "@type": ["EmploymentAgency", "ProfessionalService"],
+          "@id": "https://milahospitalityconsultant.in/#agency",
+          "name": "MILA Hospitality Consultant",
+          "url": "https://milahospitalityconsultant.in/",
+          "logo": "https://milahospitalityconsultant.in/assets/mila-crest.jpg",
+          "telephone": "+919187942421",
+          "email": "info@milahospitalityconsultant.in",
+          "sameAs": [
+            "https://www.instagram.com/milahospitalityconsultant/",
+            "https://www.linkedin.com/in/mila-hospitality-consultant-604521454/",
+            "https://www.crunchbase.com/organization/mila-hospitality-consultant",
+            "https://clutch.co/profile/mila-hospitality-consultant"
+          ],
+          "address": {
+            "@type": "PostalAddress",
+            "addressLocality": "Bengaluru",
+            "addressRegion": "Karnataka",
+            "addressCountry": "IN"
+          },
+          "areaServed": [
+            "India",
+            "Bengaluru",
+            "Mumbai",
+            "Pune",
+            "Delhi NCR",
+            "Hyderabad",
+            "Goa",
+            "Guwahati",
+            "Ranchi",
+            "Kolkata",
+            "Chennai",
+            "Kochi"
+          ]
+        },
+        {
+          "@type": "BreadcrumbList",
+          "itemListElement": [
+            {
+              "@type": "ListItem",
+              "position": 1,
+              "name": "Home",
+              "item": "https://milahospitalityconsultant.in/"
+            },
+            {
+              "@type": "ListItem",
+              "position": 2,
+              "name": "Pan-India Recruitment Agency",
+              "item": "https://milahospitalityconsultant.in/services/pan-india-hospitality-recruitment-consultant.html"
+            },
+            {
+              "@type": "ListItem",
+              "position": 3,
+              "name": "2026 Staff & Payroll Calculator",
+              "item": "https://milahospitalityconsultant.in/tools/hospitality-staff-payroll-calculator-india.html"
+            }
+          ]
+        },
+        {
+          "@type": "FAQPage",
+          "mainEntity": [
+            {
+              "@type": "Question",
+              "name": "What is a healthy staff payroll percentage for a restaurant or cafe in India in 2026?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "For profitable Indian cafes, restaurants, and bars in 2026, total monthly payroll (including statutory PF/ESIC and staff meals) should ideally stay between 16% and 22% of monthly revenue. Fine-dining venues and boutique hotels with high guest-to-staff ratios typically target 20% to 25%."
+              }
+            },
+            {
+              "@type": "Question",
+              "name": "How many staff are needed to open a 50-seat cafe or restaurant in India?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "A 50-seat specialty cafe typically opens with 8 to 11 staff across barista, kitchen, service, and stewarding shifts, while a 50-seat full-service restaurant usually requires 14 to 19 staff across management, hot/cold kitchen, service, and housekeeping."
+              }
+            },
+            {
+              "@type": "Question",
+              "name": "When should hotel and restaurant owners start hiring their opening team?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "Hire your General Manager and Executive Chef or Head Barista 8 to 12 weeks before launch so they join menu trials and vendor lock-in. Recruit Sous Chefs, CDPs, Bartenders, and Floor Supervisors 5 to 6 weeks out, and onboard frontline stewards and commis 3 weeks before opening for SOP training and dry runs."
+              }
+            },
+            {
+              "@type": "Question",
+              "name": "Does MILA Hospitality Consultant recruit hotel and restaurant staff across India?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "Yes. MILA Talent recruits competency-vetted General Managers, Executive Chefs, Sous Chefs, CDPs, Head Baristas, Craft Bartenders, F&B Managers, and Front Office teams across Bengaluru, Mumbai, Delhi NCR, Hyderabad, Goa, Pune, Guwahati, Ranchi, Kolkata, Chennai, and Kochi."
+              }
+            }
+          ]
+        }
+      ]
+    }
+  </script>
+</head>
+<body>
+  <header class="tool-header guide-header">
+    <div class="container nav-inner">
+      <a href="../" class="brand-lockup" aria-label="MILA Hospitality Consultant Home">
+        <img src="../assets/mila-crest.jpg" alt="MILA Crest" class="brand-crest" />
+        <span class="brand-text">
+          <span class="brand-name">MILA</span>
+          <span class="brand-sub">Hospitality Consultant</span>
+        </span>
+      </a>
+
+      <nav class="tool-nav-links" aria-label="Tool Navigation">
+        <a href="../">Home</a>
+        <a href="./hospitality-feasibility-blueprint-india.html">2026 Cost Calculator</a>
+        <a href="./hospitality-staff-payroll-calculator-india.html" class="active">Staff &amp; Payroll Calculator</a>
+        <a href="../services/pan-india-hospitality-recruitment-consultant.html">Recruitment Agency</a>
+      </nav>
+
+      <a href="#hire-cta" class="btn btn-gold btn-sm">Hire Opening Team</a>
+    </div>
+  </header>
+
+  <main>
+    <section class="tool-hero">
+      <div class="container">
+        <nav class="breadcrumb" aria-label="Breadcrumb">
+          <a href="../">Home</a>
+          <span>/</span>
+          <a href="../services/pan-india-hospitality-recruitment-consultant.html">Recruitment Agency</a>
+          <span>/</span>
+          <span>2026 Staff &amp; Payroll Calculator</span>
+        </nav>
+        <div class="eyebrow">MILA Talent • Free 2026 India Staffing Benchmark</div>
+        <h1 class="tool-title">2026 India Hotel &amp; Restaurant <em>Staff Roster &amp; Payroll</em> Calculator</h1>
+        <p class="tool-lead">
+          Select your Indian city, venue format, and seats or room count to calculate your exact pre-opening headcount,
+          role-by-role 2026 salary ranges, monthly payroll budget, and payroll-to-revenue health before you hire.
+        </p>
+      </div>
+    </section>
+
+    <section class="workspace-section" aria-label="Interactive Hospitality Staff Payroll Calculator">
+      <div class="container">
+        <div class="calc-shell">
+          <!-- Left Controls -->
+          <div class="calc-panel">
+            <div class="panel-kicker">Step 1 • Configure Your Venue</div>
+            <h2 class="panel-heading">Property &amp; Shift Inputs</h2>
+
+            <div class="ctrl-group">
+              <label class="ctrl-label" for="city-select">
+                <span>City / Hospitality Market</span>
+                <span class="ctrl-val-pill" id="city-index-pill">Bengaluru (1.00×)</span>
+              </label>
+              <select id="city-select" class="ctrl-select">
+                <option value="bengaluru" selected>Bengaluru, Karnataka</option>
+                <option value="mumbai">Mumbai, Maharashtra</option>
+                <option value="delhi">Delhi NCR (Gurugram / Noida)</option>
+                <option value="goa">Goa (North &amp; South Goa)</option>
+                <option value="pune">Pune, Maharashtra</option>
+                <option value="hyderabad">Hyderabad, Telangana</option>
+                <option value="chennai">Chennai &amp; Kochi (South India)</option>
+                <option value="kolkata">Kolkata &amp; East India</option>
+                <option value="guwahati">Guwahati &amp; Northeast India</option>
+                <option value="ranchi">Ranchi &amp; Jharkhand</option>
+              </select>
+            </div>
+
+            <div class="ctrl-group">
+              <div class="ctrl-label">
+                <span>Hospitality Format</span>
+              </div>
+              <div class="format-grid" id="format-grid">
+                <button type="button" class="format-btn" data-format="cafe">
+                  <strong>Specialty Caf&eacute;</strong>
+                  <span>Coffee bar &amp; all-day bakery</span>
+                </button>
+                <button type="button" class="format-btn active" data-format="restaurant">
+                  <strong>Restaurant</strong>
+                  <span>Casual or fine-dining kitchen</span>
+                </button>
+                <button type="button" class="format-btn" data-format="bar">
+                  <strong>Bar / Cocktail Lounge</strong>
+                  <span>High-volume bar &amp; kitchen</span>
+                </button>
+                <button type="button" class="format-btn" data-format="hotel">
+                  <strong>Boutique Hotel / Resort</strong>
+                  <span>Rooms, F&amp;B &amp; housekeeping</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="ctrl-group">
+              <label class="ctrl-label" for="size-slider">
+                <span id="size-label-text">Seating Capacity (Covers)</span>
+                <span class="ctrl-val-pill" id="size-val-pill">70 Covers</span>
+              </label>
+              <input id="size-slider" type="range" class="ctrl-range" min="30" max="180" step="10" value="70" />
+              <div class="ctrl-hint" id="size-hint">Slide to match your dining covers or room keys.</div>
+            </div>
+
+            <div class="ctrl-group">
+              <div class="ctrl-label">
+                <span>Service Positioning Tier</span>
+              </div>
+              <div class="seg-row" id="tier-row">
+                <button type="button" class="seg-btn" data-tier="casual">Smart Casual</button>
+                <button type="button" class="seg-btn active" data-tier="upscale">Upscale Craft</button>
+                <button type="button" class="seg-btn" data-tier="luxury">Luxury</button>
+              </div>
+            </div>
+
+            <div class="ctrl-group">
+              <div class="ctrl-label">
+                <span>Operating Hours / Shift Coverage</span>
+              </div>
+              <div class="seg-row two-col" id="shift-row">
+                <button type="button" class="seg-btn active" data-shift="single">Single Peak (10–12 hrs)</button>
+                <button type="button" class="seg-btn" data-shift="double">Double Shift (14–18 hrs)</button>
+              </div>
+            </div>
+
+            <div class="ctrl-group" style="margin-bottom:0;">
+              <label class="ctrl-label" for="rev-input">
+                <span>Expected Monthly Revenue (₹ Lakhs)</span>
+                <span class="ctrl-val-pill" id="rev-pill">₹30 L / mo</span>
+              </label>
+              <input id="rev-input" type="number" class="ctrl-input" min="5" max="500" step="1" value="30" />
+              <div class="ctrl-hint">Used to calculate your Payroll-to-Revenue health ratio (sweet spot: 16%–22%).</div>
+            </div>
+          </div>
+
+          <!-- Right Live Report -->
+          <div class="report-panel" id="hire-cta">
+            <div class="panel-kicker">Step 2 • 2026 Opening Team &amp; Payroll Blueprint</div>
+            <h2 class="panel-heading" id="report-heading">70-Cover Upscale Restaurant — Bengaluru</h2>
+
+            <div class="kpi-grid">
+              <div class="kpi-card highlight">
+                <div class="kpi-label">Opening Headcount</div>
+                <div class="kpi-value" id="kpi-headcount">21 Staff</div>
+                <div class="kpi-sub" id="kpi-dept-split">Mgmt • Kitchen • Service</div>
+              </div>
+              <div class="kpi-card highlight">
+                <div class="kpi-label">Monthly Gross Payroll</div>
+                <div class="kpi-value" id="kpi-monthly">₹6.10 L</div>
+                <div class="kpi-sub" id="kpi-monthly-exact">₹6,10,000 / month base</div>
+              </div>
+              <div class="kpi-card">
+                <div class="kpi-label">Annual Payroll + 12% Buffer</div>
+                <div class="kpi-value" id="kpi-annual">₹82.0 L</div>
+                <div class="kpi-sub">Includes PF/ESIC &amp; staff meals est.</div>
+              </div>
+              <div class="kpi-card">
+                <div class="kpi-label">Payroll-to-Revenue Ratio</div>
+                <div class="kpi-value" id="kpi-ratio">20.3%</div>
+                <div id="kpi-health-badge" class="health-pill good">Healthy Target (16%–22%)</div>
+              </div>
+            </div>
+
+            <div class="table-wrap">
+              <table class="roster-table" aria-label="Opening Team Roster and Monthly Payroll">
+                <thead>
+                  <tr>
+                    <th>Role &amp; Department</th>
+                    <th class="num">Qty</th>
+                    <th class="num">2026 Salary / Person</th>
+                    <th class="num">Monthly Total</th>
+                  </tr>
+                </thead>
+                <tbody id="roster-tbody"></tbody>
+              </table>
+            </div>
+
+            <div class="statutory-box" id="statutory-note">
+              <strong>Owner Budget Tip:</strong> Add <strong>10%–14%</strong> above base salaries for statutory PF/ESIC,
+              staff duty meals, uniforms, and accommodation (especially in Goa, resort corridors &amp; luxury kitchens).
+            </div>
+
+            <div class="timeline-grid">
+              <div class="timeline-card">
+                <small>8–12 Weeks Before Launch</small>
+                <strong>Leadership Lock-In</strong>
+                <p>Hire GM, Executive Chef &amp; Head Barista/Mixologist to finalize recipes &amp; kitchen flow.</p>
+              </div>
+              <div class="timeline-card">
+                <small>5–6 Weeks Before Launch</small>
+                <strong>Core Brigade Hiring</strong>
+                <p>Shortlist &amp; trade-test Sous Chefs, CDPs, Bartenders, and Floor Supervisors.</p>
+              </div>
+              <div class="timeline-card">
+                <small>2–3 Weeks Before Launch</small>
+                <strong>SOP Bootcamp &amp; Dry Runs</strong>
+                <p>Onboard Commis, Stewards &amp; Housekeeping for full trial services before Day 1.</p>
+              </div>
+            </div>
+
+            <div class="cta-row">
+              <a
+                id="btn-hire-whatsapp"
+                href="https://wa.me/919187942421"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="btn btn-gold"
+              >
+                Hire This Team via MILA Talent (WhatsApp)
+              </a>
+              <button type="button" id="btn-print-plan" class="btn btn-outline">
+                Print / Save 1-Page PDF
+              </button>
+              <a href="./hospitality-feasibility-blueprint-india.html" class="btn btn-ghost">
+                Estimate Full Setup Cost &amp; ROI &rarr;
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2026 India Reference Salary Benchmarks -->
+    <section class="guide-section">
+      <div class="container">
+        <div class="section-header">
+          <div class="eyebrow">2026 India Hospitality Benchmarks</div>
+          <h2 class="section-title">Typical Monthly Salary Ranges Across Indian Metros</h2>
+          <p class="section-desc">
+            Indicative 2026 monthly gross CTC benchmarks used by hotel promoters, restaurateurs, and hospitality
+            recruitment agencies across Bengaluru, Mumbai, Delhi NCR, Hyderabad, and Goa.
+          </p>
+        </div>
+
+        <div class="table-wrap">
+          <table class="ref-table">
+            <thead>
+              <tr>
+                <th>Hospitality Role</th>
+                <th>Tier-1 Metros (Bengaluru / Mumbai / Delhi)</th>
+                <th>Tier-2 / Leisure (Goa / Pune / Hyderabad / Guwahati)</th>
+                <th>Vetting Focus at MILA Talent</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>General Manager / Operations Head</td>
+                <td>₹95,000 – ₹2,20,000+</td>
+                <td>₹70,000 – ₹1,65,000</td>
+                <td>P&amp;L ownership, pre-opening track record &amp; retention</td>
+              </tr>
+              <tr>
+                <td>Executive Chef / Head Chef</td>
+                <td>₹85,000 – ₹1,80,000+</td>
+                <td>₹65,000 – ₹1,40,000</td>
+                <td>Live menu tasting, food-cost control &amp; kitchen SOPs</td>
+              </tr>
+              <tr>
+                <td>Sous Chef / Kitchen In-Charge</td>
+                <td>₹48,000 – ₹85,000</td>
+                <td>₹38,000 – ₹68,000</td>
+                <td>Batch consistency, hygiene &amp; station speed</td>
+              </tr>
+              <tr>
+                <td>Chef de Partie (CDP) / Tandoor / Bakery</td>
+                <td>₹32,000 – ₹52,000</td>
+                <td>₹26,000 – ₹44,000</td>
+                <td>Practical trade trial &amp; prep discipline</td>
+              </tr>
+              <tr>
+                <td>Head Mixologist / Bar Manager</td>
+                <td>₹55,000 – ₹1,10,000</td>
+                <td>₹45,000 – ₹85,000</td>
+                <td>Signature cocktails, speed-bar flow &amp; pour cost</td>
+              </tr>
+              <tr>
+                <td>Head Barista / Specialty Coffee Lead</td>
+                <td>₹32,000 – ₹58,000</td>
+                <td>₹25,000 – ₹45,000</td>
+                <td>Dial-in calibration, milk texture &amp; peak throughput</td>
+              </tr>
+              <tr>
+                <td>Restaurant / F&amp;B Manager</td>
+                <td>₹48,000 – ₹90,000</td>
+                <td>₹38,000 – ₹72,000</td>
+                <td>Floor choreography, upselling &amp; guest recovery</td>
+              </tr>
+              <tr>
+                <td>Commis / Bartender / Steward / Front Desk</td>
+                <td>₹18,000 – ₹32,000</td>
+                <td>₹15,000 – ₹26,000</td>
+                <td>Attitude screening, grooming &amp; reference checks</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- FAQs -->
+    <section class="guide-section section-alt">
+      <div class="container faq-layout">
+        <div>
+          <div class="eyebrow">Hospitality Hiring FAQs</div>
+          <h2 class="section-title">Staffing &amp; Payroll Clarity for Owners</h2>
+          <p class="section-desc">
+            Practical answers from MILA Talent's pan-India hotel and restaurant recruitment specialists.
+          </p>
+          <div style="margin-top:22px;display:flex;flex-wrap:wrap;gap:12px;">
+            <a href="../services/pan-india-hospitality-recruitment-consultant.html" class="btn btn-gold btn-sm">
+              Pan-India Recruitment Agency &rarr;
+            </a>
+            <a href="../guides/restaurant-staff-hiring-salary-guide-bangalore.html" class="btn btn-outline btn-sm">
+              Bengaluru Salary Guide
+            </a>
+          </div>
+        </div>
+
+        <div class="faq-list">
+          <details class="faq-item" open>
+            <summary>What is a healthy staff payroll percentage in India in 2026?</summary>
+            <p>
+              Most profitable caf&eacute;s, restaurants, and bars in India target <strong>16% to 22%</strong> of
+              monthly revenue for total staff cost (including statutory PF/ESIC and duty meals). Luxury fine-dining
+              outlets and boutique hotels typically run <strong>20% to 25%</strong> due to higher guest-to-staff
+              ratios.
+            </p>
+          </details>
+          <details class="faq-item">
+            <summary>How many staff are needed for a 50-seat caf&eacute; or restaurant?</summary>
+            <p>
+              A 50-seat specialty caf&eacute; usually opens with 8 to 11 team members across baristas, kitchen,
+              service, and dishwashing. A 50-seat full-service restaurant typically needs 14 to 19 staff across
+              management, hot/cold kitchen, floor service, and utility.
+            </p>
+          </details>
+          <details class="faq-item">
+            <summary>How does MILA Talent vet chefs, bartenders, and hotel managers?</summary>
+            <p>
+              Every candidate goes beyond CV screening: we conduct practical kitchen tastings, coffee/bar station speed
+              tests, guest etiquette roleplays, and direct employer reference checks—so your opening team delivers
+              consistent quality with far lower Month-1 attrition.
+            </p>
+          </details>
+          <details class="faq-item">
+            <summary>Can MILA recruit a complete pre-opening team outside Bengaluru?</summary>
+            <p>
+              Yes. MILA Talent recruits individual leadership roles and complete pre-opening brigades across Bengaluru,
+              Mumbai, Pune, Delhi NCR, Hyderabad, Goa, Guwahati, Ranchi, Kolkata, Chennai, Kochi, and leisure resort
+              destinations across India.
+            </p>
+          </details>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <a
+    href="https://wa.me/919187942421?text=Hello%20MILA%20Talent%2C%20I%20used%20your%202026%20Staff%20%26%20Payroll%20Calculator%20and%20would%20like%20to%20discuss%20hiring%20for%20my%20property."
+    target="_blank"
+    rel="noopener noreferrer"
+    class="floating-concierge"
+    aria-label="Message MILA Partner Desk on WhatsApp"
+  >
+    <span class="concierge-dot" aria-hidden="true"></span>
+    <span>WhatsApp Partner Desk</span>
+  </a>
+
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-bottom" style="padding-top:0;">
+        <span>&copy; 2026 MILA Hospitality Consultant • Pan-India Hospitality Advisory &amp; Recruitment Agency</span>
+        <span>
+          <a href="../" style="color:var(--gold-bright);">Home</a> &bull;
+          <a href="./hospitality-feasibility-blueprint-india.html" style="color:var(--gold-bright);">2026 Cost Calculator</a> &bull;
+          <a href="../services/pan-india-hospitality-recruitment-consultant.html" style="color:var(--gold-bright);">Recruitment Agency</a> &bull;
+          <a href="tel:+919187942421" style="color:var(--gold-bright);">+91 91879 42421</a>
+        </span>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    (() => {
+      "use strict";
+
+      const CITIES = {
+        bengaluru: { label: "Bengaluru", mult: 1.0 },
+        mumbai: { label: "Mumbai", mult: 1.12 },
+        delhi: { label: "Delhi NCR", mult: 1.06 },
+        goa: { label: "Goa", mult: 0.98 },
+        pune: { label: "Pune", mult: 0.95 },
+        hyderabad: { label: "Hyderabad", mult: 0.94 },
+        chennai: { label: "Chennai & Kochi", mult: 0.91 },
+        kolkata: { label: "Kolkata", mult: 0.84 },
+        guwahati: { label: "Guwahati & Northeast", mult: 0.78 },
+        ranchi: { label: "Ranchi & Jharkhand", mult: 0.75 }
+      };
+
+      const TIERS = {
+        casual: { label: "Smart Casual", salaryMult: 0.88, headMult: 0.9 },
+        upscale: { label: "Upscale Craft", salaryMult: 1.0, headMult: 1.0 },
+        luxury: { label: "Luxury", salaryMult: 1.24, headMult: 1.18 }
+      };
+
+      const SHIFTS = {
+        single: { label: "Single Peak Shift", headMult: 1.0 },
+        double: { label: "Double Shift (14–18 hrs)", headMult: 1.32 }
+      };
+
+      const FORMATS = {
+        cafe: {
+          label: "Specialty Café",
+          unit: "Covers",
+          min: 20,
+          max: 120,
+          step: 10,
+          defaultSize: 50,
+          defaultRev: 16,
+          baseUnit: 50,
+          hint: "Slide to match your café seating capacity (indoor + outdoor covers).",
+          roles: [
+            { dept: "Management", title: "Café Manager / Shift Lead", baseQty: 1, scale: 0.35, minSal: 36000, maxSal: 52000 },
+            { dept: "Coffee & Bar", title: "Head Barista", baseQty: 1, scale: 0.2, minSal: 32000, maxSal: 48000 },
+            { dept: "Coffee & Bar", title: "Baristas / Beverage Makers", baseQty: 2, scale: 0.75, minSal: 20000, maxSal: 30000 },
+            { dept: "Kitchen & Bakery", title: "Kitchen Chef / Bakery CDP", baseQty: 1, scale: 0.45, minSal: 34000, maxSal: 48000 },
+            { dept: "Kitchen & Bakery", title: "Commis / Kitchen Helpers", baseQty: 2, scale: 0.7, minSal: 18000, maxSal: 25000 },
+            { dept: "Service & Utility", title: "Cashier & Floor Servers", baseQty: 2, scale: 0.8, minSal: 18000, maxSal: 24000 },
+            { dept: "Service & Utility", title: "Stewarding / Utility", baseQty: 1, scale: 0.5, minSal: 15000, maxSal: 19000 }
+          ]
+        },
+        restaurant: {
+          label: "Restaurant",
+          unit: "Covers",
+          min: 30,
+          max: 180,
+          step: 10,
+          defaultSize: 70,
+          defaultRev: 30,
+          baseUnit: 70,
+          hint: "Slide to match your total restaurant dining covers.",
+          roles: [
+            { dept: "Management", title: "Restaurant Manager / Ops Lead", baseQty: 1, scale: 0.25, minSal: 50000, maxSal: 78000 },
+            { dept: "Management", title: "Floor Captain / Supervisor", baseQty: 1, scale: 0.55, minSal: 28000, maxSal: 38000 },
+            { dept: "Kitchen & Culinary", title: "Head Chef / Sous Chef", baseQty: 1, scale: 0.2, minSal: 62000, maxSal: 98000 },
+            { dept: "Kitchen & Culinary", title: "Chef de Partie (CDP)", baseQty: 2, scale: 0.65, minSal: 33000, maxSal: 46000 },
+            { dept: "Kitchen & Culinary", title: "Commis I / II / III", baseQty: 4, scale: 0.85, minSal: 20000, maxSal: 28000 },
+            { dept: "Service & Utility", title: "Stewards / Servers & Host", baseQty: 5, scale: 0.9, minSal: 18000, maxSal: 25000 },
+            { dept: "Service & Utility", title: "KST / Dishwashing & Housekeeping", baseQty: 2, scale: 0.65, minSal: 15000, maxSal: 20000 }
+          ]
+        },
+        bar: {
+          label: "Bar / Cocktail Lounge",
+          unit: "Covers",
+          min: 40,
+          max: 220,
+          step: 10,
+          defaultSize: 100,
+          defaultRev: 48,
+          baseUnit: 100,
+          hint: "Slide to match your seated + standing lounge capacity.",
+          roles: [
+            { dept: "Management", title: "General Manager / Outlet Head", baseQty: 1, scale: 0.15, minSal: 75000, maxSal: 115000 },
+            { dept: "Management", title: "Floor & Guest Relations Supervisors", baseQty: 2, scale: 0.5, minSal: 32000, maxSal: 44000 },
+            { dept: "Bar & Mixology", title: "Bar Manager / Head Mixologist", baseQty: 1, scale: 0.15, minSal: 58000, maxSal: 92000 },
+            { dept: "Bar & Mixology", title: "Bartenders & Barbacks", baseQty: 4, scale: 0.85, minSal: 24000, maxSal: 36000 },
+            { dept: "Kitchen & Culinary", title: "Head Chef / Sous Chef", baseQty: 1, scale: 0.2, minSal: 65000, maxSal: 98000 },
+            { dept: "Kitchen & Culinary", title: "CDPs & Commis Kitchen Brigade", baseQty: 5, scale: 0.85, minSal: 22000, maxSal: 36000 },
+            { dept: "Service & Utility", title: "Servers, Runners, Cashier & KST", baseQty: 7, scale: 0.9, minSal: 18000, maxSal: 25000 }
+          ]
+        },
+        hotel: {
+          label: "Boutique Hotel / Resort",
+          unit: "Keys",
+          min: 15,
+          max: 80,
+          step: 5,
+          defaultSize: 30,
+          defaultRev: 65,
+          baseUnit: 30,
+          hint: "Slide to match your total guest rooms / keys (includes rooms, F&B & housekeeping).",
+          roles: [
+            { dept: "Executive Leadership", title: "General Manager / Property Head", baseQty: 1, scale: 0.0, minSal: 105000, maxSal: 165000 },
+            { dept: "Executive Leadership", title: "F&B Manager & Front Office Manager", baseQty: 2, scale: 0.25, minSal: 52000, maxSal: 78000 },
+            { dept: "Kitchen & F&B", title: "Executive Chef / Head Chef", baseQty: 1, scale: 0.1, minSal: 75000, maxSal: 120000 },
+            { dept: "Kitchen & F&B", title: "Sous Chef, CDPs & Commis Brigade", baseQty: 7, scale: 0.85, minSal: 23000, maxSal: 42000 },
+            { dept: "Kitchen & F&B", title: "F&B Service, Bar & Room Service", baseQty: 7, scale: 0.9, minSal: 19000, maxSal: 28000 },
+            { dept: "Rooms & Housekeeping", title: "Front Desk & Bell Desk Associates", baseQty: 4, scale: 0.75, minSal: 20000, maxSal: 30000 },
+            { dept: "Rooms & Housekeeping", title: "Housekeeping Supervisor & Room Attendants", baseQty: 7, scale: 0.95, minSal: 17000, maxSal: 24000 },
+            { dept: "Engineering & Admin", title: "Maintenance, Accounts & Store/Purchase", baseQty: 3, scale: 0.6, minSal: 24000, maxSal: 38000 }
+          ]
+        }
+      };
+
+      let state = {
+        city: "bengaluru",
+        format: "restaurant",
+        size: 70,
+        tier: "upscale",
+        shift: "single",
+        revenueLakhs: 30
+      };
+
+      const citySelect = document.getElementById("city-select");
+      const cityIndexPill = document.getElementById("city-index-pill");
+      const sizeSlider = document.getElementById("size-slider");
+      const sizeLabelText = document.getElementById("size-label-text");
+      const sizeValPill = document.getElementById("size-val-pill");
+      const sizeHint = document.getElementById("size-hint");
+      const revInput = document.getElementById("rev-input");
+      const revPill = document.getElementById("rev-pill");
+
+      const reportHeading = document.getElementById("report-heading");
+      const kpiHeadcount = document.getElementById("kpi-headcount");
+      const kpiDeptSplit = document.getElementById("kpi-dept-split");
+      const kpiMonthly = document.getElementById("kpi-monthly");
+      const kpiMonthlyExact = document.getElementById("kpi-monthly-exact");
+      const kpiAnnual = document.getElementById("kpi-annual");
+      const kpiRatio = document.getElementById("kpi-ratio");
+      const kpiHealthBadge = document.getElementById("kpi-health-badge");
+      const rosterTbody = document.getElementById("roster-tbody");
+      const btnHireWhatsapp = document.getElementById("btn-hire-whatsapp");
+      const btnPrintPlan = document.getElementById("btn-print-plan");
+
+      function roundTo500(n) {
+        return Math.round(n / 500) * 500;
+      }
+
+      function formatINR(num) {
+        return "₹" + Math.round(num).toLocaleString("en-IN");
+      }
+
+      function formatLakhs(num) {
+        const lakhs = num / 100000;
+        if (lakhs >= 100) {
+          return "₹" + (lakhs / 100).toFixed(2) + " Cr";
+        }
+        return "₹" + lakhs.toFixed(2) + " L";
+      }
+
+      function syncFormatControls() {
+        const fmt = FORMATS[state.format];
+        sizeSlider.min = String(fmt.min);
+        sizeSlider.max = String(fmt.max);
+        sizeSlider.step = String(fmt.step);
+        state.size = fmt.defaultSize;
+        sizeSlider.value = String(fmt.defaultSize);
+        state.revenueLakhs = fmt.defaultRev;
+        revInput.value = String(fmt.defaultRev);
+        sizeLabelText.textContent = fmt.unit === "Keys" ? "Room Inventory (Keys)" : "Seating Capacity (Covers)";
+        sizeHint.textContent = fmt.hint;
+      }
+
+      function render() {
+        const city = CITIES[state.city];
+        const fmt = FORMATS[state.format];
+        const tier = TIERS[state.tier];
+        const shift = SHIFTS[state.shift];
+
+        cityIndexPill.textContent = `${city.label} (${city.mult.toFixed(2)}×)`;
+        sizeValPill.textContent = `${state.size} ${fmt.unit}`;
+        revPill.textContent = `₹${state.revenueLakhs} L / mo`;
+        reportHeading.textContent = `${state.size}-${fmt.unit.slice(0, -1)} ${tier.label} ${fmt.label} — ${city.label}`;
+
+        const sizeRatio = state.size / fmt.baseUnit;
+        const salMult = city.mult * tier.salaryMult;
+
+        let totalHeadcount = 0;
+        let totalMonthly = 0;
+        const deptTotals = {};
+        const grouped = {};
+
+        fmt.roles.forEach((role) => {
+          const scaled = role.baseQty * (1 + (sizeRatio - 1) * role.scale);
+          const isSingleLead = role.scale <= 0.2;
+          const shiftFactor = isSingleLead ? 1 : shift.headMult;
+          const tierFactor = isSingleLead ? 1 : tier.headMult;
+          const qty = Math.max(1, Math.round(scaled * shiftFactor * tierFactor));
+
+          const minSal = roundTo500(role.minSal * salMult);
+          const maxSal = roundTo500(role.maxSal * salMult);
+          const midSal = (minSal + maxSal) / 2;
+          const subtotal = qty * midSal;
+
+          totalHeadcount += qty;
+          totalMonthly += subtotal;
+          deptTotals[role.dept] = (deptTotals[role.dept] || 0) + qty;
+
+          if (!grouped[role.dept]) grouped[role.dept] = [];
+          grouped[role.dept].push({
+            title: role.title,
+            qty,
+            minSal,
+            maxSal,
+            subtotal
+          });
+        });
+
+        const annualWithBuffer = totalMonthly * 12 * 1.12;
+        const revMonthly = Math.max(1, Number(state.revenueLakhs) || 1) * 100000;
+        const ratio = ((totalMonthly * 1.12) / revMonthly) * 100;
+
+        kpiHeadcount.textContent = `${totalHeadcount} Staff`;
+        kpiDeptSplit.textContent = Object.entries(deptTotals)
+          .slice(0, 3)
+          .map(([d, c]) => `${d.split(" ")[0]}: ${c}`)
+          .join(" • ");
+        kpiMonthly.textContent = formatLakhs(totalMonthly);
+        kpiMonthlyExact.textContent = `${formatINR(totalMonthly)} / month base`;
+        kpiAnnual.textContent = formatLakhs(annualWithBuffer);
+        kpiRatio.textContent = `${ratio.toFixed(1)}%`;
+
+        kpiHealthBadge.classList.remove("good", "warn", "high");
+        if (ratio <= 22.5) {
+          kpiHealthBadge.classList.add("good");
+          kpiHealthBadge.textContent = "Healthy Target (16%–22%)";
+        } else if (ratio <= 26.5) {
+          kpiHealthBadge.classList.add("warn");
+          kpiHealthBadge.textContent = "Watch Margin (23%–26%)";
+        } else {
+          kpiHealthBadge.classList.add("high");
+          kpiHealthBadge.textContent = "Payroll Heavy (>26% — Optimize)";
+        }
+
+        const rowsHtml = [];
+        Object.entries(grouped).forEach(([dept, items]) => {
+          rowsHtml.push(`<tr class="dept-row"><td colspan="4">${dept}</td></tr>`);
+          items.forEach((item) => {
+            rowsHtml.push(`
+              <tr>
+                <td class="role-name">${item.title}</td>
+                <td class="num">${item.qty}</td>
+                <td class="num">${formatINR(item.minSal)} – ${formatINR(item.maxSal)}</td>
+                <td class="num" style="color:#ead09f;font-weight:600;">${formatINR(item.subtotal)}</td>
+              </tr>
+            `);
+          });
+        });
+        rosterTbody.innerHTML = rowsHtml.join("");
+
+        const waMsg =
+          `Hello MILA Talent, I used your 2026 Staff & Payroll Calculator.\n` +
+          `City: ${city.label}\n` +
+          `Format: ${tier.label} ${fmt.label} (${state.size} ${fmt.unit}, ${shift.label})\n` +
+          `Estimated Opening Team: ${totalHeadcount} Staff\n` +
+          `Estimated Monthly Payroll: ${formatLakhs(totalMonthly)} (${formatINR(totalMonthly)}/mo)\n` +
+          `Please share how MILA Talent can recruit and vet our opening team.`;
+        btnHireWhatsapp.href = `https://wa.me/919187942421?text=${encodeURIComponent(waMsg)}`;
+      }
+
+      citySelect.addEventListener("change", () => {
+        state.city = citySelect.value;
+        render();
+      });
+
+      document.querySelectorAll("#format-grid .format-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          document.querySelectorAll("#format-grid .format-btn").forEach((b) => b.classList.remove("active"));
+          btn.classList.add("active");
+          state.format = btn.dataset.format;
+          syncFormatControls();
+          render();
+        });
+      });
+
+      sizeSlider.addEventListener("input", () => {
+        state.size = Number(sizeSlider.value);
+        render();
+      });
+
+      document.querySelectorAll("#tier-row .seg-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          document.querySelectorAll("#tier-row .seg-btn").forEach((b) => b.classList.remove("active"));
+          btn.classList.add("active");
+          state.tier = btn.dataset.tier;
+          render();
+        });
+      });
+
+      document.querySelectorAll("#shift-row .seg-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          document.querySelectorAll("#shift-row .seg-btn").forEach((b) => b.classList.remove("active"));
+          btn.classList.add("active");
+          state.shift = btn.dataset.shift;
+          render();
+        });
+      });
+
+      revInput.addEventListener("input", () => {
+        const v = Number(revInput.value);
+        if (v > 0) {
+          state.revenueLakhs = v;
+          render();
+        }
+      });
+
+      btnPrintPlan.addEventListener("click", () => window.print());
+
+      render();
+    })();
+  </script>
+  <script src="../website/visitor-ping.js?v=20261204a" defer></script>
+</body>
+</html>
