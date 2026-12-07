@@ -28,6 +28,7 @@ copyRecursive(path.join(root, "links"), path.join(outDir, "links"));
 copyRecursive(path.join(root, "services"), path.join(outDir, "services"));
 copyRecursive(path.join(root, "guides"), path.join(outDir, "guides"));
 copyRecursive(path.join(root, "tools"), path.join(outDir, "tools"));
+copyRecursive(path.join(root, "profile"), path.join(outDir, "profile"));
 copyRecursive(path.join(root, "whatsapp-catalog"), path.join(outDir, "whatsapp-catalog"));
 copyRecursive(path.join(root, "src/assets/images"), path.join(outDir, "whatsapp-catalog/images"));
 copyFileSafe("index.html", "index.html");

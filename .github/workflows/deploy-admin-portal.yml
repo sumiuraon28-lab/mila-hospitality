@@ -15,6 +15,7 @@ on:
       - "services/**"
       - "guides/**"
       - "tools/**"
+      - "profile/**"
       - "index.html"
       - "robots.txt"
       - "sitemap.xml"
@@ -94,6 +95,7 @@ jobs:
           [ -d services ] && cp -r services _pages_dist/services || true
           [ -d guides ] && cp -r guides _pages_dist/guides || true
           [ -d tools ] && cp -r tools _pages_dist/tools || true
+          [ -d profile ] && cp -r profile _pages_dist/profile || true
           cp index.html _pages_dist/index.html
           [ -f robots.txt ] && cp robots.txt _pages_dist/robots.txt || true
           [ -f sitemap.xml ] && cp sitemap.xml _pages_dist/sitemap.xml || true
