@@ -261,6 +261,7 @@
     { id: "overview", label: "Dashboard Overview", shortLabel: "Home", icon: "grid", desc: "Live KPIs, shortcuts & activity", group: "Executive", roles: ["SUPER_ADMIN", "CONSULTANT", "RECRUITMENT_ADMIN", "CONTENT_ADMIN", "REPORTING_ADMIN"] },
     { id: "invoices", label: "Client Invoices (PDF)", shortLabel: "Invoices", icon: "file", desc: "Edit, save, delete & share invoice PDFs", group: "Executive", roles: ["SUPER_ADMIN", "CONSULTANT", "RECRUITMENT_ADMIN", "CONTENT_ADMIN", "REPORTING_ADMIN"], writeRoles: ["SUPER_ADMIN", "CONSULTANT", "RECRUITMENT_ADMIN", "CONTENT_ADMIN", "REPORTING_ADMIN"] },
     { id: "quotations", label: "Client Quotations (PDF)", shortLabel: "Quotes", icon: "clipboard", desc: "Create, edit, delete & share service quotes", group: "Executive", roles: ["SUPER_ADMIN", "CONSULTANT", "RECRUITMENT_ADMIN", "CONTENT_ADMIN", "REPORTING_ADMIN"], writeRoles: ["SUPER_ADMIN", "CONSULTANT", "RECRUITMENT_ADMIN", "CONTENT_ADMIN", "REPORTING_ADMIN"] },
+    { id: "service_agreement", label: "Service Agreement (PDF)", shortLabel: "Agreement", icon: "file", desc: "Staffing & service agreements (6% / 90-day)", group: "Executive", roles: ["SUPER_ADMIN", "CONSULTANT", "RECRUITMENT_ADMIN", "CONTENT_ADMIN", "REPORTING_ADMIN"], writeRoles: ["SUPER_ADMIN", "CONSULTANT", "RECRUITMENT_ADMIN", "CONTENT_ADMIN", "REPORTING_ADMIN"] },
     { id: "terms_pdf", label: "Terms & Conditions (PDF)", shortLabel: "Terms", icon: "book", desc: "Edit, save, delete & share T&C PDFs", group: "Executive", roles: ["SUPER_ADMIN", "CONSULTANT", "RECRUITMENT_ADMIN", "CONTENT_ADMIN", "REPORTING_ADMIN"], writeRoles: ["SUPER_ADMIN", "CONSULTANT", "RECRUITMENT_ADMIN", "CONTENT_ADMIN", "REPORTING_ADMIN"] },
     { id: "growth_hub", label: "Growth, Alerts & Revenue", shortLabel: "Growth", icon: "chart", desc: "Monthly revenue, Excel exports, push & calls", group: "Executive", roles: ["SUPER_ADMIN", "CONSULTANT", "RECRUITMENT_ADMIN", "CONTENT_ADMIN", "REPORTING_ADMIN"], writeRoles: ["SUPER_ADMIN", "CONSULTANT", "RECRUITMENT_ADMIN", "CONTENT_ADMIN", "REPORTING_ADMIN"] },
     { id: "website_visitors", label: "Live Website Visitors", shortLabel: "Visitors", icon: "chart", desc: "Real-time mobile views, sources & WhatsApp taps", group: "Executive", roles: ["SUPER_ADMIN", "CONSULTANT", "REPORTING_ADMIN"], writeRoles: ["SUPER_ADMIN"] },
@@ -1524,7 +1525,7 @@
           admin: state.admin,
           showToast,
           onCloudUpdated: () => {
-            if (["invoices", "quotations", "terms_pdf"].includes(state.activeModule)) {
+            if (["invoices", "quotations", "service_agreement", "terms_pdf"].includes(state.activeModule)) {
               renderActiveModule();
             }
           }
@@ -2066,6 +2067,16 @@
         })
       );
     }
+    if (allowedIds.has("service_agreement")) {
+      quickButtons.push(
+        el("button", {
+          className: "btn btn-gold",
+          type: "button",
+          text: "Service Agreement (PDF)",
+          onClick: () => setModule("service_agreement")
+        })
+      );
+    }
     if (allowedIds.has("terms_pdf")) {
       quickButtons.push(
         el("button", {
@@ -2223,7 +2234,7 @@
       {
         eyebrow: "Daily Operations",
         title: "Revenue, Invoices, Quotes & Leads",
-        ids: ["website_visitors", "growth_hub", "invoices", "quotations", "terms_pdf", "enquiries", "users", "vacancies", "applications", "candidates", "cvs"]
+        ids: ["website_visitors", "growth_hub", "invoices", "quotations", "service_agreement", "terms_pdf", "enquiries", "users", "vacancies", "applications", "candidates", "cvs"]
       }
     ];
 
@@ -8661,6 +8672,31 @@
     );
   }
 
+  function renderServiceAgreementLauncher(container) {
+    if (window.MilaBillingCloudSync && typeof window.MilaBillingCloudSync.renderCloudStatusBanner === "function") {
+      window.MilaBillingCloudSync.renderCloudStatusBanner(container, el, {
+        onRefreshView: () => renderActiveModule()
+      });
+    }
+    const studioHost = el("div");
+    container.appendChild(studioHost);
+    if (window.MilaTermsStudio && typeof window.MilaTermsStudio.render === "function") {
+      window.MilaTermsStudio.render(studioHost, {
+        mode: "service_agreement",
+        showToast,
+        defaultLogoPath: "./icon-192.png",
+        adminClients: state.data.clients || [],
+        adminEnquiries: state.data.enquiries || []
+      });
+      return;
+    }
+    renderModuleHeader(
+      studioHost,
+      "MILA Service Agreement (PDF)",
+      "Reload this page to load the MILA Service Agreement PDF Studio."
+    );
+  }
+
   function renderTermsPdfLauncher(container) {
     if (window.MilaBillingCloudSync && typeof window.MilaBillingCloudSync.renderCloudStatusBanner === "function") {
       window.MilaBillingCloudSync.renderCloudStatusBanner(container, el, {
@@ -8671,6 +8707,7 @@
     container.appendChild(studioHost);
     if (window.MilaTermsStudio && typeof window.MilaTermsStudio.render === "function") {
       window.MilaTermsStudio.render(studioHost, {
+        mode: "terms",
         showToast,
         defaultLogoPath: "./icon-192.png",
         adminClients: state.data.clients || [],
@@ -8697,6 +8734,7 @@
       case "overview": renderOverview(container); break;
       case "invoices": renderClientInvoicesLauncher(container); break;
       case "quotations": renderClientQuotationsLauncher(container); break;
+      case "service_agreement": renderServiceAgreementLauncher(container); break;
       case "terms_pdf": renderTermsPdfLauncher(container); break;
       case "growth_hub":
         if (window.MilaAdminIntegrations) {

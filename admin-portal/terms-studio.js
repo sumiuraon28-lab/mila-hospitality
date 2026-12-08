@@ -6,10 +6,13 @@
     CLIENTS: "mila_invoice_clients_v1",
     TERMS_RECORDS: "mila_terms_records_v1",
     TERMS_SEQ: "mila_terms_seq_v1",
-    ACTIVE_TERMS_DRAFT: "mila_terms_active_draft_v1"
+    ACTIVE_TERMS_DRAFT: "mila_terms_active_draft_v1",
+    ACTIVE_AGREEMENT_DRAFT: "mila_service_agreement_draft_v1"
   };
 
   const DOC_TYPES = [
+    { id: "SERVICE_AGREEMENT", label: "SERVICE AGREEMENT" },
+    { id: "STAFFING_SERVICE_AGREEMENT", label: "HOSPITALITY STAFFING SERVICE AGREEMENT" },
     { id: "TERMS_CONDITIONS", label: "TERMS & CONDITIONS" },
     { id: "CONSULTANCY_AGREEMENT", label: "CONSULTANCY AGREEMENT" },
     { id: "RECRUITMENT_TERMS", label: "RECRUITMENT TERMS & CONDITIONS" },
@@ -17,6 +20,12 @@
     { id: "SERVICE_LEVEL_AGREEMENT", label: "SERVICE LEVEL AGREEMENT" },
     { id: "NDA_TERMS", label: "CONFIDENTIALITY & TERMS" }
   ];
+
+  const AGREEMENT_DOC_TYPE_IDS = new Set(["SERVICE_AGREEMENT", "STAFFING_SERVICE_AGREEMENT"]);
+
+  function isServiceAgreementDoc(doc) {
+    return Boolean(doc && (doc.recordKind === "service_agreement" || AGREEMENT_DOC_TYPE_IDS.has(doc.docType)));
+  }
 
   const STATUS_OPTIONS = [
     { id: "DRAFT", label: "Draft" },
@@ -121,6 +130,83 @@
       label: "+ Non-Solicitation",
       title: "Non-Solicitation of Consultants",
       body: "During the engagement and for 12 months thereafter, the Client agrees not to directly hire or engage MILA's consultants, trainers, or associates outside MILA Hospitality Consultant without prior written approval."
+    }
+  ];
+
+  function buildPaymentClauseBody(feeLabel) {
+    return (
+      `1. Service Fee: The Client agrees to pay ${feeLabel} of each hired candidate as the professional placement service fee (applicable GST/taxes extra, if any).\n` +
+      "2. Payment Schedule: The invoice shall be raised on the candidate's joining date, and the service fee must be paid in full within 15 days of the candidate's joining date.\n" +
+      "3. Direct-Hire Protection: If any candidate introduced by MILA Hospitality Consultant is hired directly or indirectly by the Client (or its associate outlets) within 12 months of profile sharing, the full applicable service fee shall remain payable."
+    );
+  }
+
+  const DEFAULT_SERVICE_AGREEMENT_INTRO =
+    "This Service Agreement (\"Agreement\") is made on the Effective Date stated above, between MILA Hospitality Consultant (\"Service Provider\"), a pan-India hospitality consultancy and staffing firm, AND the Client organization named above (\"Client\"). Both Parties collectively agree to the following terms and conditions:";
+
+  const DEFAULT_SERVICE_AGREEMENT_ACCEPTANCE =
+    "By signing below, both Parties acknowledge their understanding and acceptance of the terms and conditions of this Agreement.";
+
+  const SERVICE_AGREEMENT_CLAUSES = [
+    {
+      title: "Scope of Services",
+      body:
+        "The Service Provider agrees to provide end-to-end hospitality staffing and recruitment solutions to the Client, including but not limited to:\n" +
+        "• Sourcing, screening, and skill-vetting candidates for FOH, Culinary, Bar/Mixology, Housekeeping, and Hospitality Leadership roles.\n" +
+        "• Coordinating interviews, practical trials, offer alignment, and placement of selected candidates.\n" +
+        "• Ensuring a transparent, confidential, and smooth hiring process for both Parties."
+    },
+    {
+      title: "Payment Terms",
+      body: buildPaymentClauseBody("6% of the annual salary (gross annual CTC)")
+    },
+    {
+      title: "Replacement Guarantee",
+      body:
+        "1. The Service Provider provides a one-time free 3-month (90-day) replacement guarantee for any placed candidate who voluntarily leaves the Client's organization within 90 calendar days of joining, provided the original placement fee was paid within the agreed 15-day payment schedule and departure is notified in writing within 7 days.\n" +
+        "2. Replacement will NOT be provided if:\n" +
+        "• The candidate resigns due to delayed, reduced, or unpaid salary payments (monthly salary must be credited on or before the 10th of each month).\n" +
+        "• The Client unilaterally changes the agreed job role, compensation, shift terms, or work location after joining.\n" +
+        "• Separation results from business closure, downsizing, or unsafe workplace conditions."
+    },
+    {
+      title: "Responsibilities & Liabilities",
+      body:
+        "1. The Service Provider acts strictly as a hospitality staffing intermediary and is NOT responsible for:\n" +
+        "• Internal disputes between the Client and hired staff post-hiring.\n" +
+        "• Any liabilities, financial damages, theft, negligence, or losses caused by the hired candidate.\n" +
+        "• Workplace conflicts, employee misconduct, payroll disputes, or statutory compliance issues after hiring.\n" +
+        "2. The Client is solely responsible for final hiring decisions, background verification if required, maintaining a healthy and safe work environment, timely salary credit, and compliance with applicable Indian labor laws."
+    },
+    {
+      title: "Confidentiality & Candidate Privacy",
+      body:
+        "Both Parties agree to keep commercial fee terms, candidate CVs, salary figures, and operational details strictly confidential. Candidate profiles shared by MILA Hospitality Consultant are exclusively for the Client's internal hiring evaluation and shall not be circulated to third parties."
+    },
+    {
+      title: "Duration & Termination",
+      body:
+        "1. This Agreement shall remain in effect for one (1) year from the date of signing and may be renewed upon mutual written agreement.\n" +
+        "2. Either Party may terminate this Agreement by providing a 15-day written notice.\n" +
+        "3. Termination shall not waive payment obligations for candidates already joined, offered, or actively introduced prior to the termination date."
+    }
+  ];
+
+  const SERVICE_AGREEMENT_PRESETS = [
+    {
+      label: "+ Bulk Pre-Opening Hiring",
+      title: "Bulk Pre-Opening Brigade Mobilization",
+      body: "For multi-department pre-opening mandates (10+ hires across kitchen, bar, service, and leadership), a mutually agreed mobilization retainer may apply and shall be adjusted against final joining invoices upon team onboarding."
+    },
+    {
+      label: "+ Candidate Travel & Trials",
+      title: "Outstation Candidate Travel & Food Trials",
+      body: "For outstation culinary trials, mixology tastings, or senior leadership interviews requested by the Client, candidate travel, food trial ingredients, and temporary lodging (if applicable) shall be arranged or reimbursed directly by the Client."
+    },
+    {
+      label: "+ Governing Law (Bengaluru)",
+      title: "Governing Law & Jurisdiction",
+      body: "This Agreement shall be governed by and construed in accordance with the laws of India. Any dispute arising hereunder shall first be resolved amicably in good faith, failing which it shall be subject to the exclusive jurisdiction of competent courts in Bengaluru, Karnataka."
     }
   ];
 
@@ -655,7 +741,8 @@
     });
 
     // ---- DUAL SIGNATURE BLOCK ----
-    const sigBlockH = 200;
+    const hasAcceptanceNote = Boolean(doc.acceptanceNote && doc.acceptanceNote.trim());
+    const sigBlockH = hasAcceptanceNote ? 248 : 200;
     if (y + sigBlockH > SAFE_BOTTOM) {
       startNewPage(false);
     }
@@ -666,15 +753,34 @@
     ctx.moveTo(M, y);
     ctx.lineTo(W - M, y);
     ctx.stroke();
-    y += 30;
+    y += 28;
+
+    if (hasAcceptanceNote) {
+      ctx.textAlign = "left";
+      ctx.fillStyle = "#171410";
+      ctx.font = "bold 20px Georgia, serif";
+      ctx.fillText(`${clauses.length + 1}. Acceptance & Signatures`, M, y);
+      y += 26;
+      ctx.fillStyle = "#413b33";
+      ctx.font = "17px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
+      const accLines = wrapCanvasText(ctx, doc.acceptanceNote.trim(), CW);
+      accLines.forEach((ln) => {
+        ctx.fillText(ln, M, y);
+        y += 23;
+      });
+      y += 16;
+    }
 
     ctx.textAlign = "left";
     ctx.fillStyle = "#8f6f39";
     ctx.font = "bold 15px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
-    ctx.fillText("FOR MILA HOSPITALITY CONSULTANT", M, y);
+    ctx.fillText(`FOR ${(biz.name || "MILA HOSPITALITY CONSULTANT").toUpperCase()}`, M, y);
 
     const rightColStart = W / 2 + 40;
-    ctx.fillText("CLIENT ACCEPTANCE & SIGNATURE", rightColStart, y);
+    const rightColTitle = doc.clientCompany
+      ? `FOR ${String(doc.clientCompany).trim().toUpperCase().slice(0, 34)}`
+      : "FOR CLIENT COMPANY";
+    ctx.fillText(rightColTitle, rightColStart, y);
 
     const lineY = y + 96;
     if (sigImg) {
@@ -697,16 +803,16 @@
 
     ctx.fillStyle = "#171410";
     ctx.font = "bold 18px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
-    ctx.fillText(biz.signatoryName || "Authorized Signatory", M, lineY + 26);
-    ctx.fillText(doc.clientName || doc.clientCompany || "Client Authorized Signatory", rightColStart, lineY + 26);
+    ctx.fillText(`Name: ${biz.signatoryName || "Authorized Signatory"}`, M, lineY + 26);
+    ctx.fillText(`Name: ${doc.clientName || "___________________________"}`, rightColStart, lineY + 26);
 
     ctx.fillStyle = "#6e6558";
     ctx.font = "16px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
-    ctx.fillText(biz.signatoryRole || biz.name || "", M, lineY + 49);
+    ctx.fillText(`Designation: ${biz.signatoryRole || "Founder"}`, M, lineY + 50);
     ctx.fillText(
-      [doc.clientCompany && doc.clientName ? doc.clientCompany : "", "Date: _____________________"].filter(Boolean).join("   |   "),
+      `Designation: ${doc.clientDesignation || "______________________"}`,
       rightColStart,
-      lineY + 49
+      lineY + 50
     );
 
     // ---- DRAW FOOTER COLOPHON + PAGE NUMBERS ON EVERY PAGE ----
@@ -789,6 +895,9 @@
 
   function createTermsStudioController(container, options) {
     const opts = options || {};
+    const isAgreementMode = opts.mode === "service_agreement";
+    const DRAFT_KEY = isAgreementMode ? STORAGE_KEYS.ACTIVE_AGREEMENT_DRAFT : STORAGE_KEYS.ACTIVE_TERMS_DRAFT;
+    const SINGULAR = isAgreementMode ? "Service Agreement" : "Terms & Conditions";
     const notify = typeof opts.showToast === "function" ? opts.showToast : () => {};
     const defaultLogoPath = opts.defaultLogoPath || "./icon-192.png";
     const adminClients = Array.isArray(opts.adminClients) ? opts.adminClients : [];
@@ -805,14 +914,43 @@
       draft: null
     };
 
+    function getScopedRecords() {
+      return state.records.filter((rec) =>
+        isAgreementMode ? isServiceAgreementDoc(rec) : !isServiceAgreementDoc(rec)
+      );
+    }
+
     function nextDocNumber() {
       const prefix = (state.business.invoicePrefix || "MILA").trim().toUpperCase().replace(/[^A-Z0-9/-]/g, "") || "MILA";
-      return `${prefix}-TC-${new Date().getFullYear()}-${String(state.seq).padStart(3, "0")}`;
+      const code = isAgreementMode ? "SA" : "TC";
+      return `${prefix}-${code}-${new Date().getFullYear()}-${String(state.seq).padStart(3, "0")}`;
     }
 
     function createBlankDraft() {
+      if (isAgreementMode) {
+        return {
+          id: null,
+          recordKind: "service_agreement",
+          docType: "SERVICE_AGREEMENT",
+          docNumber: nextDocNumber(),
+          status: "DRAFT",
+          effectiveDate: todayIso(),
+          jurisdiction: "Bengaluru, India",
+          clientCompany: "",
+          clientName: "",
+          clientDesignation: "",
+          clientPhone: "",
+          clientEmail: "",
+          clientAddress: "",
+          projectTitle: "Hospitality Staffing & Recruitment Services",
+          intro: DEFAULT_SERVICE_AGREEMENT_INTRO,
+          acceptanceNote: DEFAULT_SERVICE_AGREEMENT_ACCEPTANCE,
+          clauses: SERVICE_AGREEMENT_CLAUSES.map((c) => ({ id: uid(), title: c.title, body: c.body }))
+        };
+      }
       return {
         id: null,
+        recordKind: "terms",
         docType: "TERMS_CONDITIONS",
         docNumber: nextDocNumber(),
         status: "DRAFT",
@@ -820,11 +958,13 @@
         jurisdiction: "India",
         clientCompany: "",
         clientName: "",
+        clientDesignation: "",
         clientPhone: "",
         clientEmail: "",
         clientAddress: "",
         projectTitle: "",
         intro: "These Terms & Conditions govern the hospitality consultancy, advisory, training, and executive recruitment engagement between MILA Hospitality Consultant and the Client named above.",
+        acceptanceNote: "",
         clauses: DEFAULT_CLAUSES.map((c) => ({ id: uid(), title: c.title, body: c.body }))
       };
     }
@@ -834,7 +974,16 @@
     }
 
     function persistDraft() {
-      if (state.draft) saveJson(STORAGE_KEYS.ACTIVE_TERMS_DRAFT, state.draft);
+      if (!state.draft) return;
+      if (isAgreementMode) {
+        try {
+          window.localStorage.setItem(DRAFT_KEY, JSON.stringify(state.draft));
+        } catch {
+          // ignore local quota errors
+        }
+      } else {
+        saveJson(DRAFT_KEY, state.draft);
+      }
     }
 
     function persistBusiness() {
@@ -897,21 +1046,21 @@
     }
 
     function deleteRecordById(recId, recNum) {
-      if (!window.confirm(`Delete Terms & Conditions ${recNum || ""}? This cannot be undone.`)) return false;
+      if (!window.confirm(`Delete ${SINGULAR} ${recNum || ""}? This cannot be undone.`)) return false;
       state.records = state.records.filter((x) => x.id !== recId);
       saveJson(STORAGE_KEYS.TERMS_RECORDS, state.records);
       if (state.draft && state.draft.id === recId) {
         state.draft = createBlankDraft();
         persistDraft();
       }
-      notify("Terms & Conditions deleted.");
+      notify(`${SINGULAR} deleted.`);
       render();
       return true;
     }
 
     async function downloadPdf(doc) {
       try {
-        notify("Generating Terms & Conditions PDF...");
+        notify(`Generating ${SINGULAR} PDF...`);
         if (doc === state.draft) saveCurrentDoc(true);
         const blob = await generateTermsPdfBlob(doc, state.business, defaultLogoPath);
         const fileName = safePdfFileName(doc);
@@ -969,11 +1118,21 @@
       clearNode(container);
       const wrap = el("div", { className: "mila-inv-root" });
 
+      const scopedCount = getScopedRecords().length;
+
       const topBar = el("div", { className: "mila-inv-bar" }, [
         el("div", { className: "mila-inv-bar-top" }, [
           el("div", {}, [
-            el("div", { className: "mila-inv-kicker", text: "MILA Hospitality Legal & Agreements" }),
-            el("h2", { className: "serif mila-inv-heading", text: "Terms & Conditions PDF Studio" })
+            el("div", {
+              className: "mila-inv-kicker",
+              text: isAgreementMode
+                ? "MILA Hospitality Staffing & Commercial Contracts"
+                : "MILA Hospitality Legal & Agreements"
+            }),
+            el("h2", {
+              className: "serif mila-inv-heading",
+              text: isAgreementMode ? "Service Agreement PDF Studio" : "Terms & Conditions PDF Studio"
+            })
           ]),
           el("div", { className: "mila-inv-tabs" }, [
             el("button", {
@@ -985,7 +1144,7 @@
             el("button", {
               type: "button",
               className: "mila-inv-tab" + (state.view === "saved" ? " active" : ""),
-              text: `Saved (${state.records.length})`,
+              text: `Saved (${scopedCount})`,
               onClick: () => { state.view = "saved"; render(); }
             })
           ])
@@ -995,7 +1154,7 @@
               el("button", {
                 type: "button",
                 className: "mila-inv-btn mila-inv-btn-emerald",
-                text: "Save Terms",
+                text: isAgreementMode ? "Save Agreement" : "Save Terms",
                 onClick: () => {
                   const saved = saveCurrentDoc(false);
                   if (saved) render();
@@ -1034,13 +1193,13 @@
               el("button", {
                 type: "button",
                 className: "mila-inv-btn mila-inv-btn-outline",
-                text: "+ New Terms",
+                text: isAgreementMode ? "+ New Agreement" : "+ New Terms",
                 onClick: () => {
                   state.draft = createBlankDraft();
                   persistDraft();
                   state.cleanPreview = false;
                   render();
-                  notify(`Started new Terms & Conditions ${state.draft.docNumber}`);
+                  notify(`Started new ${SINGULAR} ${state.draft.docNumber}`);
                 }
               }),
               state.draft && state.draft.id
@@ -1210,12 +1369,18 @@
       const clientCard = el("div", { className: "mila-tc-clientcard" }, [
         el("div", {}, [
           el("div", { className: "mila-p-kicker-row" }, [
-            el("span", { className: "mila-p-kicker", text: "Prepared For (Optional Client Details)" }),
+            el("span", {
+              className: "mila-p-kicker",
+              text: isAgreementMode ? "Client Party (Company & Authorized Signatory)" : "Prepared For (Optional Client Details)"
+            }),
             clientPicker
           ]),
           pInput({ className: "mila-p-client-name", placeholder: "Client Hotel / Restaurant / Company Name" }, d.clientCompany, (v) => { d.clientCompany = v; persistDraft(); }, true),
-          pInput({ className: "mila-p-meta", placeholder: "Contact Person Name" }, d.clientName, (v) => { d.clientName = v; persistDraft(); }, true),
-          pTextarea({ className: "mila-p-meta", placeholder: "Client Property / Billing Address" }, d.clientAddress, (v) => { d.clientAddress = v; persistDraft(); }, true),
+          el("div", { className: "mila-p-grid2" }, [
+            pInput({ className: "mila-p-meta", placeholder: "Authorized Person Name" }, d.clientName, (v) => { d.clientName = v; persistDraft(); }, true),
+            pInput({ className: "mila-p-meta", placeholder: "Designation (e.g., Founder / Director)" }, d.clientDesignation, (v) => { d.clientDesignation = v; persistDraft(); }, true)
+          ]),
+          pTextarea({ className: "mila-p-meta", placeholder: "Client Registered Office / Property Address" }, d.clientAddress, (v) => { d.clientAddress = v; persistDraft(); }, true),
           el("div", { className: "mila-p-grid2" }, [
             pInput({ className: "mila-p-meta", type: "tel", placeholder: "Client Phone / WhatsApp" }, d.clientPhone, (v) => { d.clientPhone = v; persistDraft(); }, true),
             pInput({ className: "mila-p-meta", type: "email", placeholder: "Client Email" }, d.clientEmail, (v) => { d.clientEmail = v; persistDraft(); }, true)
@@ -1223,7 +1388,7 @@
         ]),
         el("div", { className: "mila-tc-projbox" }, [
           el("div", { className: "mila-p-kicker", text: "Project / Service Engagement" }),
-          pTextarea({ className: "mila-p-proj-input", placeholder: "e.g., Full Pre-Opening Consultancy & Staff Hiring" }, d.projectTitle, (v) => { d.projectTitle = v; persistDraft(); }, true)
+          pTextarea({ className: "mila-p-proj-input", placeholder: isAgreementMode ? "e.g., Hospitality Staffing & Recruitment Services" : "e.g., Full Pre-Opening Consultancy & Staff Hiring" }, d.projectTitle, (v) => { d.projectTitle = v; persistDraft(); }, true)
         ])
       ]);
 
@@ -1291,16 +1456,59 @@
       }
       renderClauses();
 
+      function applyServiceFeePreset(feeLabel) {
+        const payClause = (d.clauses || []).find((c) => /payment/i.test(c.title || ""));
+        if (payClause) {
+          payClause.body = buildPaymentClauseBody(feeLabel);
+        } else {
+          d.clauses.splice(1, 0, { id: uid(), title: "Payment Terms", body: buildPaymentClauseBody(feeLabel) });
+        }
+        persistDraft();
+        renderClauses();
+        notify(`Updated service fee to ${feeLabel}`);
+      }
+
+      const activePresets = isAgreementMode
+        ? SERVICE_AGREEMENT_PRESETS.concat(CLAUSE_PRESETS.slice(0, 4))
+        : CLAUSE_PRESETS;
+
       const presetsBar = el("div", { className: "mila-p-addbar editor-only" }, [
         el("button", {
           type: "button", className: "mila-p-addbtn", text: "+ Add Custom Clause",
           onClick: () => {
-            d.clauses.push({ id: uid(), title: "Additional Term", body: "" });
+            d.clauses.push({ id: uid(), title: "Additional Clause", body: "" });
             persistDraft();
             renderClauses();
           }
         }),
-        el("div", { className: "mila-p-presets" }, CLAUSE_PRESETS.map((pr) =>
+        isAgreementMode
+          ? el("div", { className: "mila-p-presets", style: "margin-bottom:6px;" }, [
+              el("button", {
+                type: "button", className: "mila-p-preset", text: "Fee: 6% Annual Salary",
+                onClick: () => applyServiceFeePreset("6% of the annual salary (gross annual CTC)")
+              }),
+              el("button", {
+                type: "button", className: "mila-p-preset", text: "Fee: 8.33% (1 Month Salary)",
+                onClick: () => applyServiceFeePreset("8.33% of the annual salary (equivalent to 1 month's gross CTC)")
+              }),
+              el("button", {
+                type: "button", className: "mila-p-preset", text: "Fee: 10% Executive Search",
+                onClick: () => applyServiceFeePreset("10% of the annual salary (gross annual CTC)")
+              }),
+              el("button", {
+                type: "button", className: "mila-p-preset", text: "Reset Standard Agreement",
+                onClick: () => {
+                  d.intro = DEFAULT_SERVICE_AGREEMENT_INTRO;
+                  d.acceptanceNote = DEFAULT_SERVICE_AGREEMENT_ACCEPTANCE;
+                  d.clauses = SERVICE_AGREEMENT_CLAUSES.map((c) => ({ id: uid(), title: c.title, body: c.body }));
+                  persistDraft();
+                  render();
+                  notify("Loaded standard MILA Service Agreement format.");
+                }
+              })
+            ])
+          : null,
+        el("div", { className: "mila-p-presets" }, activePresets.map((pr) =>
           el("button", {
             type: "button", className: "mila-p-preset", text: pr.label,
             onClick: () => {
@@ -1313,10 +1521,26 @@
         ))
       ]);
 
+      // Acceptance Note (Shown cleanly above Signatures for Service Agreements)
+      const acceptanceBlock = isAgreementMode || (d.acceptanceNote && d.acceptanceNote.trim())
+        ? el("div", { className: "mila-tc-clause", style: "margin-top:10px;border-bottom:none;padding-bottom:4px;" }, [
+            el("div", { className: "mila-tc-clause-head" }, [
+              el("span", { className: "mila-tc-clause-num", text: `${(d.clauses || []).length + 1}.` }),
+              el("div", { className: "mila-tc-clause-title", style: "font-weight:700;", text: "Acceptance & Signatures" })
+            ]),
+            pTextarea(
+              { className: "mila-tc-clause-body", placeholder: "By signing below, both Parties acknowledge their understanding and acceptance of the terms of this Agreement." },
+              d.acceptanceNote || DEFAULT_SERVICE_AGREEMENT_ACCEPTANCE,
+              (v) => { d.acceptanceNote = v; persistDraft(); },
+              false
+            )
+          ])
+        : null;
+
       // Dual Signature Block
       const dualSig = el("div", { className: "mila-tc-sigs" }, [
         el("div", { className: "mila-tc-sigcol" }, [
-          el("div", { className: "mila-p-kicker", text: "For MILA Hospitality Consultant" }),
+          el("div", { className: "mila-p-kicker", text: `For ${b.name || "MILA Hospitality Consultant"}` }),
           sigInput,
           el("button", {
             type: "button",
@@ -1327,16 +1551,16 @@
             ? el("button", { type: "button", className: "mila-p-preset editor-only", text: "Remove Signature", onClick: () => { b.signatureDataUrl = ""; persistBusiness(); render(); } })
             : null,
           el("div", { className: "mila-tc-sigline" }, [
-            pInput({ className: "mila-tc-signame", placeholder: "Authorized Signatory" }, b.signatoryName, (v) => { b.signatoryName = v; persistBusiness(); }, false),
-            pInput({ className: "mila-tc-sigrole", placeholder: "MILA Hospitality Consultant" }, b.signatoryRole, (v) => { b.signatoryRole = v; persistBusiness(); }, true)
+            pInput({ className: "mila-tc-signame", placeholder: "Name (e.g., Founder / Authorized Signatory)" }, b.signatoryName, (v) => { b.signatoryName = v; persistBusiness(); }, false),
+            pInput({ className: "mila-tc-sigrole", placeholder: "Designation (e.g., Founder — MILA Hospitality Consultant)" }, b.signatoryRole, (v) => { b.signatoryRole = v; persistBusiness(); }, true)
           ])
         ]),
         el("div", { className: "mila-tc-sigcol" }, [
-          el("div", { className: "mila-p-kicker", text: "Client Acceptance & Signature" }),
+          el("div", { className: "mila-p-kicker", text: d.clientCompany ? `For ${d.clientCompany}` : "For Client Company" }),
           el("div", { className: "mila-tc-clientsigspace" }),
           el("div", { className: "mila-tc-sigline" }, [
-            el("div", { className: "mila-tc-signame-static", text: d.clientName || d.clientCompany || "Client Authorized Signatory" }),
-            el("div", { className: "mila-tc-sigrole-static", text: "Signature & Date" })
+            el("div", { className: "mila-tc-signame-static", text: `Name: ${d.clientName || "______________________"}` }),
+            el("div", { className: "mila-tc-sigrole-static", text: `Designation: ${d.clientDesignation || "________________"}` })
           ])
         ])
       ]);
@@ -1353,6 +1577,7 @@
         introBox,
         clausesHost,
         presetsBar,
+        acceptanceBlock,
         dualSig
       ]);
 
@@ -1368,7 +1593,9 @@
           type: "search",
           className: "mila-inv-search",
           value: state.searchQuery,
-          placeholder: "Search saved Terms & Conditions by client, project, or ref #...",
+          placeholder: isAgreementMode
+            ? "Search saved Service Agreements by client, hotel, or ref #..."
+            : "Search saved Terms & Conditions by client, project, or ref #...",
           onInput: (e) => { state.searchQuery = e.target.value; drawList(); }
         })
       );
@@ -1377,7 +1604,7 @@
       function drawList() {
         clearNode(listHost);
         const q = state.searchQuery.trim().toLowerCase();
-        const filtered = state.records.filter((rec) => {
+        const filtered = getScopedRecords().filter((rec) => {
           if (!q) return true;
           return [rec.docNumber, rec.clientCompany, rec.clientName, rec.projectTitle, getDocLabel(rec.docType)].join(" ").toLowerCase().includes(q);
         });
@@ -1385,8 +1612,12 @@
         if (!filtered.length) {
           listHost.appendChild(
             el("div", { className: "mila-inv-empty" }, [
-              el("h3", { className: "serif", text: "No Saved Terms & Conditions Yet" }),
-              el("p", { text: "Customize your MILA Terms & Conditions on the Editable PDF tab and tap Save Terms — every saved document stays here to edit, delete, download, or share anytime." }),
+              el("h3", { className: "serif", text: isAgreementMode ? "No Saved Service Agreements Yet" : "No Saved Terms & Conditions Yet" }),
+              el("p", {
+                text: isAgreementMode
+                  ? "Customize your MILA Service Agreement on the Editable PDF tab and tap Save Agreement — every saved agreement syncs to cloud so you can edit, download PDF, or share anytime."
+                  : "Customize your MILA Terms & Conditions on the Editable PDF tab and tap Save Terms — every saved document stays here to edit, delete, download, or share anytime."
+              }),
               el("button", { type: "button", className: "mila-inv-btn mila-inv-btn-gold", text: "Go to Editable PDF", onClick: () => { state.view = "sheet"; render(); } })
             ])
           );
@@ -1452,8 +1683,10 @@
       drawList();
     }
 
-    const active = loadJson(STORAGE_KEYS.ACTIVE_TERMS_DRAFT, null);
-    state.draft = active && Array.isArray(active.clauses) && active.clauses.length ? active : createBlankDraft();
+    const active = loadJson(DRAFT_KEY, null);
+    const matchesMode = active && Array.isArray(active.clauses) && active.clauses.length &&
+      (isAgreementMode ? isServiceAgreementDoc(active) : !isServiceAgreementDoc(active));
+    state.draft = matchesMode ? active : createBlankDraft();
     render();
   }
 
