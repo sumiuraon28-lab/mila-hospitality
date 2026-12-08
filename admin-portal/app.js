@@ -261,7 +261,7 @@
     { id: "overview", label: "Dashboard Overview", shortLabel: "Home", icon: "grid", desc: "Live KPIs, shortcuts & activity", group: "Executive", roles: ["SUPER_ADMIN", "CONSULTANT", "RECRUITMENT_ADMIN", "CONTENT_ADMIN", "REPORTING_ADMIN"] },
     { id: "invoices", label: "Client Invoices (PDF)", shortLabel: "Invoices", icon: "file", desc: "Edit, save, delete & share invoice PDFs", group: "Executive", roles: ["SUPER_ADMIN", "CONSULTANT", "RECRUITMENT_ADMIN", "CONTENT_ADMIN", "REPORTING_ADMIN"], writeRoles: ["SUPER_ADMIN", "CONSULTANT", "RECRUITMENT_ADMIN", "CONTENT_ADMIN", "REPORTING_ADMIN"] },
     { id: "quotations", label: "Client Quotations (PDF)", shortLabel: "Quotes", icon: "clipboard", desc: "Create, edit, delete & share service quotes", group: "Executive", roles: ["SUPER_ADMIN", "CONSULTANT", "RECRUITMENT_ADMIN", "CONTENT_ADMIN", "REPORTING_ADMIN"], writeRoles: ["SUPER_ADMIN", "CONSULTANT", "RECRUITMENT_ADMIN", "CONTENT_ADMIN", "REPORTING_ADMIN"] },
-    { id: "service_agreement", label: "Service Agreement (PDF)", shortLabel: "Agreement", icon: "file", desc: "Staffing & service agreements (6% / 90-day)", group: "Executive", roles: ["SUPER_ADMIN", "CONSULTANT", "RECRUITMENT_ADMIN", "CONTENT_ADMIN", "REPORTING_ADMIN"], writeRoles: ["SUPER_ADMIN", "CONSULTANT", "RECRUITMENT_ADMIN", "CONTENT_ADMIN", "REPORTING_ADMIN"] },
+    { id: "service_agreement", label: "Hospitality Staffing Service Agreement (PDF)", shortLabel: "Agreement", icon: "file", desc: "Staffing & service agreements (6% / 90-day)", group: "Executive", roles: ["SUPER_ADMIN", "CONSULTANT", "RECRUITMENT_ADMIN", "CONTENT_ADMIN", "REPORTING_ADMIN"], writeRoles: ["SUPER_ADMIN", "CONSULTANT", "RECRUITMENT_ADMIN", "CONTENT_ADMIN", "REPORTING_ADMIN"] },
     { id: "terms_pdf", label: "Terms & Conditions (PDF)", shortLabel: "Terms", icon: "book", desc: "Edit, save, delete & share T&C PDFs", group: "Executive", roles: ["SUPER_ADMIN", "CONSULTANT", "RECRUITMENT_ADMIN", "CONTENT_ADMIN", "REPORTING_ADMIN"], writeRoles: ["SUPER_ADMIN", "CONSULTANT", "RECRUITMENT_ADMIN", "CONTENT_ADMIN", "REPORTING_ADMIN"] },
     { id: "growth_hub", label: "Growth, Alerts & Revenue", shortLabel: "Growth", icon: "chart", desc: "Monthly revenue, Excel exports, push & calls", group: "Executive", roles: ["SUPER_ADMIN", "CONSULTANT", "RECRUITMENT_ADMIN", "CONTENT_ADMIN", "REPORTING_ADMIN"], writeRoles: ["SUPER_ADMIN", "CONSULTANT", "RECRUITMENT_ADMIN", "CONTENT_ADMIN", "REPORTING_ADMIN"] },
     { id: "website_visitors", label: "Live Website Visitors", shortLabel: "Visitors", icon: "chart", desc: "Real-time mobile views, sources & WhatsApp taps", group: "Executive", roles: ["SUPER_ADMIN", "CONSULTANT", "REPORTING_ADMIN"], writeRoles: ["SUPER_ADMIN"] },
@@ -2072,7 +2072,7 @@
         el("button", {
           className: "btn btn-gold",
           type: "button",
-          text: "Service Agreement (PDF)",
+          text: "Hospitality Staffing Agreement (PDF)",
           onClick: () => setModule("service_agreement")
         })
       );
@@ -8621,7 +8621,37 @@
     container.appendChild(list);
   }
 
+  function renderPdfStudiosQuickStrip(container, activeId) {
+    const allowedIds = new Set(allowedModules().map((m) => m.id));
+    const items = [
+      { id: "invoices", label: "Invoices (PDF)" },
+      { id: "quotations", label: "Quotations (PDF)" },
+      { id: "service_agreement", label: "Staffing Service Agreement (PDF)" },
+      { id: "terms_pdf", label: "Terms & Conditions (PDF)" }
+    ].filter((it) => allowedIds.has(it.id));
+    if (items.length < 2) return;
+    container.appendChild(
+      el(
+        "div",
+        {
+          style: "display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px;"
+        },
+        items.map((it) =>
+          el("button", {
+            type: "button",
+            className: it.id === activeId ? "btn btn-gold btn-sm" : "btn btn-outline btn-sm",
+            text: it.label,
+            onClick: () => {
+              if (it.id !== activeId) setModule(it.id);
+            }
+          })
+        )
+      )
+    );
+  }
+
   function renderClientInvoicesLauncher(container) {
+    renderPdfStudiosQuickStrip(container, "invoices");
     if (window.MilaBillingCloudSync && typeof window.MilaBillingCloudSync.renderCloudStatusBanner === "function") {
       window.MilaBillingCloudSync.renderCloudStatusBanner(container, el, {
         onRefreshView: () => renderActiveModule()
@@ -8647,6 +8677,7 @@
   }
 
   function renderClientQuotationsLauncher(container) {
+    renderPdfStudiosQuickStrip(container, "quotations");
     if (window.MilaBillingCloudSync && typeof window.MilaBillingCloudSync.renderCloudStatusBanner === "function") {
       window.MilaBillingCloudSync.renderCloudStatusBanner(container, el, {
         onRefreshView: () => renderActiveModule()
@@ -8673,6 +8704,7 @@
   }
 
   function renderServiceAgreementLauncher(container) {
+    renderPdfStudiosQuickStrip(container, "service_agreement");
     if (window.MilaBillingCloudSync && typeof window.MilaBillingCloudSync.renderCloudStatusBanner === "function") {
       window.MilaBillingCloudSync.renderCloudStatusBanner(container, el, {
         onRefreshView: () => renderActiveModule()
@@ -8692,12 +8724,13 @@
     }
     renderModuleHeader(
       studioHost,
-      "MILA Service Agreement (PDF)",
+      "MILA Hospitality Staffing Service Agreement (PDF)",
       "Reload this page to load the MILA Service Agreement PDF Studio."
     );
   }
 
   function renderTermsPdfLauncher(container) {
+    renderPdfStudiosQuickStrip(container, "terms_pdf");
     if (window.MilaBillingCloudSync && typeof window.MilaBillingCloudSync.renderCloudStatusBanner === "function") {
       window.MilaBillingCloudSync.renderCloudStatusBanner(container, el, {
         onRefreshView: () => renderActiveModule()
