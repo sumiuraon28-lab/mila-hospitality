@@ -504,7 +504,10 @@
     const M = 76;
     const CW = W - M * 2;
     const FOOTER_H = 66;
-    const SAFE_BOTTOM = H - FOOTER_H - 26;
+    const paperStyle = doc.paperStyle || (isServiceAgreementDoc(doc) ? "bond" : "white");
+    const isBondPaper = paperStyle === "bond";
+    const isStampPaper = paperStyle === "stamp";
+    const SAFE_BOTTOM = isBondPaper ? H - FOOTER_H - 56 : H - FOOTER_H - 26;
 
     const [logoImg, sigImg, udyamCertImg] = await Promise.all([
       loadImageSafe(biz.logoDataUrl || defaultLogoPath || "./icon-192.png"),
@@ -522,37 +525,70 @@
       ctx = canvas.getContext("2d");
       canvases.push(canvas);
 
-      // Crisp White A4
-      ctx.fillStyle = "#ffffff";
+      // Paper Surface: Executive Bond Paper warm parchment vs Crisp White
+      ctx.fillStyle = isBondPaper ? "#fdfaf2" : "#ffffff";
       ctx.fillRect(0, 0, W, H);
 
-      // Top Champagne Gold Ribbon
-      const grad = ctx.createLinearGradient(0, 0, W, 0);
-      grad.addColorStop(0, "#7e5f2d");
-      grad.addColorStop(0.5, "#d6bd96");
-      grad.addColorStop(1, "#7e5f2d");
-      ctx.fillStyle = grad;
-      ctx.fillRect(0, 0, W, 16);
+      if (isBondPaper) {
+        // Executive Legal Bond Paper Double-Gold Frame + Corner Accents
+        ctx.strokeStyle = "#b5945b";
+        ctx.lineWidth = 3;
+        ctx.strokeRect(24, 24, W - 48, H - 48);
+        ctx.strokeStyle = "#dfd2b9";
+        ctx.lineWidth = 1.4;
+        ctx.strokeRect(34, 34, W - 68, H - 68);
+
+        // Corner ornamental gold squares
+        ctx.fillStyle = "#b5945b";
+        const cSz = 10;
+        [
+          [24, 24],
+          [W - 24 - cSz, 24],
+          [24, H - 24 - cSz],
+          [W - 24 - cSz, H - 24 - cSz]
+        ].forEach(([cx, cy]) => ctx.fillRect(cx, cy, cSz, cSz));
+
+        // Subtle Center Crest Watermark
+        if (logoImg) {
+          ctx.save();
+          ctx.globalAlpha = 0.045;
+          const wmSize = 360;
+          ctx.drawImage(logoImg, (W - wmSize) / 2, (H - wmSize) / 2 - 20, wmSize, wmSize);
+          ctx.restore();
+        }
+      } else if (!isStampPaper || !isFirst) {
+        // Top Champagne Gold Ribbon
+        const grad = ctx.createLinearGradient(0, 0, W, 0);
+        grad.addColorStop(0, "#7e5f2d");
+        grad.addColorStop(0.5, "#d6bd96");
+        grad.addColorStop(1, "#7e5f2d");
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, W, 16);
+      }
 
       if (!isFirst) {
         // Subtle continuation header on page 2+
+        const topOffset = isBondPaper ? 68 : 54;
         ctx.textAlign = "left";
         ctx.fillStyle = "#8f6f39";
         ctx.font = "bold 16px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
-        ctx.fillText(`${getDocLabel(doc.docType)}  —  ${biz.name || "MILA Hospitality Consultant"}`, M, 54);
+        ctx.fillText(`${getDocLabel(doc.docType)}  —  ${biz.name || "MILA Hospitality Consultant"}`, M, topOffset);
         ctx.textAlign = "right";
         ctx.fillStyle = "#766d5f";
         ctx.font = "600 15.5px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
-        ctx.fillText(`Ref: ${doc.docNumber || "—"}`, W - M, 54);
+        ctx.fillText(`Ref: ${doc.docNumber || "—"}`, W - M, topOffset);
         ctx.strokeStyle = "#e7decb";
         ctx.lineWidth = 1.4;
         ctx.beginPath();
-        ctx.moveTo(M, 68);
-        ctx.lineTo(W - M, 68);
+        ctx.moveTo(M, topOffset + 14);
+        ctx.lineTo(W - M, topOffset + 14);
         ctx.stroke();
-        y = 104;
+        y = topOffset + 50;
+      } else if (isStampPaper) {
+        // Leave clean top blank margin on Page 1 for printing directly on physical ₹100 / ₹200 Non-Judicial Stamp Paper
+        y = 470;
       } else {
-        y = 58;
+        y = isBondPaper ? 82 : 58;
       }
     }
 
@@ -618,15 +654,28 @@
     ctx.fillStyle = "#4e473e";
     ctx.font = "17px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
     const bizMetaLines = [];
-    if (biz.address) bizMetaLines.push(...wrapCanvasText(ctx, biz.address, 510));
+    const seenMeta = new Set();
+    const pushMetaUnique = (line) => {
+      const clean = String(line || "").trim();
+      if (!clean) return;
+      const key = clean.toLowerCase();
+      if (seenMeta.has(key)) return;
+      seenMeta.add(key);
+      bizMetaLines.push(clean);
+    };
+    if (biz.address) wrapCanvasText(ctx, biz.address, 510).forEach(pushMetaUnique);
     const contactLine = [biz.phone, biz.email].filter(Boolean).join("   |   ");
-    if (contactLine) bizMetaLines.push(contactLine);
-    if (biz.website) bizMetaLines.push(biz.website);
+    if (contactLine) pushMetaUnique(contactLine);
+    if (biz.website) pushMetaUnique(biz.website);
+    const cleanGstin = String(biz.gstin || "").trim();
+    const validGstin = cleanGstin && !/@|\.in\b|\.com\b|http/i.test(cleanGstin) ? cleanGstin : "";
+    const cleanPan = String(biz.pan || "").trim();
+    const validPan = cleanPan && !/@|\.in\b|\.com\b|http/i.test(cleanPan) ? cleanPan : "";
     const taxLine = [
-      biz.gstin ? `GSTIN: ${biz.gstin}` : "",
-      biz.pan ? `PAN: ${biz.pan}` : ""
+      validGstin ? `GSTIN: ${validGstin}` : "",
+      validPan ? `PAN: ${validPan}` : ""
     ].filter(Boolean).join("   |   ");
-    if (taxLine) bizMetaLines.push(taxLine);
+    if (taxLine) pushMetaUnique(taxLine);
     bizMetaLines.slice(0, 4).forEach((ln) => {
       ctx.fillText(ln, brandTextX, leftY);
       leftY += 22;
@@ -659,7 +708,8 @@
     const metaPairs = [
       ["Document Ref:", doc.docNumber || "—"],
       ["Effective Date:", formatDisplayDate(doc.effectiveDate)],
-      doc.jurisdiction ? ["Jurisdiction:", doc.jurisdiction] : null
+      doc.jurisdiction ? ["Jurisdiction:", doc.jurisdiction] : null,
+      doc.stampRef ? ["e-Stamp / Bond Ref:", doc.stampRef] : null
     ].filter(Boolean);
 
     metaPairs.forEach(([k, v]) => {
@@ -701,7 +751,7 @@
       ctx.textAlign = "left";
       ctx.fillStyle = "#8f6f39";
       ctx.font = "bold 14.5px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
-      ctx.fillText("PREPARED FOR / CLIENT PARTY", M + 22, y + 26);
+      ctx.fillText("CLIENT DETAILS", M + 22, y + 26);
 
       ctx.fillStyle = "#171410";
       ctx.font = "bold 23px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
@@ -719,7 +769,7 @@
         ctx.textAlign = "right";
         ctx.fillStyle = "#8f6f39";
         ctx.font = "bold 14px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
-        ctx.fillText("PROJECT / ENGAGEMENT", W - M - 22, y + 26);
+        ctx.fillText("SERVICE / SCOPE", W - M - 22, y + 26);
         ctx.fillStyle = "#171410";
         ctx.font = "bold 19px Georgia, serif";
         wrapCanvasText(ctx, doc.projectTitle, 420).slice(0, 2).forEach((ln, idx) => {
@@ -924,24 +974,46 @@
 
     const jpegPages = canvases.map((pgCanvas, idx) => {
       const pctx = pgCanvas.getContext("2d");
-      pctx.fillStyle = "#faf7f0";
-      pctx.fillRect(0, H - FOOTER_H, W, FOOTER_H);
-      pctx.strokeStyle = "#ece5d8";
-      pctx.lineWidth = 1.4;
-      pctx.beginPath();
-      pctx.moveTo(0, H - FOOTER_H);
-      pctx.lineTo(W, H - FOOTER_H);
-      pctx.stroke();
+      if (isBondPaper) {
+        const fTop = H - FOOTER_H - 32;
+        pctx.fillStyle = "#f7f1e3";
+        pctx.fillRect(36, fTop, W - 72, FOOTER_H - 4);
+        pctx.strokeStyle = "#dfd2b9";
+        pctx.lineWidth = 1.4;
+        pctx.beginPath();
+        pctx.moveTo(36, fTop);
+        pctx.lineTo(W - 36, fTop);
+        pctx.stroke();
 
-      pctx.textAlign = "left";
-      pctx.fillStyle = "#766d5f";
-      pctx.font = "15.5px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
-      pctx.fillText(colophonText, M, H - 26);
+        pctx.textAlign = "left";
+        pctx.fillStyle = "#766d5f";
+        pctx.font = "15px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
+        pctx.fillText(colophonText, M, H - 56);
 
-      pctx.textAlign = "right";
-      pctx.fillStyle = "#8f6f39";
-      pctx.font = "bold 15.5px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
-      pctx.fillText(`Page ${idx + 1} of ${totalPages}`, W - M, H - 26);
+        pctx.textAlign = "right";
+        pctx.fillStyle = "#8f6f39";
+        pctx.font = "bold 15px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
+        pctx.fillText(`Page ${idx + 1} of ${totalPages}`, W - M, H - 56);
+      } else {
+        pctx.fillStyle = "#faf7f0";
+        pctx.fillRect(0, H - FOOTER_H, W, FOOTER_H);
+        pctx.strokeStyle = "#ece5d8";
+        pctx.lineWidth = 1.4;
+        pctx.beginPath();
+        pctx.moveTo(0, H - FOOTER_H);
+        pctx.lineTo(W, H - FOOTER_H);
+        pctx.stroke();
+
+        pctx.textAlign = "left";
+        pctx.fillStyle = "#766d5f";
+        pctx.font = "15.5px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
+        pctx.fillText(colophonText, M, H - 26);
+
+        pctx.textAlign = "right";
+        pctx.fillStyle = "#8f6f39";
+        pctx.font = "bold 15.5px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
+        pctx.fillText(`Page ${idx + 1} of ${totalPages}`, W - M, H - 26);
+      }
 
       const jpegDataUrl = pgCanvas.toDataURL("image/jpeg", 0.92);
       const b64 = jpegDataUrl.split(",")[1];
@@ -1050,6 +1122,8 @@
           clientEmail: "",
           clientAddress: "",
           projectTitle: "Hospitality Staffing & Recruitment Services",
+          paperStyle: "bond",
+          stampRef: "",
           intro: DEFAULT_SERVICE_AGREEMENT_INTRO,
           acceptanceNote: DEFAULT_SERVICE_AGREEMENT_ACCEPTANCE,
           includeUdyamCert: true,
@@ -1071,6 +1145,8 @@
         clientEmail: "",
         clientAddress: "",
         projectTitle: "",
+        paperStyle: "white",
+        stampRef: "",
         intro: "These Terms & Conditions govern the hospitality consultancy, advisory, training, and executive recruitment engagement between MILA Hospitality Consultant and the Client named above.",
         acceptanceNote: "",
         includeUdyamCert: true,
@@ -1287,6 +1363,34 @@
                 text: state.cleanPreview ? "Edit Mode" : "Clean PDF View",
                 onClick: () => { state.cleanPreview = !state.cleanPreview; render(); }
               }),
+              (() => {
+                const curStyle = (state.draft && state.draft.paperStyle) || (isAgreementMode ? "bond" : "white");
+                const labelMap = {
+                  bond: "Paper: Bond Paper",
+                  stamp: "Paper: ₹100 Stamp Print",
+                  white: "Paper: Clean White"
+                };
+                const nextMap = { bond: "stamp", stamp: "white", white: "bond" };
+                return el("button", {
+                  type: "button",
+                  className: "mila-inv-btn mila-inv-btn-outline" + (curStyle !== "white" ? " is-on" : ""),
+                  text: labelMap[curStyle] || "Paper: Bond Paper",
+                  title: "Switch between Executive Bond Paper, Physical ₹100 Stamp Paper Print Space, and Clean White",
+                  onClick: () => {
+                    if (!state.draft) return;
+                    state.draft.paperStyle = nextMap[curStyle] || "bond";
+                    persistDraft();
+                    render();
+                    notify(
+                      state.draft.paperStyle === "bond"
+                        ? "Executive Bond Paper border & watermark enabled!"
+                        : state.draft.paperStyle === "stamp"
+                        ? "Physical Stamp Paper mode ON — top space reserved on Page 1 for ₹100/₹200 Stamp Paper!"
+                        : "Switched to Clean White Paper."
+                    );
+                  }
+                });
+              })(),
               el("button", {
                 type: "button",
                 className: "mila-inv-btn mila-inv-btn-outline",
@@ -1345,10 +1449,25 @@
         );
       }
 
+      const paperStyle = d.paperStyle || (isAgreementMode ? "bond" : "white");
       const paper = el("article", {
-        className: "mila-pdf-paper" + (state.cleanPreview ? " preview-clean" : "")
+        className: "mila-pdf-paper" + (state.cleanPreview ? " preview-clean" : ""),
+        style:
+          paperStyle === "bond"
+            ? "background:#fdfaf2;border:3px double #b5945b;box-shadow:inset 0 0 0 6px #fdfaf2, inset 0 0 0 7px #dfd2b9, 0 18px 46px rgba(0,0,0,0.22);"
+            : ""
       });
       paper.appendChild(el("div", { className: "mila-pdf-ribbon" }));
+      if (paperStyle === "stamp") {
+        paper.appendChild(
+          el("div", {
+            className: "editor-only",
+            style:
+              "margin:14px 20px 0;padding:12px 16px;border:1.5px dashed #b5945b;border-radius:10px;background:#faf6ed;color:#7c5e2b;font-size:12px;font-weight:600;text-align:center;",
+            text: "₹100 / ₹200 Stamp Paper Print Mode Active — Page 1 of the downloaded PDF leaves blank top space so it prints cleanly below your physical Government Stamp Paper header."
+          })
+        );
+      }
 
       const logoInput = el("input", {
         type: "file", accept: "image/*", className: "hidden",
@@ -1483,6 +1602,10 @@
             el("div", { className: "mila-p-meta-row" }, [
               el("span", { text: "Jurisdiction" }),
               pInput({ className: "mila-p-meta-val", placeholder: "India" }, d.jurisdiction, (v) => { d.jurisdiction = v; persistDraft(); }, true)
+            ]),
+            el("div", { className: "mila-p-meta-row" }, [
+              el("span", { text: "e-Stamp Ref" }),
+              pInput({ className: "mila-p-meta-val", placeholder: "Optional e-Stamp / Bond No." }, d.stampRef, (v) => { d.stampRef = v; persistDraft(); }, true)
             ])
           ])
         ])
@@ -1516,7 +1639,7 @@
           el("div", { className: "mila-p-kicker-row" }, [
             el("span", {
               className: "mila-p-kicker",
-              text: isAgreementMode ? "Client Party (Company & Authorized Signatory)" : "Prepared For (Optional Client Details)"
+              text: isAgreementMode ? "Client Details (Hotel / Café / Restaurant)" : "Client Details (Optional)"
             }),
             clientPicker
           ]),
@@ -1532,7 +1655,7 @@
           ])
         ]),
         el("div", { className: "mila-tc-projbox" }, [
-          el("div", { className: "mila-p-kicker", text: "Project / Service Engagement" }),
+          el("div", { className: "mila-p-kicker", text: "Service / Scope" }),
           pTextarea({ className: "mila-p-proj-input", placeholder: isAgreementMode ? "e.g., Hospitality Staffing & Recruitment Services" : "e.g., Full Pre-Opening Consultancy & Staff Hiring" }, d.projectTitle, (v) => { d.projectTitle = v; persistDraft(); }, true)
         ])
       ]);

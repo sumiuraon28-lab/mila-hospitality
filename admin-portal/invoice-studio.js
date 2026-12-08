@@ -869,7 +869,15 @@
     if (biz.address) bizMetaLines.push(...wrapCanvasText(ctx, biz.address, 520));
     const contactLine = [biz.phone, biz.email].filter(Boolean).join("   |   ");
     if (contactLine) bizMetaLines.push(contactLine);
-    const regLine = [biz.gstin ? `GSTIN: ${biz.gstin}` : "", biz.pan ? `PAN: ${biz.pan}` : (biz.website || "")].filter(Boolean).join("   |   ");
+    const cleanGstin = String(biz.gstin || "").trim();
+    const validGstin = cleanGstin && !/@|\.in\b|\.com\b|http/i.test(cleanGstin) ? cleanGstin : "";
+    const cleanPan = String(biz.pan || "").trim();
+    const validPan = cleanPan && !/@|\.in\b|\.com\b|http/i.test(cleanPan) ? cleanPan : "";
+    const regLine = [
+      validGstin ? `GSTIN: ${validGstin}` : "",
+      validPan ? `PAN: ${validPan}` : "",
+      biz.website || ""
+    ].filter(Boolean).join("   |   ");
     if (regLine) bizMetaLines.push(regLine);
     if (biz.udyamNumber) bizMetaLines.push(`MSME / Udyam Reg. No: ${biz.udyamNumber}`);
 
@@ -2177,8 +2185,8 @@
             el("div", { className: "mila-p-grid2" }, [
               pInput({ className: "mila-p-meta", type: "tel", placeholder: "Phone" }, b.phone, (v) => { b.phone = v; persistBusiness(); refreshLive(); }, true),
               pInput({ className: "mila-p-meta", type: "email", placeholder: "Email" }, b.email, (v) => { b.email = v; persistBusiness(); refreshLive(); }, true),
-              pInput({ className: "mila-p-meta", placeholder: "GSTIN (optional)" }, b.gstin, (v) => { b.gstin = v.toUpperCase(); persistBusiness(); }, true),
-              pInput({ className: "mila-p-meta", placeholder: "PAN / Website" }, b.pan || b.website, (v) => { b.pan = v; persistBusiness(); }, true)
+              pInput({ className: "mila-p-meta", placeholder: "GSTIN (optional)" }, b.gstin && !/@|\.in\b|\.com\b|http/i.test(b.gstin) ? b.gstin : "", (v) => { b.gstin = v.toUpperCase(); persistBusiness(); }, true),
+              pInput({ className: "mila-p-meta", placeholder: "Website" }, b.website, (v) => { b.website = v.trim(); if (b.pan && /@|\.in\b|\.com\b|http/i.test(b.pan)) b.pan = ""; persistBusiness(); }, true)
             ]),
             pInput({ className: "mila-p-meta", placeholder: "MSME / Udyam Reg. No. (e.g., UDYAM-KA-03-XXXXXXX)" }, b.udyamNumber ? `MSME / Udyam Reg. No: ${b.udyamNumber}` : "", (v) => { b.udyamNumber = v.replace(/^MSME\s*\/\s*Udyam\s*Reg\.?\s*No:?\s*/i, "").trim().toUpperCase(); persistBusiness(); }, true)
           ])
