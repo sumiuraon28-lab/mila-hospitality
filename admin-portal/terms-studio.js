@@ -44,10 +44,12 @@
     address: "India — Pan-India Luxury Hospitality Advisory",
     gstin: "",
     pan: "",
+    udyamNumber: "",
     signatoryName: "Authorized Signatory",
     signatoryRole: "MILA Hospitality Consultant",
     logoDataUrl: "",
-    signatureDataUrl: ""
+    signatureDataUrl: "",
+    udyamCertDataUrl: ""
   };
 
   const DEFAULT_CLAUSES = [
@@ -339,6 +341,41 @@
     });
   }
 
+  function compressCertImageFile(file, maxEdge, quality) {
+    return new Promise((resolve, reject) => {
+      if (!file || !file.type || !file.type.startsWith("image/")) {
+        reject(new Error("Please select an image or screenshot of your Udyam Certificate (JPG / PNG)."));
+        return;
+      }
+      const reader = new FileReader();
+      reader.onerror = () => reject(new Error("Could not read certificate image."));
+      reader.onload = () => {
+        const img = new Image();
+        img.onerror = () => reject(new Error("Invalid certificate image."));
+        img.onload = () => {
+          let w = img.naturalWidth || img.width;
+          let h = img.naturalHeight || img.height;
+          const limit = maxEdge || 1150;
+          if (w > limit || h > limit) {
+            const scale = limit / Math.max(w, h);
+            w = Math.max(1, Math.round(w * scale));
+            h = Math.max(1, Math.round(h * scale));
+          }
+          const canvas = document.createElement("canvas");
+          canvas.width = w;
+          canvas.height = h;
+          const cctx = canvas.getContext("2d");
+          cctx.fillStyle = "#ffffff";
+          cctx.fillRect(0, 0, w, h);
+          cctx.drawImage(img, 0, 0, w, h);
+          resolve(canvas.toDataURL("image/jpeg", quality || 0.82));
+        };
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+
   function loadImageSafe(src) {
     return new Promise((resolve) => {
       if (!src) { resolve(null); return; }
@@ -469,9 +506,10 @@
     const FOOTER_H = 66;
     const SAFE_BOTTOM = H - FOOTER_H - 26;
 
-    const [logoImg, sigImg] = await Promise.all([
+    const [logoImg, sigImg, udyamCertImg] = await Promise.all([
       loadImageSafe(biz.logoDataUrl || defaultLogoPath || "./icon-192.png"),
-      loadImageSafe(biz.signatureDataUrl || "")
+      loadImageSafe(biz.signatureDataUrl || ""),
+      loadImageSafe(biz.udyamCertDataUrl || "")
     ]);
 
     const canvases = [];
@@ -584,10 +622,21 @@
     const contactLine = [biz.phone, biz.email].filter(Boolean).join("   |   ");
     if (contactLine) bizMetaLines.push(contactLine);
     if (biz.website) bizMetaLines.push(biz.website);
-    bizMetaLines.slice(0, 3).forEach((ln) => {
+    const taxLine = [
+      biz.gstin ? `GSTIN: ${biz.gstin}` : "",
+      biz.pan ? `PAN: ${biz.pan}` : ""
+    ].filter(Boolean).join("   |   ");
+    if (taxLine) bizMetaLines.push(taxLine);
+    bizMetaLines.slice(0, 4).forEach((ln) => {
       ctx.fillText(ln, brandTextX, leftY);
       leftY += 22;
     });
+    if (biz.udyamNumber) {
+      ctx.fillStyle = "#7c5e2b";
+      ctx.font = "bold 16.5px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
+      ctx.fillText(`MSME / Udyam Reg. No: ${biz.udyamNumber}`, brandTextX, leftY + 2);
+      leftY += 24;
+    }
 
     // Right: Status & Meta
     const rightX = W - M;
@@ -815,9 +864,63 @@
       lineY + 50
     );
 
+    // ---- OPTIONAL FINAL ANNEXURE PAGE: MSME / UDYAM REGISTRATION CERTIFICATE ----
+    if (udyamCertImg && doc.includeUdyamCert !== false) {
+      startNewPage(false);
+
+      ctx.textAlign = "center";
+      ctx.fillStyle = "#8f6f39";
+      ctx.font = "bold 26px Georgia, serif";
+      ctx.fillText("ANNEXURE — MSME / UDYAM REGISTRATION CERTIFICATE", W / 2, y + 6);
+      y += 32;
+
+      ctx.fillStyle = "#5c5346";
+      ctx.font = "600 17px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
+      const subParts = [
+        biz.name || "MILA Hospitality Consultant",
+        "Government of India Registered MSME",
+        biz.udyamNumber ? `Udyam Reg. No: ${biz.udyamNumber}` : ""
+      ].filter(Boolean);
+      ctx.fillText(subParts.join("   •   "), W / 2, y);
+      y += 26;
+
+      const frameTop = y;
+      const frameH = Math.max(300, SAFE_BOTTOM - frameTop - 8);
+      drawRoundedRect(ctx, M, frameTop, CW, frameH, 14);
+      ctx.fillStyle = "#faf7f0";
+      ctx.fill();
+      ctx.strokeStyle = "#d5c4a1";
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      const pad = 22;
+      const availW = CW - pad * 2;
+      const availH = frameH - pad * 2;
+      const iw = udyamCertImg.naturalWidth || udyamCertImg.width || 1;
+      const ih = udyamCertImg.naturalHeight || udyamCertImg.height || 1;
+      const scale = Math.min(availW / iw, availH / ih);
+      const drawW = Math.round(iw * scale);
+      const drawH = Math.round(ih * scale);
+      const drawX = Math.round(M + (CW - drawW) / 2);
+      const drawY = Math.round(frameTop + (frameH - drawH) / 2);
+
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(drawX - 4, drawY - 4, drawW + 8, drawH + 8);
+      ctx.drawImage(udyamCertImg, drawX, drawY, drawW, drawH);
+      ctx.strokeStyle = "#e7decb";
+      ctx.lineWidth = 1.2;
+      ctx.strokeRect(drawX - 4, drawY - 4, drawW + 8, drawH + 8);
+    }
+
     // ---- DRAW FOOTER COLOPHON + PAGE NUMBERS ON EVERY PAGE ----
     const totalPages = canvases.length;
-    const colophonText = [biz.name, biz.email, biz.phone, biz.website].filter(Boolean).join("   •   ");
+    const colophonText = [
+      biz.name,
+      biz.udyamNumber ? `Udyam: ${biz.udyamNumber}` : "",
+      biz.email,
+      biz.phone,
+      biz.website
+    ].filter(Boolean).join("   •   ");
 
     const jpegPages = canvases.map((pgCanvas, idx) => {
       const pctx = pgCanvas.getContext("2d");
@@ -880,10 +983,14 @@
       "",
       `Please find our *${getDocLabel(doc.docType)}* document:`,
       `• Ref No: *${doc.docNumber}*`,
+      biz.udyamNumber ? `• MSME / Udyam Reg. No: *${biz.udyamNumber}*` : "",
       doc.clientCompany || doc.clientName ? `• Prepared For: ${client}` : "",
       doc.projectTitle ? `• Project: ${doc.projectTitle}` : "",
       `• Effective Date: ${formatDisplayDate(doc.effectiveDate)}`,
       `• Clauses Included: ${(doc.clauses || []).length} sections`,
+      biz.udyamCertDataUrl && doc.includeUdyamCert !== false
+        ? "• Attached: MSME / Udyam Registration Certificate (PDF Annexure)"
+        : "",
       `• Status: *${getStatusLabel(doc.status).toUpperCase()}*`,
       "",
       "Please review and let us know if you need any modifications before signing.",
@@ -945,6 +1052,7 @@
           projectTitle: "Hospitality Staffing & Recruitment Services",
           intro: DEFAULT_SERVICE_AGREEMENT_INTRO,
           acceptanceNote: DEFAULT_SERVICE_AGREEMENT_ACCEPTANCE,
+          includeUdyamCert: true,
           clauses: SERVICE_AGREEMENT_CLAUSES.map((c) => ({ id: uid(), title: c.title, body: c.body }))
         };
       }
@@ -965,6 +1073,7 @@
         projectTitle: "",
         intro: "These Terms & Conditions govern the hospitality consultancy, advisory, training, and executive recruitment engagement between MILA Hospitality Consultant and the Client named above.",
         acceptanceNote: "",
+        includeUdyamCert: true,
         clauses: DEFAULT_CLAUSES.map((c) => ({ id: uid(), title: c.title, body: c.body }))
       };
     }
@@ -1073,7 +1182,7 @@
 
     async function sharePdfWithClient(doc) {
       try {
-        notify("Preparing Terms PDF to share...");
+        notify(`Preparing ${SINGULAR} PDF to share...`);
         if (doc === state.draft) saveCurrentDoc(true);
         const blob = await generateTermsPdfBlob(doc, state.business, defaultLogoPath);
         const fileName = safePdfFileName(doc);
@@ -1086,7 +1195,7 @@
             title: `${getDocLabel(doc.docType)} ${doc.docNumber}`,
             text: summary
           });
-          notify("Terms & Conditions PDF shared!");
+          notify(`${SINGULAR} PDF shared!`);
           return;
         }
         triggerBlobDownload(blob, fileName);
@@ -1261,6 +1370,29 @@
         }
       });
 
+      const udyamCertInput = el("input", {
+        type: "file", accept: "image/*", className: "hidden",
+        onChange: async (e) => {
+          const f = e.target.files && e.target.files[0];
+          if (!f) return;
+          try {
+            let compressed = await compressCertImageFile(f, 1150, 0.82);
+            b.udyamCertDataUrl = compressed;
+            if (!saveJson(STORAGE_KEYS.BUSINESS, state.business)) {
+              compressed = await compressCertImageFile(f, 820, 0.7);
+              b.udyamCertDataUrl = compressed;
+              saveJson(STORAGE_KEYS.BUSINESS, state.business);
+            }
+            d.includeUdyamCert = true;
+            persistDraft();
+            render();
+            notify("Udyam Registration Certificate saved! It will auto-attach as the final page of every PDF.");
+          } catch (err) {
+            notify(err.message || "Could not load Udyam Certificate image");
+          }
+        }
+      });
+
       function pInput(props, val, onUpd, hideEmpty) {
         const node = el("input", Object.assign({ value: val || "" }, props, {
           className: "mila-p-input " + (props.className || "") + (hideEmpty ? " hide-empty" : ""),
@@ -1310,7 +1442,20 @@
             el("div", { className: "mila-p-grid2" }, [
               pInput({ className: "mila-p-meta", type: "tel", placeholder: "Phone" }, b.phone, (v) => { b.phone = v; persistBusiness(); }, true),
               pInput({ className: "mila-p-meta", type: "email", placeholder: "Email" }, b.email, (v) => { b.email = v; persistBusiness(); }, true)
-            ])
+            ]),
+            pInput(
+              {
+                className: "mila-p-meta",
+                style: "font-weight:700;color:#7c5e2b;",
+                placeholder: "MSME / Udyam Reg. No. (e.g., UDYAM-KA-03-XXXXXXX)"
+              },
+              b.udyamNumber ? `MSME / Udyam Reg. No: ${b.udyamNumber}` : "",
+              (v) => {
+                b.udyamNumber = v.replace(/^MSME\s*\/\s*Udyam\s*Reg\.?\s*No:?\s*/i, "").trim().toUpperCase();
+                persistBusiness();
+              },
+              true
+            )
           ])
         ]),
         el("div", { className: "mila-p-docmeta" }, [
@@ -1565,9 +1710,122 @@
         ])
       ]);
 
+      const hasUdyamCert = Boolean(b.udyamCertDataUrl);
+      const includeUdyamCert = d.includeUdyamCert !== false;
+
+      const udyamAnnexureBlock = el(
+        "div",
+        {
+          className:
+            "mila-tc-udyam-box" + (!hasUdyamCert || !includeUdyamCert ? " editor-only" : ""),
+          style:
+            "margin-top:20px;padding:16px 18px;border:1.5px solid #dfd2b9;border-radius:12px;background:#faf7f0;"
+        },
+        [
+          udyamCertInput,
+          el(
+            "div",
+            {
+              style:
+                "display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px;"
+            },
+            [
+              el("div", {}, [
+                el("div", {
+                  className: "mila-p-kicker",
+                  text: "ANNEXURE — MSME / UDYAM REGISTRATION CERTIFICATE"
+                }),
+                el("div", {
+                  style: "font-size:12.5px;color:#5c5346;margin-top:2px;",
+                  text: b.udyamNumber
+                    ? `Government of India Registered MSME  •  Udyam Reg. No: ${b.udyamNumber}`
+                    : "Government of India Registered MSME Enterprise (enter your Udyam Reg. No. above)"
+                })
+              ]),
+              el(
+                "div",
+                {
+                  className: "editor-only",
+                  style: "display:flex;flex-wrap:wrap;align-items:center;gap:8px;"
+                },
+                [
+                  hasUdyamCert
+                    ? el(
+                        "label",
+                        {
+                          style:
+                            "display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;color:#413b33;cursor:pointer;"
+                        },
+                        [
+                          el("input", {
+                            type: "checkbox",
+                            checked: includeUdyamCert,
+                            onChange: (e) => {
+                              d.includeUdyamCert = Boolean(e.target.checked);
+                              persistDraft();
+                              render();
+                            }
+                          }),
+                          "Attach to PDF"
+                        ]
+                      )
+                    : null,
+                  el("button", {
+                    type: "button",
+                    className: "mila-p-addbtn",
+                    text: hasUdyamCert ? "Change Certificate" : "+ Upload Udyam Certificate Photo / Screenshot",
+                    onClick: () => udyamCertInput.click()
+                  }),
+                  hasUdyamCert
+                    ? el("button", {
+                        type: "button",
+                        className: "mila-p-preset",
+                        text: "Remove",
+                        onClick: () => {
+                          b.udyamCertDataUrl = "";
+                          persistBusiness();
+                          render();
+                          notify("Udyam Certificate removed.");
+                        }
+                      })
+                    : null
+                ]
+              )
+            ]
+          ),
+          hasUdyamCert
+            ? el("div", { style: "text-align:center;" }, [
+                el("img", {
+                  src: b.udyamCertDataUrl,
+                  alt: "MILA Hospitality Consultant MSME Udyam Registration Certificate",
+                  style:
+                    "max-width:100%;max-height:460px;object-fit:contain;border-radius:8px;border:1px solid #e7decb;background:#ffffff;padding:4px;"
+                }),
+                el("div", {
+                  className: "editor-only",
+                  style: "font-size:11.5px;color:#7c5e2b;margin-top:6px;font-weight:600;",
+                  text: includeUdyamCert
+                    ? "Auto-included as the final A4 Annexure page whenever you Download or Share this PDF."
+                    : "Unchecked — will NOT be attached to this PDF until re-checked."
+                })
+              ])
+            : el("div", {
+                className: "editor-only",
+                style: "font-size:12.5px;color:#6e6558;line-height:1.5;",
+                text: "Upload a clear photo or screenshot of your MSME / Udyam Registration Certificate once. It saves to your MILA Cloud Vault and automatically attaches as the final page of every Service Agreement PDF you send to clients."
+              })
+        ]
+      );
+
       const colophon = el("div", {
         className: "mila-p-colophon",
-        text: [b.name, b.email, b.phone, b.website].filter(Boolean).join("  •  ")
+        text: [
+          b.name,
+          b.udyamNumber ? `MSME / Udyam: ${b.udyamNumber}` : "",
+          b.email,
+          b.phone,
+          b.website
+        ].filter(Boolean).join("  •  ")
       });
 
       const inner = el("div", { className: "mila-pdf-inner" }, [
@@ -1578,7 +1836,8 @@
         clausesHost,
         presetsBar,
         acceptanceBlock,
-        dualSig
+        dualSig,
+        udyamAnnexureBlock
       ]);
 
       paper.appendChild(inner);
