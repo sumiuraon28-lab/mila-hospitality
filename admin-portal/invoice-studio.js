@@ -2489,15 +2489,44 @@
       ]);
       markEmptyClass(notesGrp, d.notes);
 
+      function openSignatureCreator() {
+        if (window.MilaSignatureStudio && typeof window.MilaSignatureStudio.open === "function") {
+          window.MilaSignatureStudio.open({
+            initialName: b.signatoryName || "",
+            currentDataUrl: b.signatureDataUrl || "",
+            onSave: (dataUrl, typedName) => {
+              b.signatureDataUrl = dataUrl;
+              if (typedName && (!b.signatoryName || /^authorized signatory$/i.test(b.signatoryName.trim()))) {
+                b.signatoryName = typedName;
+              }
+              persistBusiness();
+              render();
+              notify("Signature saved! Applied to all Invoices, Quotations & Agreements.");
+            },
+            onRemove: () => {
+              b.signatureDataUrl = "";
+              persistBusiness();
+              render();
+              notify("Signature removed.");
+            }
+          });
+        } else {
+          sigInput.click();
+        }
+      }
+
       const sigBlock = el("div", { className: "mila-p-sigblock" }, [
         sigInput,
         el("button", {
           type: "button",
           className: "mila-p-sigbtn" + (b.signatureDataUrl ? "" : " editor-only"),
-          onClick: () => { if (!state.cleanPreview) sigInput.click(); }
-        }, b.signatureDataUrl ? [el("img", { src: b.signatureDataUrl, alt: "Signature" })] : [el("span", { text: "+ Tap to Upload Signature" })]),
+          onClick: () => { if (!state.cleanPreview) openSignatureCreator(); }
+        }, b.signatureDataUrl ? [el("img", { src: b.signatureDataUrl, alt: "Signature" })] : [el("span", { text: "+ Tap to Create or Upload Signature" })]),
         b.signatureDataUrl
-          ? el("button", { type: "button", className: "mila-p-preset editor-only", text: "Remove Signature", onClick: () => { b.signatureDataUrl = ""; persistBusiness(); render(); } })
+          ? el("div", { className: "editor-only", style: "display:flex;gap:6px;flex-wrap:wrap;justify-content:center;" }, [
+              el("button", { type: "button", className: "mila-p-preset", text: "Edit / Redraw", onClick: () => openSignatureCreator() }),
+              el("button", { type: "button", className: "mila-p-preset", text: "Remove", onClick: () => { b.signatureDataUrl = ""; persistBusiness(); render(); } })
+            ])
           : null,
         el("div", { className: "mila-p-sigline" }, [
           pInput({ className: "mila-p-signame", placeholder: "Authorized Signatory" }, b.signatoryName, (v) => { b.signatoryName = v; persistBusiness(); }, false),
