@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MILA Today's Publishing Pack — Instagram, LinkedIn &amp; Medium</title>
+  <meta name="robots" content="noindex, nofollow" />
+  <style>
+    :root {
+      --bg: #0b0a08;
+      --surface: #15130f;
+      --elevated: #1e1b15;
+      --gold: #e3c99c;
+      --gold-dim: rgba(227, 201, 156, 0.28);
+      --ivory: #faf6ee;
+      --muted: #bcb4a6;
+      --green: #48b885;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--ivory);
+      line-height: 1.55;
+      padding: 20px 14px 64px;
+    }
+    .wrap { max-width: 780px; margin: 0 auto; }
+    .header {
+      text-align: center;
+      padding: 22px 16px 26px;
+      border: 1px solid var(--gold-dim);
+      border-radius: 18px;
+      background: linear-gradient(180deg, #191611 0%, #100e0b 100%);
+      margin-bottom: 22px;
+    }
+    .eyebrow {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: var(--gold);
+      border: 1px solid var(--gold-dim);
+      padding: 5px 12px;
+      border-radius: 999px;
+      margin-bottom: 12px;
+    }
+    h1 { font-size: 24px; line-height: 1.25; margin-bottom: 8px; }
+    .sub { color: var(--muted); font-size: 14px; }
+    .jump-bar {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-top: 16px;
+    }
+    .jump-btn {
+      display: block;
+      text-decoration: none;
+      text-align: center;
+      background: var(--elevated);
+      color: var(--gold);
+      border: 1px solid var(--gold-dim);
+      border-radius: 12px;
+      padding: 11px 8px;
+      font-weight: 700;
+      font-size: 13px;
+    }
+    .section {
+      background: var(--surface);
+      border: 1px solid var(--gold-dim);
+      border-radius: 18px;
+      padding: 20px 16px;
+      margin-bottom: 22px;
+    }
+    .sec-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      border-bottom: 1px solid var(--gold-dim);
+      padding-bottom: 12px;
+      margin-bottom: 16px;
+    }
+    .sec-title { font-size: 19px; font-weight: 800; color: var(--gold); }
+    .badge {
+      font-size: 11px;
+      font-weight: 700;
+      color: #0b0a08;
+      background: var(--gold);
+      padding: 4px 10px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+    .preview-img {
+      width: 100%;
+      border-radius: 12px;
+      border: 1px solid var(--gold-dim);
+      display: block;
+      margin-bottom: 14px;
+    }
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    .btn {
+      flex: 1 1 200px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      text-decoration: none;
+      border: none;
+      cursor: pointer;
+      border-radius: 12px;
+      padding: 13px 16px;
+      font-size: 14px;
+      font-weight: 800;
+      transition: opacity 0.15s;
+    }
+    .btn-gold { background: var(--gold); color: #0b0a08; }
+    .btn-outline {
+      background: var(--elevated);
+      color: var(--ivory);
+      border: 1px solid var(--gold-dim);
+    }
+    .btn.copied { background: var(--green); color: #0b0a08; border-color: var(--green); }
+    .label {
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1.2px;
+      color: var(--gold);
+      margin: 14px 0 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .copy-mini {
+      background: var(--elevated);
+      color: var(--gold);
+      border: 1px solid var(--gold-dim);
+      border-radius: 8px;
+      padding: 6px 12px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .copy-mini.copied { background: var(--green); color: #0b0a08; border-color: var(--green); }
+    .box {
+      background: #0d0c0a;
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 12px;
+      padding: 14px;
+      font-size: 13.5px;
+      color: #eae4d9;
+      white-space: pre-wrap;
+      word-break: break-word;
+      max-height: 360px;
+      overflow-y: auto;
+    }
+    .tip {
+      margin-top: 12px;
+      padding: 11px 13px;
+      border-left: 3px solid var(--gold);
+      background: rgba(227, 201, 156, 0.08);
+      border-radius: 0 10px 10px 0;
+      font-size: 13px;
+      color: var(--muted);
+    }
+    .tip strong { color: var(--ivory); }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="header">
+      <div class="eyebrow">MILA Hospitality Consultant &bull; Today's 3-Platform Pack</div>
+      <h1>Instagram, LinkedIn &amp; Medium — Ready to Publish</h1>
+      <p class="sub">1-tap downloads and copy-paste captions aligned on today's high-intent theme: <strong>Fixing the 4–5 Pre-Opening Profit Leaks in Indian Cafés, Bars &amp; Hotels</strong>.</p>
+      <div class="jump-bar">
+        <a class="jump-btn" href="#instagram">1. Instagram</a>
+        <a class="jump-btn" href="#linkedin">2. LinkedIn</a>
+        <a class="jump-btn" href="#medium">3. Medium</a>
+      </div>
+    </div>
+
+    <!-- 1. INSTAGRAM -->
+    <section class="section" id="instagram">
+      <div class="sec-head">
+        <div class="sec-title">1. Instagram Feed + Story</div>
+        <span class="badge">1080 &times; 1350 Portrait</span>
+      </div>
+      <img class="preview-img" src="./images/mila_ig_today_post.jpg" alt="MILA Instagram Post — Why Pretty Cafes and Bars Still Lose Money" />
+      <div class="btn-row">
+        <a class="btn btn-gold" href="./images/mila_ig_today_post.jpg" download="MILA_Instagram_Today_Post.jpg">Download Instagram Graphic (HD)</a>
+        <button class="btn btn-outline" onclick="copyById('ig-caption', this)">Copy Instagram Caption</button>
+      </div>
+
+      <div class="label">
+        <span>Instagram Caption + Hashtags</span>
+        <button class="copy-mini" onclick="copyById('ig-caption', this)">Copy</button>
+      </div>
+      <div class="box" id="ig-caption">A ₹1.5 Crore interior will get guests through your door once.
+Operational discipline is what makes them—and your margins—stay.
+
+We audit new cafés, bars, and restaurants across India every week, and almost every struggling venue has the exact same 4 leaks before Day 1:
+
+01. Kitchen layout built for looks, not rush-hour ticket speed.
+02. Zero standardized recipe costing—food cost quietly hits 38%+.
+03. Unengineered bar menus &amp; slow speed-rails bleeding beverage EBITDA.
+04. Hiring chefs and floor managers two weeks before launch with zero trade trials or SOPs.
+
+Your architect builds the walls. MILA builds the revenue.
+
+Planning a café, restaurant, bar, microbrewery, or boutique hotel anywhere in India?
+Comment or DM "BLUEPRINT" and we'll share our free 2026 CAPEX &amp; Feasibility checklist—or WhatsApp our Bengaluru desk directly at +91 91879 42421.
+
+Link in bio: milahospitalityconsultant.in
+
+#HospitalityConsultant #RestaurantSetupIndia #CafeBusinessIndia #BarConsultant #HotelPreOpening #BengaluruRestaurants #BangaloreCafes #RestaurateurIndia #FoodAndBeverageIndia #KitchenDesign #MenuEngineering #HospitalityManagement #TurnkeyHospitality #MILAHospitalityConsultant</div>
+
+      <div class="label">
+        <span>Instagram Story Text (Share Post to Story + Add Link Sticker)</span>
+        <button class="copy-mini" onclick="copyById('ig-story', this)">Copy</button>
+      </div>
+      <div class="box" id="ig-story">Opening a café, bar, or hotel in 2026?
+Run your real CAPEX, food cost &amp; ROI numbers free before signing a lease 👇
+Link Sticker URL: https://milahospitalityconsultant.in/tools/hospitality-feasibility-blueprint-india.html
+Sticker Label: FREE 2026 CAPEX CALCULATOR</div>
+
+      <div class="tip"><strong>Best Posting Time Today:</strong> 6:30 PM – 8:30 PM IST. Right after posting, share it to your Instagram Story with the clickable Link Sticker above.</div>
+    </section>
+
+    <!-- 2. LINKEDIN -->
+    <section class="section" id="linkedin">
+      <div class="sec-head">
+        <div class="sec-title">2. LinkedIn Document Carousel</div>
+        <span class="badge">6-Slide PDF (Highest Reach)</span>
+      </div>
+      <img class="preview-img" src="./images/mila_linkedin_carousel_preview.jpg" alt="MILA LinkedIn 6-Slide Carousel Preview" />
+      <div class="btn-row">
+        <a class="btn btn-gold" href="./images/MILA_LinkedIn_Carousel_5_Pillars.pdf" download="MILA_LinkedIn_Carousel_5_Pillars.pdf">Download 6-Slide PDF Carousel</a>
+        <button class="btn btn-outline" onclick="copyById('li-caption', this)">Copy LinkedIn Post</button>
+      </div>
+
+      <div class="label">
+        <span>LinkedIn Post Copy</span>
+        <button class="copy-mini" onclick="copyById('li-caption', this)">Copy</button>
+      </div>
+      <div class="box" id="li-caption">Most hospitality ventures in India don't fail because the food tastes bad.
+They fail because the math was never built before the interior work started.
+
+Across cafés, cocktail bars, microbreweries, and boutique hotels we advise from Bengaluru to Mumbai, Delhi NCR, Hyderabad, Goa, and Northeast India, we repeatedly see investors spend 70%+ of their budget on interiors—and leave commercial kitchen workflow, recipe costing, and pre-opening recruitment for the last 30 days.
+
+Swipe through the 5 Pre-Opening Pillars every hospitality investor should lock BEFORE signing a commercial lease:
+
+1. Real CAPEX &amp; 3-Year Feasibility Modeling (rent-to-revenue discipline, realistic working capital).
+2. Ergonomic Kitchen &amp; Bar CAD + Equipment BOQ (so Friday rush doesn't choke ticket times).
+3. Menu Engineering &amp; Beverage Cost Control (locking food cost at 26–30% and pour discipline from Day 1).
+4. Trade-Tested Recruitment &amp; Written SOPs (hiring executive chefs, mixologists, and floor leads 45–60 days early).
+5. Structured Soft-Launch Governance (stress-testing systems before full public launch).
+
+Swipe all 6 slides below.
+
+If you're an investor, hotelier, or architect working on an upcoming hospitality space in India—comment "BLUEPRINT" or message us directly for a confidential feasibility discussion.
+
+I've dropped our free 2026 India Hospitality CAPEX &amp; ROI Calculator in the first comment below.
+
+#HospitalityConsulting #RestaurantBusiness #HotelPreOpening #FoodAndBeverage #HospitalityIndia #BengaluruBusiness #TurnkeySetup #CommercialKitchen #MenuEngineering #HospitalityLeadership</div>
+
+      <div class="label">
+        <span>LinkedIn First Comment (Paste Immediately After Publishing)</span>
+        <button class="copy-mini" onclick="copyById('li-comment', this)">Copy</button>
+      </div>
+      <div class="box" id="li-comment">Free 2026 India Hospitality CAPEX, ROI &amp; Feasibility Calculator:
+https://milahospitalityconsultant.in/tools/hospitality-feasibility-blueprint-india.html
+
+Explore our Pan-India Turnkey Services &amp; Executive Recruitment:
+https://milahospitalityconsultant.in/
+
+Verified Justdial Listing (Bengaluru HQ):
+https://www.justdial.com/RSL-ZKQ1796882030
+
+Direct Partner Desk (Call / WhatsApp): +91 91879 42421</div>
+
+      <div class="tip"><strong>How to Upload on LinkedIn:</strong> Tap <em>Start a post</em> &rarr; tap the <strong>Document (PDF)</strong> icon &rarr; attach <code>MILA_LinkedIn_Carousel_5_Pillars.pdf</code> &rarr; Title the document: <strong>5 Pre-Opening Pillars Every Hospitality Investor Must Lock in 2026</strong> &rarr; paste the caption, publish, then paste the First Comment immediately.</div>
+    </section>
+
+    <!-- 3. MEDIUM -->
+    <section class="section" id="medium">
+      <div class="sec-head">
+        <div class="sec-title">3. Medium Authority Article (SEO)</div>
+        <span class="badge">1600 &times; 900 Cover + Full Article</span>
+      </div>
+      <img class="preview-img" src="./images/mila_medium_today_cover.jpg" alt="MILA Medium Cover — Why New Cafes and Bars Bleed Cash in 90 Days" />
+      <div class="btn-row">
+        <a class="btn btn-gold" href="./images/mila_medium_today_cover.jpg" download="MILA_Medium_Today_Cover.jpg">Download Medium Cover (16:9 HD)</a>
+        <button class="btn btn-outline" onclick="copyById('med-body', this)">Copy Full Medium Article</button>
+      </div>
+
+      <div class="label">
+        <span>Medium Title</span>
+        <button class="copy-mini" onclick="copyById('med-title', this)">Copy</button>
+      </div>
+      <div class="box" id="med-title">Why Most New Cafés, Bars, and Restaurants in India Bleed Cash in Their First 90 Days (And the 2026 Pre-Opening Fix)</div>
+
+      <div class="label">
+        <span>Medium Subtitle</span>
+        <button class="copy-mini" onclick="copyById('med-sub', this)">Copy</button>
+      </div>
+      <div class="box" id="med-sub">An operator's blueprint covering CAPEX allocation, commercial kitchen workflow, 26–30% food-cost engineering, and pre-opening recruitment across Bengaluru, Mumbai, Delhi NCR, Hyderabad &amp; Pan-India.</div>
+
+      <div class="label">
+        <span>Full Medium Article Body (Ready to Paste)</span>
+        <button class="copy-mini" onclick="copyById('med-body', this)">Copy</button>
+      </div>
+      <div class="box" id="med-body">Walk through Indiranagar, Koramangala, Bandra, CyberHub, or Jubilee Hills today, and you will see dozens of visually stunning cafés, cocktail bars, and fine-dining spaces that opened with packed launch nights—only to quietly struggle or shut down within 12 to 18 months.
+
+The uncomfortable truth in Indian hospitality is simple: guests come the first time for the interiors, but a venue only survives on operational economics.
+
+At MILA Hospitality Consultant, we work with founders, real estate developers, and hotel owners across Bengaluru, Mumbai, Delhi NCR, Hyderabad, Goa, Guwahati, Ranchi, and pan-India. Almost every struggling venue we audit suffers from the same five preventable pre-opening mistakes.
+
+1. Spending CAPEX on Aesthetics Before Locking Financial Feasibility
+Many first-time restaurateurs sign high-rent commercial leases based on footfall optimism rather than unit economics. When fixed rental exceeds 12–15% of realistic monthly revenue—or when 75% of capital is sunk into civil work and chandeliers with less than 3 months of working capital left—the business starts under immediate cash pressure.
+
+Before signing a lease or finalizing an interior BOQ, model realistic covers per turn, average check size, and a conservative 3-year P&amp;L. (You can benchmark your numbers in under 2 minutes using our free 2026 India Hospitality Cost &amp; ROI Calculator: https://milahospitalityconsultant.in/tools/hospitality-feasibility-blueprint-india.html)
+
+2. Designing a Commercial Kitchen for Leftover Space Instead of Speed
+Architects naturally prioritize dining-room seating, often squeezing the back-of-house kitchen into an awkward corner. During a Friday evening rush, a poorly planned dishwashing loop, undersized exhaust hood, or bottlenecked hot-line pass slows ticket times from 14 minutes to 35+ minutes—cutting table turns by 25–35% and hurting online reviews.
+
+Commercial kitchen CAD, MEP load planning, and equipment BOQs must be engineered alongside your menu—not after the walls are built.
+
+3. Launching Without Standardized Recipe Costing
+"Chef-driven guesswork" is the fastest way for food cost to drift from 28% to 38–42%. On ₹25 Lakh in monthly revenue, a 10% food-cost leak quietly erases ₹2.5 Lakh in pure net profit every single month.
+
+Profitable hospitality brands lock standardized recipe cards, yield tests, gram-level portion controls, and menu engineering (balancing high-margin stars against high-volume crowd-pleasers) before opening night.
+
+4. Treating the Bar as an Afterthought
+Beverage is where healthy restaurants and lounges build resilient EBITDA—yet poorly designed bar stations force bartenders to take 6 extra steps per cocktail, while uncalibrated pours and untracked garnish waste silently inflate pour costs. Designing ergonomic speed-rails, batching house syrups cleanly, and enforcing daily par-stock audits immediately improves both speed of service and bar margins.
+
+5. Hiring Core Staff Two Weeks Before Launch
+Even the sharpest concept collapses if the executive chef, head bartender, and floor manager are hired in a last-minute rush without hands-on trade trials. High-performing launches begin executive recruitment 45 to 60 days ahead of soft opening, giving teams time to train on written SOPs, POS flows, service sequences, and dry-run stress tests. (To estimate realistic team headcount and monthly wage ratios, try our free 2026 India Staff Payroll Calculator: https://milahospitalityconsultant.in/tools/hospitality-staff-payroll-calculator-india.html)
+
+The Bottom Line for 2026 Hospitality Founders
+Great hospitality is equal parts design and discipline. Locking your feasibility math, kitchen &amp; bar CAD, engineered menu, and trade-tested team before launch costs a fraction of trying to rescue a bleeding venue six months after opening.
+
+—
+About MILA Hospitality Consultant
+Headquartered in Bengaluru and executing turnkey projects across India, MILA Hospitality Consultant partners with investors, hoteliers, and restaurateurs on hotel pre-openings, café and restaurant development, bar &amp; beverage consultancy, hospitality training, operations management, and executive hospitality recruitment.
+
+Explore our turnkey services &amp; free calculators: https://milahospitalityconsultant.in/
+View our verified Justdial listing: https://www.justdial.com/RSL-ZKQ1796882030
+Direct Partner Desk (Call / WhatsApp): +91 91879 42421 | info@milahospitalityconsultant.in</div>
+
+      <div class="label">
+        <span>Medium 5 SEO Topics / Tags (Add Before Publishing)</span>
+        <button class="copy-mini" onclick="copyById('med-tags', this)">Copy</button>
+      </div>
+      <div class="box" id="med-tags">Hospitality, Restaurant Business, Entrepreneurship, Food And Beverage, India</div>
+
+      <div class="tip"><strong>Publishing Order on Medium:</strong> Tap <strong>Write</strong> &rarr; paste Title &rarr; upload <code>MILA_Medium_Today_Cover.jpg</code> right below the title &rarr; paste the Full Article Body &rarr; click <strong>Publish</strong> &rarr; add the 5 tags above &rarr; publish!</div>
+    </section>
+  </div>
+
+  <script>
+    function copyById(id, btn) {
+      const text = document.getElementById(id).innerText;
+      navigator.clipboard.writeText(text).then(() => {
+        const prev = btn.innerText;
+        btn.classList.add('copied');
+        btn.innerText = 'Copied!';
+        setTimeout(() => {
+          btn.classList.remove('copied');
+          btn.innerText = prev;
+        }, 1800);
+      });
+    }
+  </script>
+</body>
+</html>
