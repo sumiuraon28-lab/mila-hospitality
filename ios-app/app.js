@@ -2117,6 +2117,10 @@
 
     root.appendChild(
       el("div", { className: "retention-banner-card" }, [
+        el("div", { className: "retention-banner-bg" }, [
+          el("img", { src: "./retention-hospitality-team.jpg", alt: "" })
+        ]),
+        el("div", { className: "retention-banner-scrim" }),
         el("div", { className: "retention-banner-glow" }),
         el("div", { className: "retention-banner-inner" }, [
           el("div", { className: "retention-pill", text: "✦ MILA RETENTION REWARD • ZERO FEE" }),

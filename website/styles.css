@@ -1884,17 +1884,55 @@ textarea {
   box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(232, 209, 167, 0.22);
 }
 
+.retention-reward-bg {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.retention-reward-bg img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 26%;
+  opacity: 0.42;
+  filter: saturate(1.06) contrast(1.04);
+}
+
+.retention-reward-scrim {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(
+      95deg,
+      rgba(16, 20, 18, 0.86) 0%,
+      rgba(16, 20, 18, 0.58) 48%,
+      rgba(16, 20, 18, 0.78) 100%
+    ),
+    linear-gradient(
+      180deg,
+      rgba(16, 20, 18, 0.42) 0%,
+      rgba(16, 20, 18, 0.28) 38%,
+      rgba(16, 20, 18, 0.88) 100%
+    );
+}
+
 .retention-reward-glow {
   position: absolute;
   top: -72px;
   right: -54px;
   width: 340px;
   height: 340px;
+  z-index: 0;
   border-radius: 50%;
   background: radial-gradient(
     circle,
-    rgba(232, 209, 167, 0.34) 0%,
-    rgba(214, 189, 150, 0.12) 45%,
+    rgba(232, 209, 167, 0.28) 0%,
+    rgba(214, 189, 150, 0.1) 45%,
     rgba(20, 24, 22, 0) 74%
   );
   pointer-events: none;
@@ -1902,10 +1940,11 @@ textarea {
 
 .retention-reward-sparkles {
   position: absolute;
-  top: 20px;
-  right: 28px;
+  top: 16px;
+  right: 18px;
+  z-index: 1;
   pointer-events: none;
-  color: rgba(232, 209, 167, 0.62);
+  color: rgba(232, 209, 167, 0.58);
 }
 
 .retention-reward-sparkles .sparkle {
@@ -1914,23 +1953,23 @@ textarea {
 }
 
 .retention-reward-sparkles .sparkle-lg {
-  top: 6px;
-  right: 12px;
-  font-size: 18px;
+  top: 4px;
+  right: 8px;
+  font-size: 16px;
 }
 
 .retention-reward-sparkles .sparkle-md {
-  top: 34px;
-  right: 42px;
-  font-size: 11px;
-  opacity: 0.75;
+  top: 30px;
+  right: 34px;
+  font-size: 10px;
+  opacity: 0.72;
 }
 
 .retention-reward-sparkles .sparkle-sm {
-  top: 42px;
-  right: 4px;
-  font-size: 9px;
-  opacity: 0.6;
+  top: 38px;
+  right: 2px;
+  font-size: 8px;
+  opacity: 0.55;
 }
 
 .retention-reward-grid {
@@ -1972,6 +2011,7 @@ textarea {
   line-height: 1.2;
   color: var(--ivory);
   letter-spacing: -0.015em;
+  text-shadow: 0 2px 14px rgba(0, 0, 0, 0.65);
 }
 
 .retention-reward-tagline span {
@@ -1991,6 +2031,7 @@ textarea {
   line-height: 1;
   color: #e8d1a7;
   letter-spacing: -0.02em;
+  text-shadow: 0 2px 16px rgba(0, 0, 0, 0.7);
 }
 
 .retention-reward-label {
@@ -1998,6 +2039,7 @@ textarea {
   font-weight: 600;
   line-height: 1.25;
   color: #d6bd96;
+  text-shadow: 0 1px 10px rgba(0, 0, 0, 0.65);
 }
 
 .retention-reward-flat {
@@ -2018,7 +2060,8 @@ textarea {
   max-width: 600px;
   font-size: 0.95rem;
   line-height: 1.55;
-  color: var(--ivory-muted);
+  color: #e5dfd5;
+  text-shadow: 0 1px 10px rgba(0, 0, 0, 0.68);
 }
 
 .retention-steps-bar {
@@ -2028,8 +2071,9 @@ textarea {
   gap: 10px;
   padding: 13px 16px;
   border-radius: 14px;
-  background: rgba(17, 20, 18, 0.65);
-  border: 1px solid rgba(214, 189, 150, 0.22);
+  background: rgba(17, 20, 18, 0.78);
+  backdrop-filter: blur(8px);
+  border: 1px solid rgba(214, 189, 150, 0.26);
 }
 
 .retention-step {
@@ -2201,6 +2245,29 @@ textarea {
 @media (max-width: 640px) {
   .retention-reward-banner {
     padding: 22px 18px;
+  }
+
+  .retention-reward-bg img {
+    width: 100%;
+    height: auto;
+    min-height: 240px;
+    object-fit: cover;
+    object-position: center top;
+    opacity: 0.48;
+  }
+
+  .retention-reward-scrim {
+    background: linear-gradient(
+      180deg,
+      rgba(16, 20, 18, 0.44) 0%,
+      rgba(16, 20, 18, 0.54) 30%,
+      rgba(16, 20, 18, 0.92) 56%,
+      #141816 74%
+    );
+  }
+
+  .retention-reward-sparkles {
+    display: none;
   }
 
   .retention-steps-bar {

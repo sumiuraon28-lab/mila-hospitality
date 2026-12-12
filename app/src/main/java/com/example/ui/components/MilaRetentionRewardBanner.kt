@@ -1,6 +1,7 @@
 package com.example.ui.components
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -41,10 +42,10 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.SpanStyle
@@ -90,6 +91,13 @@ fun MilaRetentionRewardBanner(
         colors = listOf(MilaGoldHighlight, MilaChampagneGold, MilaGoldHighlight)
     )
 
+    val scrimBrush = Brush.verticalGradient(
+        0.0f to MilaBannerSurfaceBottom.copy(alpha = 0.42f),
+        0.30f to MilaBannerSurfaceBottom.copy(alpha = 0.56f),
+        0.58f to MilaBannerSurfaceBottom.copy(alpha = 0.92f),
+        0.78f to MilaBannerSurfaceBottom
+    )
+
     Surface(
         shape = bannerShape,
         color = Color.Transparent,
@@ -102,39 +110,39 @@ fun MilaRetentionRewardBanner(
             modifier = Modifier
                 .fillMaxWidth()
                 .background(surfaceBrush)
-                .drawBehind {
-                    val glowCenter = Offset(size.width * 0.88f, size.height * 0.12f)
-                    val glowRadius = size.width * 0.68f
-                    drawCircle(
-                        brush = Brush.radialGradient(
-                            colors = listOf(
-                                MilaGoldHighlight.copy(alpha = 0.28f),
-                                MilaChampagneGold.copy(alpha = 0.10f),
-                                Color.Transparent
-                            ),
-                            center = glowCenter,
-                            radius = glowRadius
-                        ),
-                        radius = glowRadius,
-                        center = glowCenter
-                    )
-                    drawSparkle(
-                        center = Offset(size.width * 0.84f, size.height * 0.14f),
-                        radius = 8.dp.toPx(),
-                        color = MilaGoldHighlight.copy(alpha = 0.55f)
-                    )
-                    drawSparkle(
-                        center = Offset(size.width * 0.79f, size.height * 0.20f),
-                        radius = 4.5.dp.toPx(),
-                        color = MilaChampagneGold.copy(alpha = 0.42f)
-                    )
-                    drawSparkle(
-                        center = Offset(size.width * 0.88f, size.height * 0.22f),
-                        radius = 3.5.dp.toPx(),
-                        color = MilaChampagneGold.copy(alpha = 0.35f)
-                    )
-                }
         ) {
+            Image(
+                painter = painterResource(id = R.drawable.img_retention_hospitality_team),
+                contentDescription = null,
+                contentScale = ContentScale.FillWidth,
+                alignment = Alignment.TopCenter,
+                alpha = 0.48f,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .align(Alignment.TopCenter)
+            )
+            Box(
+                modifier = Modifier
+                    .matchParentSize()
+                    .background(scrimBrush)
+                    .drawBehind {
+                        val glowCenter = Offset(size.width * 0.88f, size.height * 0.12f)
+                        val glowRadius = size.width * 0.68f
+                        drawCircle(
+                            brush = Brush.radialGradient(
+                                colors = listOf(
+                                    MilaGoldHighlight.copy(alpha = 0.22f),
+                                    MilaChampagneGold.copy(alpha = 0.08f),
+                                    Color.Transparent
+                                ),
+                                center = glowCenter,
+                                radius = glowRadius
+                            ),
+                            radius = glowRadius,
+                            center = glowCenter
+                        )
+                    }
+            )
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -509,22 +517,4 @@ fun MilaRetentionTermsSheetContent(
             modifier = Modifier.fillMaxWidth()
         )
     }
-}
-
-private fun DrawScope.drawSparkle(
-    center: Offset,
-    radius: Float,
-    color: Color
-) {
-    val inner = radius * 0.24f
-    val path = Path().apply {
-        moveTo(center.x, center.y - radius)
-        quadraticTo(center.x, center.y, center.x + radius, center.y)
-        quadraticTo(center.x, center.y, center.x, center.y + radius)
-        quadraticTo(center.x, center.y, center.x - radius, center.y)
-        quadraticTo(center.x, center.y, center.x, center.y - radius)
-        close()
-    }
-    drawPath(path = path, color = color)
-    drawCircle(color = color, radius = inner, center = center)
 }

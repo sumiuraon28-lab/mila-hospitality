@@ -49,6 +49,8 @@ const imageCopies = [
   ["app/src/main/res/drawable/img_hospitality_training_1795638556708.jpg", "assets/hospitality-training.jpg"],
   ["app/src/main/res/drawable/img_management_solutions_1795638555350.jpg", "assets/management-solutions.jpg"],
   ["app/src/main/res/drawable/img_mixology_bar_1795637233060.jpg", "ios-app/mixology-bar.jpg"],
+  ["app/src/main/res/drawable/img_retention_hospitality_team.jpg", "assets/retention-hospitality-team.jpg"],
+  ["app/src/main/res/drawable/img_retention_hospitality_team.jpg", "ios-app/retention-hospitality-team.jpg"],
   ["app/src/main/res/drawable/img_mixology_bar_1795637233060.jpg", "admin-portal/mixology-bar.jpg"],
   ["app/src/main/res/drawable/img_hero_hotel_1795637232836.jpg", "admin-portal/hero-hotel.jpg"]
 ];
