@@ -41,7 +41,7 @@
     href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
     rel="stylesheet"
   />
-  <link rel="stylesheet" href="./website/styles.css?v=20261206a" />
+  <link rel="stylesheet" href="./website/styles.css?v=20261212a" />
   <script type="application/ld+json">
     {
       "@context": "https://schema.org",
@@ -756,6 +756,77 @@
           <a href="./ios-app/" class="btn btn-gold">Upload CV &amp; Apply Online</a>
         </div>
 
+        <div class="retention-reward-banner reveal" id="mila-retention-reward-banner">
+          <div class="retention-reward-glow" aria-hidden="true"></div>
+          <div class="retention-reward-sparkles" aria-hidden="true">
+            <span class="sparkle sparkle-lg">✦</span>
+            <span class="sparkle sparkle-md">✦</span>
+            <span class="sparkle sparkle-sm">✦</span>
+          </div>
+
+          <div class="retention-reward-grid">
+            <div class="retention-reward-main">
+              <div class="retention-reward-pill">
+                <span aria-hidden="true">✦</span>
+                <span>MILA RETENTION REWARD &bull; ZERO FEE</span>
+              </div>
+
+              <h3 class="retention-reward-tagline">
+                We Hire. We Support. <span>We Reward.</span>
+              </h3>
+
+              <div class="retention-reward-callout">
+                <span class="retention-reward-amount">₹3,000</span>
+                <span class="retention-reward-label">Retention<br />Reward</span>
+                <span class="retention-reward-flat">FLAT FOR ALL ROLES</span>
+              </div>
+
+              <p class="retention-reward-copy">
+                Your career matters to us. Complete 60 days with your employer and earn a ₹3,000 MILA Retention Reward.
+              </p>
+
+              <div class="retention-steps-bar" role="list" aria-label="How the MILA Retention Reward works">
+                <div class="retention-step" role="listitem">
+                  <span class="retention-step-icon" aria-hidden="true">✎</span>
+                  <span class="retention-step-text">1. Apply Free</span>
+                </div>
+                <span class="retention-step-arrow" aria-hidden="true">→</span>
+                <div class="retention-step" role="listitem">
+                  <span class="retention-step-icon" aria-hidden="true">60</span>
+                  <span class="retention-step-text">2. Complete 60 Days</span>
+                </div>
+                <span class="retention-step-arrow" aria-hidden="true">→</span>
+                <div class="retention-step" role="listitem">
+                  <span class="retention-step-icon" aria-hidden="true">₹</span>
+                  <span class="retention-step-text">3. Earn ₹3,000 UPI</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="retention-reward-cta-col">
+              <p class="retention-reward-ethos">
+                Better people. Stronger teams. Better hospitality.
+              </p>
+              <a href="./ios-app/" class="retention-reward-cta" id="retention-apply-btn">
+                <span>Apply Now &amp; Earn ₹3,000</span>
+                <span aria-hidden="true">→</span>
+              </a>
+              <button
+                type="button"
+                class="retention-terms-trigger"
+                id="retention-terms-btn"
+                aria-haspopup="dialog"
+                aria-controls="retention-terms-modal"
+              >
+                View Programme Terms
+              </button>
+              <p class="retention-reward-disclaimer">
+                *Verified MILA placements. Subject to programme terms.
+              </p>
+            </div>
+          </div>
+        </div>
+
         <div class="grid-3" id="careers-grid"></div>
       </div>
     </section>
@@ -1181,8 +1252,70 @@
     </div>
   </footer>
 
+  <!-- MILA Retention Reward Programme Terms Modal -->
+  <div
+    class="modal-backdrop"
+    id="retention-terms-modal"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="retention-terms-heading"
+    hidden
+  >
+    <div class="modal-card retention-terms-card">
+      <div class="modal-top">
+        <div>
+          <div class="eyebrow">MILA RETENTION PROGRAMME</div>
+          <h3 id="retention-terms-heading" class="retention-terms-title">₹3,000 MILA Retention Reward Terms</h3>
+        </div>
+        <button
+          type="button"
+          class="modal-close"
+          id="retention-terms-close-btn"
+          aria-label="Close Programme Terms"
+        >
+          &times;
+        </button>
+      </div>
+
+      <p class="retention-terms-intro">
+        Flat ₹3,000 reward across every hospitality role and department, with zero fee for candidates.
+      </p>
+
+      <ul class="retention-terms-list">
+        <li>
+          <strong>Verified MILA Placement Only</strong>
+          <span>Applicable to candidates hired through MILA Hospitality Consultant at verified partner hotels, restaurants, cafes, bars, or resorts.</span>
+        </li>
+        <li>
+          <strong>60 Continuous Working Days</strong>
+          <span>Complete 60 continuous days of active employment with your joining property, verified via employer joining confirmation and 2 months of salary or attendance proof.</span>
+        </li>
+        <li>
+          <strong>Flat ₹3,000 Direct UPI Payout</strong>
+          <span>Same flat ₹3,000 reward for every role — kitchen, bar, F&amp;B service, housekeeping, front office, and management — transferred directly to your personal verified UPI or bank account.</span>
+        </li>
+        <li>
+          <strong>Fair-Use Eligibility</strong>
+          <span>Limited to one retention reward per candidate within a 12-month period. Resignation, absconding, or termination prior to completing 60 continuous days is not eligible.</span>
+        </li>
+      </ul>
+
+      <p class="retention-reward-ethos retention-terms-ethos">
+        Better people. Stronger teams. Better hospitality.
+      </p>
+
+      <div class="retention-terms-actions">
+        <a href="./ios-app/" class="retention-reward-cta">
+          <span>Apply Now &amp; Earn ₹3,000</span>
+          <span aria-hidden="true">→</span>
+        </a>
+        <button type="button" class="btn btn-outline" id="retention-terms-dismiss-btn">Close</button>
+      </div>
+    </div>
+  </div>
+
   <script src="./website/config.js"></script>
-  <script src="./website/app.js?v=20261206a"></script>
+  <script src="./website/app.js?v=20261212a"></script>
   <script src="./website/visitor-ping.js?v=20261204a" defer></script>
 </body>
 </html>

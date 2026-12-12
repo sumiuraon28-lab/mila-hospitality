@@ -2065,6 +2065,45 @@
     });
   }
 
+  function openRetentionTermsSheet() {
+    const rules = [
+      ["Verified MILA Placement Only", "Applicable to candidates hired through MILA Hospitality Consultant at verified partner hotels, restaurants, cafes, bars, or resorts."],
+      ["60 Continuous Working Days", "Complete 60 continuous days of active employment with your joining property, verified via employer joining confirmation and 2 months of salary or attendance proof."],
+      ["Flat ₹3,000 Direct UPI Payout", "Same flat ₹3,000 reward for every role — kitchen, bar, F&B service, housekeeping, front office, and management — transferred directly to your personal verified UPI or bank account."],
+      ["Fair-Use Eligibility", "Limited to one retention reward per candidate within a 12-month period. Resignation, absconding, or termination prior to completing 60 continuous days is not eligible."]
+    ];
+
+    const bodyNodes = [
+      el("div", { className: "eyebrow", text: "MILA RETENTION PROGRAMME" }),
+      el("p", {
+        className: "muted-copy",
+        text: "Flat ₹3,000 reward across every hospitality role and department, with zero fee for candidates."
+      }),
+      ...rules.map(([title, body]) =>
+        el("div", { className: "retention-term-item" }, [
+          el("div", { className: "retention-term-title", text: title }),
+          el("div", { className: "retention-term-body", text: body })
+        ])
+      ),
+      el("div", {
+        className: "retention-ethos",
+        text: "Better people. Stronger teams. Better hospitality."
+      })
+    ];
+
+    openSheet("₹3,000 MILA Retention Reward Terms", bodyNodes, [
+      el("button", {
+        className: "btn btn-gold btn-full",
+        type: "button",
+        text: "Apply Now & Earn ₹3,000 →",
+        onClick: () => {
+          closeSheet();
+          openCandidateProfileSheet();
+        }
+      })
+    ]);
+  }
+
   function renderCareers(root) {
     const roles = state.data.vacancies || [];
     const carCfg = (state.data.innerPages && state.data.innerPages.careers) || DEFAULT_INNER_PAGES.careers;
@@ -2073,6 +2112,71 @@
         carCfg.eyebrow ? el("div", { className: "eyebrow", text: carCfg.eyebrow }) : null,
         el("h2", { className: "serif", text: carCfg.title }),
         carCfg.subtitle ? el("p", { className: "muted-copy", text: carCfg.subtitle }) : null
+      ])
+    );
+
+    root.appendChild(
+      el("div", { className: "retention-banner-card" }, [
+        el("div", { className: "retention-banner-glow" }),
+        el("div", { className: "retention-banner-inner" }, [
+          el("div", { className: "retention-pill", text: "✦ MILA RETENTION REWARD • ZERO FEE" }),
+          el("div", { className: "retention-tagline" }, [
+            document.createTextNode("We Hire. We Support."),
+            document.createElement("br"),
+            el("span", { text: "We Reward." })
+          ]),
+          el("div", { className: "retention-callout" }, [
+            el("span", { className: "retention-amount", text: "₹3,000" }),
+            el("span", { className: "retention-label", text: "Retention Reward" }),
+            el("span", { className: "retention-flat-pill", text: "FLAT FOR ALL ROLES" })
+          ]),
+          el("p", {
+            className: "retention-copy",
+            text: "Your career matters to us. Complete 60 days with your employer and earn a ₹3,000 MILA Retention Reward."
+          }),
+          el("div", { className: "retention-steps" }, [
+            el("div", { className: "retention-step-cell" }, [
+              el("span", { className: "retention-step-badge", text: "✎" }),
+              el("span", { className: "retention-step-lbl", text: "1. Apply Free" })
+            ]),
+            el("span", { className: "retention-step-sep", text: "→" }),
+            el("div", { className: "retention-step-cell" }, [
+              el("span", { className: "retention-step-badge", text: "60" }),
+              el("span", { className: "retention-step-lbl", text: "2. Complete 60 Days" })
+            ]),
+            el("span", { className: "retention-step-sep", text: "→" }),
+            el("div", { className: "retention-step-cell" }, [
+              el("span", { className: "retention-step-badge", text: "₹" }),
+              el("span", { className: "retention-step-lbl", text: "3. Earn ₹3,000 UPI" })
+            ])
+          ]),
+          el("div", { className: "retention-ethos", text: "Better people. Stronger teams. Better hospitality." }),
+          el("button", {
+            className: "retention-cta-btn",
+            type: "button",
+            text: "Apply Now & Earn ₹3,000 →",
+            onClick: () => {
+              if (roles.length) {
+                const firstJobCard = root.querySelector(".career-job-card");
+                if (firstJobCard) {
+                  firstJobCard.scrollIntoView({ behavior: "smooth", block: "start" });
+                  return;
+                }
+              }
+              openCandidateProfileSheet();
+            }
+          }),
+          el("button", {
+            className: "retention-terms-link",
+            type: "button",
+            text: "View Programme Terms",
+            onClick: openRetentionTermsSheet
+          }),
+          el("div", {
+            className: "retention-disclaimer",
+            text: "*Verified MILA placements. Subject to programme terms."
+          })
+        ])
       ])
     );
 
@@ -2092,7 +2196,7 @@
 
     roles.forEach((job) => {
       root.appendChild(
-        el("div", { className: "card" }, [
+        el("div", { className: "card career-job-card" }, [
           el("div", { style: "display:flex;gap:6px;flex-wrap:wrap;" }, [
             job.is_urgent ? el("span", { className: "pill pill-emerald", text: "URGENT HIRING" }) : null,
             job.category ? el("span", { className: "pill pill-gold", text: job.category }) : null

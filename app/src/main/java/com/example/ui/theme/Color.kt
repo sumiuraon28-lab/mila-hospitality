@@ -10,8 +10,12 @@ val MilaCharcoalElevated = Color(0xFF282E2B)
 val MilaCharcoalBorder = Color(0xFF343C38)
 
 val MilaChampagneGold = Color(0xFFD6BD96)
+val MilaGoldHighlight = Color(0xFFE8D1A7)
 val MilaGoldMuted = Color(0xFFA99068)
 val MilaGoldSubtle = Color(0x33D6BD96)
+val MilaBannerSurfaceTop = Color(0xFF1E2421)
+val MilaBannerSurfaceBottom = Color(0xFF141816)
+val MilaBannerStepGlass = Color(0x99111412)
 
 val MilaIvory = Color(0xFFF5F1E9)
 val MilaIvoryMuted = Color(0xFFC9C3B8)

@@ -1004,8 +1004,35 @@
         if (e.target === modalBackdrop) closeServiceModal();
       });
     }
+
+    const retentionTermsBtn = document.getElementById("retention-terms-btn");
+    const retentionTermsModal = document.getElementById("retention-terms-modal");
+    const retentionTermsClose = document.getElementById("retention-terms-close-btn");
+    const retentionTermsDismiss = document.getElementById("retention-terms-dismiss-btn");
+    const openRetentionTerms = () => {
+      if (!retentionTermsModal) return;
+      retentionTermsModal.hidden = false;
+      document.body.style.overflow = "hidden";
+    };
+    const closeRetentionTerms = () => {
+      if (!retentionTermsModal || retentionTermsModal.hidden) return;
+      retentionTermsModal.hidden = true;
+      document.body.style.overflow = "";
+    };
+    if (retentionTermsBtn) retentionTermsBtn.addEventListener("click", openRetentionTerms);
+    if (retentionTermsClose) retentionTermsClose.addEventListener("click", closeRetentionTerms);
+    if (retentionTermsDismiss) retentionTermsDismiss.addEventListener("click", closeRetentionTerms);
+    if (retentionTermsModal) {
+      retentionTermsModal.addEventListener("click", (e) => {
+        if (e.target === retentionTermsModal) closeRetentionTerms();
+      });
+    }
+
     window.addEventListener("keydown", (e) => {
-      if (e.key === "Escape") closeServiceModal();
+      if (e.key === "Escape") {
+        closeServiceModal();
+        closeRetentionTerms();
+      }
     });
 
     const whatsappBtn = document.getElementById("btn-send-whatsapp");

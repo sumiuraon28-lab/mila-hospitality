@@ -62,6 +62,8 @@ import com.example.data.MilaCatalog
 import com.example.data.RoleCategory
 import com.example.ui.components.GoldFilledButton
 import com.example.ui.components.GoldOutlineButton
+import com.example.ui.components.MilaRetentionRewardBanner
+import com.example.ui.components.MilaRetentionTermsSheetContent
 import com.example.ui.components.SectionHeading
 import com.example.ui.components.StatusPill
 import com.example.ui.components.StatusTone
@@ -108,6 +110,7 @@ fun TalentScreen(
     var selectedCategory by remember { mutableStateOf(RoleCategory.ALL) }
     var selectedExperience by remember { mutableStateOf(ExperienceFilter.ALL) }
     var inspectingRole by remember { mutableStateOf<HospitalityRole?>(null) }
+    var showRetentionTerms by remember { mutableStateOf(false) }
 
     val filteredRoles = remember(searchQuery, selectedLocation, selectedCategory, selectedExperience, roles) {
         roles.filter { role ->
@@ -138,6 +141,21 @@ fun TalentScreen(
                 eyebrow = pageConfig.eyebrow,
                 title = pageConfig.title,
                 subtitle = pageConfig.subtitle.takeIf { it.isNotBlank() }
+            )
+        }
+
+        item {
+            MilaRetentionRewardBanner(
+                onApplyClick = {
+                    if (filteredRoles.isNotEmpty()) {
+                        scope.launch {
+                            listState.animateScrollToItem(index = 5)
+                        }
+                    } else {
+                        onOpenJobSeekerPortal()
+                    }
+                },
+                onViewTermsClick = { showRetentionTerms = true }
             )
         }
 
@@ -206,7 +224,7 @@ fun TalentScreen(
                         text = pageConfig.primaryCta,
                         onClick = {
                             scope.launch {
-                                listState.animateScrollToItem(index = 4)
+                                listState.animateScrollToItem(index = 5)
                             }
                         },
                         testTag = "talent_iam_looking_for_job_button",
@@ -405,6 +423,29 @@ fun TalentScreen(
                     inspectingRole = null
                     onApplyRole(role)
                 }
+            )
+        }
+    }
+
+    if (showRetentionTerms) {
+        ModalBottomSheet(
+            onDismissRequest = { showRetentionTerms = false },
+            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+            containerColor = MilaCharcoalSurface,
+            contentColor = MilaIvory
+        ) {
+            MilaRetentionTermsSheetContent(
+                onApplyNow = {
+                    showRetentionTerms = false
+                    if (filteredRoles.isNotEmpty()) {
+                        scope.launch {
+                            listState.animateScrollToItem(index = 5)
+                        }
+                    } else {
+                        onOpenJobSeekerPortal()
+                    }
+                },
+                onDismiss = { showRetentionTerms = false }
             )
         }
     }

@@ -1871,3 +1871,352 @@ textarea {
     line-height: 1.3;
   }
 }
+
+/* MILA Career ₹3,000 Retention Reward Banner */
+.retention-reward-banner {
+  position: relative;
+  overflow: hidden;
+  margin-bottom: 34px;
+  padding: 30px 32px;
+  border-radius: 22px;
+  border: 1.25px solid rgba(232, 209, 167, 0.72);
+  background: linear-gradient(160deg, #1e2421 0%, #141816 100%);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(232, 209, 167, 0.22);
+}
+
+.retention-reward-glow {
+  position: absolute;
+  top: -72px;
+  right: -54px;
+  width: 340px;
+  height: 340px;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    rgba(232, 209, 167, 0.34) 0%,
+    rgba(214, 189, 150, 0.12) 45%,
+    rgba(20, 24, 22, 0) 74%
+  );
+  pointer-events: none;
+}
+
+.retention-reward-sparkles {
+  position: absolute;
+  top: 20px;
+  right: 28px;
+  pointer-events: none;
+  color: rgba(232, 209, 167, 0.62);
+}
+
+.retention-reward-sparkles .sparkle {
+  position: absolute;
+  line-height: 1;
+}
+
+.retention-reward-sparkles .sparkle-lg {
+  top: 6px;
+  right: 12px;
+  font-size: 18px;
+}
+
+.retention-reward-sparkles .sparkle-md {
+  top: 34px;
+  right: 42px;
+  font-size: 11px;
+  opacity: 0.75;
+}
+
+.retention-reward-sparkles .sparkle-sm {
+  top: 42px;
+  right: 4px;
+  font-size: 9px;
+  opacity: 0.6;
+}
+
+.retention-reward-grid {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1.45fr) minmax(260px, 0.85fr);
+  gap: 28px;
+  align-items: center;
+}
+
+.retention-reward-main {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.retention-reward-pill {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: rgba(214, 189, 150, 0.12);
+  border: 1px solid rgba(214, 189, 150, 0.52);
+  color: #e8d1a7;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.retention-reward-tagline {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: clamp(1.48rem, 2.5vw, 2.05rem);
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--ivory);
+  letter-spacing: -0.015em;
+}
+
+.retention-reward-tagline span {
+  color: #e8d1a7;
+}
+
+.retention-reward-callout {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 14px;
+}
+
+.retention-reward-amount {
+  font-size: clamp(2.1rem, 3.2vw, 2.65rem);
+  font-weight: 800;
+  line-height: 1;
+  color: #e8d1a7;
+  letter-spacing: -0.02em;
+}
+
+.retention-reward-label {
+  font-size: 0.86rem;
+  font-weight: 600;
+  line-height: 1.25;
+  color: #d6bd96;
+}
+
+.retention-reward-flat {
+  display: inline-flex;
+  align-items: center;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #e8d1a7, #d6bd96, #e8d1a7);
+  color: #111412;
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.retention-reward-copy {
+  margin: 0;
+  max-width: 600px;
+  font-size: 0.95rem;
+  line-height: 1.55;
+  color: var(--ivory-muted);
+}
+
+.retention-steps-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 13px 16px;
+  border-radius: 14px;
+  background: rgba(17, 20, 18, 0.65);
+  border: 1px solid rgba(214, 189, 150, 0.22);
+}
+
+.retention-step {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+}
+
+.retention-step-icon {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 1px solid rgba(214, 189, 150, 0.55);
+  color: #e8d1a7;
+  font-size: 0.72rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.retention-step-text {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--ivory);
+  line-height: 1.25;
+}
+
+.retention-step-arrow {
+  color: #a99068;
+  font-size: 0.95rem;
+  flex-shrink: 0;
+}
+
+.retention-reward-cta-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 12px;
+  padding: 20px;
+  border-radius: 16px;
+  background: rgba(17, 20, 18, 0.52);
+  border: 1px solid rgba(214, 189, 150, 0.22);
+}
+
+.retention-reward-ethos {
+  margin: 0;
+  font-size: 0.92rem;
+  font-weight: 600;
+  color: #e8d1a7;
+  line-height: 1.4;
+}
+
+.retention-reward-cta {
+  width: 100%;
+  min-height: 50px;
+  padding: 13px 20px;
+  border-radius: 14px;
+  background: linear-gradient(90deg, #e8d1a7 0%, #d6bd96 50%, #e8d1a7 100%);
+  color: #111412;
+  font-size: 0.92rem;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  text-decoration: none;
+  transition: transform 0.2s ease, filter 0.2s ease;
+}
+
+.retention-reward-cta:hover {
+  transform: translateY(-1px);
+  filter: brightness(1.06);
+}
+
+.retention-terms-trigger {
+  min-height: 40px;
+  padding: 6px 12px;
+  border: none;
+  background: transparent;
+  color: #d6bd96;
+  font-size: 0.84rem;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  cursor: pointer;
+}
+
+.retention-terms-trigger:hover {
+  color: #e8d1a7;
+}
+
+.retention-reward-disclaimer {
+  margin: 0;
+  font-size: 0.72rem;
+  color: var(--stone);
+  line-height: 1.4;
+}
+
+.retention-terms-title {
+  margin: 6px 0 0;
+  font-family: var(--font-display);
+  font-size: 1.65rem;
+  color: var(--ivory);
+  line-height: 1.2;
+}
+
+.retention-terms-intro {
+  margin: 0 0 16px;
+  font-size: 0.9rem;
+  color: var(--ivory-muted);
+}
+
+.retention-terms-list {
+  list-style: none;
+  margin: 0 0 18px;
+  padding: 0;
+  display: grid;
+  gap: 12px;
+}
+
+.retention-terms-list li {
+  padding: 13px 15px;
+  border-radius: 12px;
+  background: rgba(9, 8, 7, 0.55);
+  border: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.retention-terms-list strong {
+  font-size: 0.9rem;
+  color: #e8d1a7;
+}
+
+.retention-terms-list span {
+  font-size: 0.84rem;
+  color: var(--ivory-muted);
+  line-height: 1.5;
+}
+
+.retention-terms-ethos {
+  text-align: center;
+  margin-bottom: 16px;
+}
+
+.retention-terms-actions {
+  display: grid;
+  gap: 10px;
+}
+
+@media (max-width: 900px) {
+  .retention-reward-grid {
+    grid-template-columns: 1fr;
+    gap: 20px;
+  }
+
+  .retention-reward-cta-col {
+    padding: 0;
+    background: transparent;
+    border: none;
+  }
+}
+
+@media (max-width: 640px) {
+  .retention-reward-banner {
+    padding: 22px 18px;
+  }
+
+  .retention-steps-bar {
+    padding: 12px 10px;
+    gap: 6px;
+  }
+
+  .retention-step {
+    flex-direction: column;
+    text-align: center;
+    gap: 6px;
+    flex: 1;
+  }
+
+  .retention-step-text {
+    font-size: 0.72rem;
+  }
+}
+
