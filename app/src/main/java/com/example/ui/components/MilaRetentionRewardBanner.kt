@@ -92,10 +92,10 @@ fun MilaRetentionRewardBanner(
     )
 
     val scrimBrush = Brush.verticalGradient(
-        0.0f to MilaBannerSurfaceBottom.copy(alpha = 0.42f),
-        0.30f to MilaBannerSurfaceBottom.copy(alpha = 0.56f),
-        0.58f to MilaBannerSurfaceBottom.copy(alpha = 0.92f),
-        0.78f to MilaBannerSurfaceBottom
+        0.0f to MilaBannerSurfaceBottom.copy(alpha = 0.24f),
+        0.34f to MilaBannerSurfaceBottom.copy(alpha = 0.38f),
+        0.62f to MilaBannerSurfaceBottom.copy(alpha = 0.88f),
+        0.82f to MilaBannerSurfaceBottom
     )
 
     Surface(
@@ -116,7 +116,7 @@ fun MilaRetentionRewardBanner(
                 contentDescription = null,
                 contentScale = ContentScale.FillWidth,
                 alignment = Alignment.TopCenter,
-                alpha = 0.48f,
+                alpha = 0.70f,
                 modifier = Modifier
                     .fillMaxWidth()
                     .align(Alignment.TopCenter)

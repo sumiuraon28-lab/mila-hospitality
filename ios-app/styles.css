@@ -1364,10 +1364,10 @@ body.ai-modal-open {
 .retention-banner-bg img {
   width: 100%;
   height: auto;
-  min-height: 240px;
+  min-height: 290px;
   object-fit: cover;
-  object-position: center top;
-  opacity: 0.48;
+  object-position: center 10%;
+  opacity: 0.72;
 }
 
 .retention-banner-scrim {
@@ -1377,10 +1377,10 @@ body.ai-modal-open {
   pointer-events: none;
   background: linear-gradient(
     180deg,
-    rgba(16, 20, 18, 0.44) 0%,
-    rgba(16, 20, 18, 0.54) 30%,
-    rgba(16, 20, 18, 0.92) 56%,
-    #141816 74%
+    rgba(14, 18, 16, 0.24) 0%,
+    rgba(14, 18, 16, 0.36) 36%,
+    rgba(14, 18, 16, 0.88) 64%,
+    #141816 82%
   );
 }
 
