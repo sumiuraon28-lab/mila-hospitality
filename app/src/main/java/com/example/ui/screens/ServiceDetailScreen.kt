@@ -45,17 +45,23 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.R
 import com.example.data.ConsultancyService
 import com.example.data.ConsultationServiceType
+import com.example.data.ContactDetails
 import com.example.ui.components.GoldFilledButton
 import com.example.ui.components.GoldOutlineButton
 import com.example.ui.components.StatusPill
 import com.example.ui.components.StatusTone
+import com.example.ui.components.WhatsAppPartnerButton
+import com.example.ui.components.openMilaWhatsApp
 import com.example.ui.theme.MilaChampagneGold
 import com.example.ui.theme.MilaCharcoal
 import com.example.ui.theme.MilaCharcoalBorder
@@ -75,8 +81,10 @@ fun ServiceDetailScreen(
     onSelectServicePage: (ConsultancyService) -> Unit,
     onEnquireNow: (ConsultationServiceType) -> Unit,
     onBackToCatalogue: () -> Unit,
+    contactPhone: String = ContactDetails().phone,
     modifier: Modifier = Modifier
 ) {
+    val context = LocalContext.current
     val currentIndex = allServices.indexOfFirst { it.slug == service.slug }.coerceAtLeast(0)
     val nextService = if (allServices.size > 1) {
         allServices[(currentIndex + 1) % allServices.size]
@@ -342,6 +350,19 @@ fun ServiceDetailScreen(
                         text = "Enquire Now",
                         onClick = { onEnquireNow(service.type) },
                         testTag = "service_detail_enquire_now",
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    val serviceWhatsAppMessage = stringResource(R.string.whatsapp_prefill_service, service.title)
+                    WhatsAppPartnerButton(
+                        text = stringResource(R.string.whatsapp_cta_service),
+                        onClick = {
+                            openMilaWhatsApp(
+                                context = context,
+                                phoneNumber = contactPhone,
+                                prefilledMessage = serviceWhatsAppMessage
+                            )
+                        },
+                        testTag = "service_detail_whatsapp_button",
                         modifier = Modifier.fillMaxWidth()
                     )
                     if (nextService != null) {

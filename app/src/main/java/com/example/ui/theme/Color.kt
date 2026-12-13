@@ -22,5 +22,8 @@ val MilaIvoryMuted = Color(0xFFC9C3B8)
 val MilaWarmStone = Color(0xFF9C968B)
 
 val MilaEmerald = Color(0xFF6FA082)
+val MilaWhatsAppAccent = Color(0xFF25D366)
+val MilaWhatsAppSurface = Color(0xFF14291E)
+val MilaWhatsAppBorder = Color(0x8825D366)
 val MilaTerracotta = Color(0xFFC96A5B)
 val MilaAmber = Color(0xFFD4A259)

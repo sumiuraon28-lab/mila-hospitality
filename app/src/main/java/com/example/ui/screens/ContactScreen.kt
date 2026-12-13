@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.Chat
 import androidx.compose.material.icons.rounded.Email
 import androidx.compose.material.icons.rounded.Phone
 import androidx.compose.material.icons.rounded.Public
@@ -33,20 +34,27 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.R
 import com.example.data.ContactDetails
 import com.example.data.ContactPageConfig
 import com.example.ui.components.GoldFilledButton
 import com.example.ui.components.GoldOutlineButton
 import com.example.ui.components.SectionHeading
+import com.example.ui.components.WhatsAppPartnerButton
+import com.example.ui.components.openMilaWhatsApp
 import com.example.ui.theme.MilaChampagneGold
 import com.example.ui.theme.MilaCharcoalDeep
 import com.example.ui.theme.MilaCharcoalSurface
 import com.example.ui.theme.MilaGoldSubtle
 import com.example.ui.theme.MilaIvory
 import com.example.ui.theme.MilaWarmStone
+import com.example.ui.theme.MilaWhatsAppAccent
+import com.example.ui.theme.MilaWhatsAppBorder
+import com.example.ui.theme.MilaWhatsAppSurface
 
 @Composable
 fun ContactUsScreen(
@@ -77,6 +85,15 @@ fun ContactUsScreen(
                 context.startActivity(intent)
             }
         }
+    }
+
+    val whatsappPrefill = stringResource(R.string.whatsapp_prefill_general)
+    val openWhatsApp: () -> Unit = {
+        openMilaWhatsApp(
+            context = context,
+            phoneNumber = safePhone,
+            prefilledMessage = whatsappPrefill
+        )
     }
 
     val openInstagram: () -> Unit = {
@@ -123,6 +140,46 @@ fun ContactUsScreen(
                             letterSpacing = 1.5.sp
                         )
                     )
+
+                    Surface(
+                        color = MilaWhatsAppSurface,
+                        border = BorderStroke(1.dp, MilaWhatsAppBorder),
+                        shape = MaterialTheme.shapes.medium,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable(onClick = openWhatsApp)
+                            .testTag("contact_whatsapp_row")
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(14.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Rounded.Chat,
+                                contentDescription = stringResource(R.string.whatsapp_partner_desk_label),
+                                tint = MilaWhatsAppAccent,
+                                modifier = Modifier.size(22.dp)
+                            )
+                            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                Text(
+                                    text = stringResource(R.string.whatsapp_partner_desk_label),
+                                    style = MaterialTheme.typography.labelSmall.copy(color = MilaWhatsAppAccent)
+                                )
+                                Text(
+                                    text = safePhone.ifBlank { "+91 91879 42421" },
+                                    style = MaterialTheme.typography.titleMedium.copy(
+                                        color = MilaIvory,
+                                        fontWeight = FontWeight.SemiBold
+                                    )
+                                )
+                                Text(
+                                    text = stringResource(R.string.whatsapp_partner_desk_sub),
+                                    style = MaterialTheme.typography.bodySmall.copy(color = MilaWarmStone)
+                                )
+                            }
+                        }
+                    }
 
                     if (safePhone.isNotBlank()) {
                         Surface(
@@ -236,13 +293,15 @@ fun ContactUsScreen(
                         }
                     }
 
-                    if (safePhone.isBlank() && safeEmail.isBlank()) {
-                        Text(
-                            text = "Direct phone and email details will be updated soon by the MILA partner desk.",
-                            style = MaterialTheme.typography.bodyMedium.copy(color = MilaWarmStone)
-                        )
-                    } else {
-                        Spacer(modifier = Modifier.height(2.dp))
+                    Spacer(modifier = Modifier.height(2.dp))
+                    WhatsAppPartnerButton(
+                        text = stringResource(R.string.whatsapp_cta_chat),
+                        onClick = openWhatsApp,
+                        testTag = "contact_whatsapp_button",
+                        modifier = Modifier.fillMaxWidth()
+                    )
+
+                    if (safePhone.isNotBlank() || safeEmail.isNotBlank()) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(10.dp)

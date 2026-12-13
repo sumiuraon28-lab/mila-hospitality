@@ -1129,7 +1129,8 @@ private fun MilaAppShell(
                                     onEnquireNow = { serviceType ->
                                         consultationSheetType = serviceType
                                     },
-                                    onBackToCatalogue = { navigateToRoute(ROUTE_SERVICES) }
+                                    onBackToCatalogue = { navigateToRoute(ROUTE_SERVICES) },
+                                    contactPhone = contactDetails.phone
                                 )
                             }
                             composable(ROUTE_INDUSTRIES) {

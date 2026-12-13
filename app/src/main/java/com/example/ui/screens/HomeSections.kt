@@ -45,6 +45,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -69,6 +70,8 @@ import com.example.ui.components.GoldOutlineButton
 import com.example.ui.components.SectionHeading
 import com.example.ui.components.StatusPill
 import com.example.ui.components.StatusTone
+import com.example.ui.components.WhatsAppPartnerButton
+import com.example.ui.components.openMilaWhatsApp
 import com.example.ui.theme.MilaChampagneGold
 import com.example.ui.theme.MilaCharcoal
 import com.example.ui.theme.MilaCharcoalBorder
@@ -786,7 +789,21 @@ fun HomeContactInfoCard(
                     style = MaterialTheme.typography.bodySmall.copy(color = MilaWarmStone)
                 )
             }
+            val context = LocalContext.current
+            val whatsappMessage = stringResource(R.string.whatsapp_prefill_general)
             Spacer(modifier = Modifier.height(4.dp))
+            WhatsAppPartnerButton(
+                text = stringResource(R.string.whatsapp_cta_chat),
+                onClick = {
+                    openMilaWhatsApp(
+                        context = context,
+                        phoneNumber = contactDetails.phone,
+                        prefilledMessage = whatsappMessage
+                    )
+                },
+                testTag = "home_whatsapp_partner_btn",
+                modifier = Modifier.fillMaxWidth()
+            )
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(10.dp)

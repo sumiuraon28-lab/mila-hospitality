@@ -120,6 +120,1433 @@
     }
   ];
 
+  const COMPLETE_BAR_PREOPENING_TEMPLATE = {
+    docType: "PROPOSAL_QUOTE",
+    projectTitle: "COMPLETE BAR PRE-OPENING CONSULTANCY — From Concept to Grand Opening",
+    notes:
+      "PROPOSED SCOPE OF WORK\n" +
+      "MILA Hospitality Consultant will provide comprehensive pre-opening consultancy services to plan, coordinate and establish the bar's operational requirements, ensuring the business is professionally prepared before its official launch.",
+    items: [
+      {
+        title: "1. CONCEPT DEVELOPMENT & PROJECT PLANNING",
+        description:
+          "• Initial client meeting and requirement assessment.\n" +
+          "• Site visit and operational feasibility assessment.\n" +
+          "• Bar concept development and positioning.\n" +
+          "• Target audience and competitor analysis.\n" +
+          "• Seating capacity and operational planning.\n" +
+          "• Project execution timeline.\n" +
+          "• Preliminary investment and budget planning.",
+        sac: "998311",
+        qty: 1,
+        rate: 0
+      },
+      {
+        title: "2. LAYOUT & INFRASTRUCTURE COORDINATION",
+        description:
+          "• Bar counter and bartender workflow planning.\n" +
+          "• Kitchen workflow and service station planning.\n" +
+          "• Guest seating arrangement recommendations.\n" +
+          "• Bar and kitchen equipment placement.\n" +
+          "• Storage and liquor store planning.\n" +
+          "• Electrical, plumbing and drainage requirements coordination.\n" +
+          "• Lighting, ventilation and AC requirements coordination.\n" +
+          "• Coordination with architects and interior contractors.",
+        sac: "998311",
+        qty: 1,
+        rate: 0
+      },
+      {
+        title: "3. BAR & KITCHEN SETUP",
+        description:
+          "• Bar equipment requirement list.\n" +
+          "• Kitchen equipment requirement list.\n" +
+          "• Small equipment and operational tools selection.\n" +
+          "• Glassware, crockery and cutlery selection.\n" +
+          "• Equipment specifications and BOQ preparation.\n" +
+          "• Vendor quotations and comparison.\n" +
+          "• Procurement coordination.\n" +
+          "• Equipment installation and operational testing supervision.",
+        sac: "998311",
+        qty: 1,
+        rate: 0
+      },
+      {
+        title: "4. FOOD & BEVERAGE MENU DEVELOPMENT",
+        description:
+          "• Food menu planning and development.\n" +
+          "• Cocktail and mocktail menu development.\n" +
+          "• Beer, wine and spirits selection recommendations.\n" +
+          "• Standardised recipes and preparation methods.\n" +
+          "• Ingredient specifications and portion control.\n" +
+          "• Food and beverage costing.\n" +
+          "• Selling price recommendations.\n" +
+          "• Menu engineering and profitability analysis.\n" +
+          "• Menu design and printing coordination.",
+        sac: "998311",
+        qty: 1,
+        rate: 0
+      },
+      {
+        title: "5. MANPOWER PLANNING & RECRUITMENT",
+        description:
+          "• Department-wise manpower planning.\n" +
+          "• Organisation structure preparation.\n" +
+          "• Job descriptions and responsibilities.\n" +
+          "• Salary structure recommendations.\n" +
+          "• Recruitment and candidate shortlisting.\n" +
+          "• Interview coordination.\n" +
+          "• Staff selection and joining coordination.",
+        sac: "998511",
+        qty: 1,
+        rate: 0
+      },
+      {
+        title: "6. STAFF TRAINING & DEVELOPMENT",
+        description:
+          "• Grooming and personal hygiene standards.\n" +
+          "• Guest handling and hospitality etiquette.\n" +
+          "• Bar operations and cocktail preparation.\n" +
+          "• Food service standards.\n" +
+          "• Order-taking and POS training.\n" +
+          "• Upselling and sales techniques.\n" +
+          "• Complaint handling.\n" +
+          "• Opening and closing procedures.\n" +
+          "• Department-wise operational training.",
+        sac: "999293",
+        qty: 1,
+        rate: 0
+      },
+      {
+        title: "7. OPERATIONAL SOP & SYSTEM DEVELOPMENT",
+        description:
+          "• Bar opening and closing SOP.\n" +
+          "• Kitchen opening and closing SOP.\n" +
+          "• Service department SOP.\n" +
+          "• Inventory and stock management.\n" +
+          "• Liquor stock control and reconciliation.\n" +
+          "• Food stock control and wastage management.\n" +
+          "• Purchase and receiving procedures.\n" +
+          "• Cash handling and billing procedures.\n" +
+          "• Daily sales reporting formats.\n" +
+          "• Staff attendance and duty roster formats.\n" +
+          "• Cleaning and hygiene checklists.",
+        sac: "998311",
+        qty: 1,
+        rate: 0
+      },
+      {
+        title: "8. VENDOR SOURCING & PROCUREMENT COORDINATION",
+        description:
+          "• Food and beverage vendor identification.\n" +
+          "• Authorised liquor supply channel coordination.\n" +
+          "• Kitchen and bar consumables sourcing.\n" +
+          "• Uniform sourcing.\n" +
+          "• Glassware and crockery sourcing.\n" +
+          "• Cleaning materials and operational supplies.\n" +
+          "• Supplier quotation comparison.\n" +
+          "• Opening stock requirement planning.",
+        sac: "998311",
+        qty: 1,
+        rate: 0
+      },
+      {
+        title: "9. LICENCE & COMPLIANCE COORDINATION",
+        description:
+          "• Applicable licence and statutory requirement checklist.\n" +
+          "• Coordination with the owner's appointed legal and compliance professionals.\n" +
+          "• Documentation assistance and follow-up.\n" +
+          "• Licence status tracking.\n" +
+          "• Operational compliance checklist.",
+        sac: "998311",
+        qty: 1,
+        rate: 0
+      },
+      {
+        title: "10. PRE-OPENING & LAUNCH MANAGEMENT",
+        description:
+          "• Equipment readiness inspection.\n" +
+          "• Bar and kitchen trial runs.\n" +
+          "• Food and beverage menu testing.\n" +
+          "• Opening stock verification.\n" +
+          "• POS and billing system testing.\n" +
+          "• Staff mock service and simulation.\n" +
+          "• Service workflow evaluation.\n" +
+          "• Soft-opening supervision.\n" +
+          "• Identification and correction of operational gaps.\n" +
+          "• Grand-opening operational coordination.\n" +
+          "• Final operational readiness and handover.",
+        sac: "998311",
+        qty: 1,
+        rate: 0
+      },
+      {
+        title: "11. POST-OPENING OPERATIONAL SUPPORT",
+        description:
+          "• Initial operational monitoring.\n" +
+          "• Staff performance feedback.\n" +
+          "• Inventory and wastage review.\n" +
+          "• Food and beverage cost monitoring.\n" +
+          "• Daily sales performance review.\n" +
+          "• Guest experience feedback.\n" +
+          "• Operational improvement recommendations.\n\n" +
+          "Proposed post-opening support period: 30 days, subject to the agreed commercial package.",
+        sac: "998311",
+        qty: 1,
+        rate: 0
+      }
+    ],
+    termsClauses: [
+      {
+        title: "DELIVERABLES FROM MILA HOSPITALITY CONSULTANT",
+        body:
+          "1. Project planning and execution roadmap.\n" +
+          "2. Equipment BOQ and procurement checklist.\n" +
+          "3. Food and beverage menus with costing sheets.\n" +
+          "4. Standardised recipe cards.\n" +
+          "5. Department-wise manpower chart.\n" +
+          "6. Recruitment and staffing coordination.\n" +
+          "7. Staff training programme.\n" +
+          "8. Operational SOP manual.\n" +
+          "9. Inventory and stock management formats.\n" +
+          "10. Vendor and supplier database.\n" +
+          "11. Opening stock requirement list.\n" +
+          "12. Pre-opening readiness checklist.\n" +
+          "13. Soft-opening evaluation report.\n" +
+          "14. Final operational handover report."
+      },
+      {
+        title: "SERVICES & EXPENSES NOT INCLUDED IN CONSULTANCY FEES",
+        body:
+          "The following expenses and services will be borne directly by the client unless separately agreed in writing:\n" +
+          "• Interior design and execution.\n" +
+          "• Civil and construction work.\n" +
+          "• Electrical, plumbing and installation expenses.\n" +
+          "• Furniture, fixtures and equipment purchases.\n" +
+          "• Food, beverage and liquor opening stock.\n" +
+          "• Government licence and statutory fees.\n" +
+          "• Legal, CA and third-party professional charges.\n" +
+          "• Employee salaries, benefits and accommodation.\n" +
+          "• POS software and subscription charges.\n" +
+          "• Marketing, advertising and launch event expenses.\n" +
+          "• Printing, branding and promotional materials.\n" +
+          "• Travel and accommodation outside the agreed project location.\n" +
+          "• Any additional services beyond the approved scope."
+      },
+      {
+        title: "COMMERCIAL TERMS & CONDITIONS",
+        body:
+          "1. Consultancy fees will be finalised based on project size, seating capacity, operational requirements and agreed scope of work.\n" +
+          "2. Work will commence upon written approval of the proposal and receipt of the agreed advance payment.\n" +
+          "3. Payments will be made according to mutually agreed project milestones.\n" +
+          "4. Any additional work outside the approved scope will be quoted separately.\n" +
+          "5. Project timelines depend on site readiness, client approvals, contractor execution, procurement and statutory approvals.\n" +
+          "6. The client will be responsible for all project investments, third-party payments and statutory obligations.\n" +
+          "7. MILA will provide consultancy, planning, coordination and operational guidance as defined in the approved scope.\n" +
+          "8. Any delay caused by third-party vendors, contractors or statutory authorities may affect the project timeline."
+      },
+      {
+        title: "OUR COMMITMENT",
+        body:
+          "At MILA Hospitality Consultant, we believe a successful bar is built on more than attractive interiors. It requires the right concept, efficient systems, a well-trained team, controlled operations and a memorable guest experience.\n\n" +
+          "Our objective is to transform your vision into a professionally planned and operationally ready hospitality business.\n\n" +
+          "MILA HOSPITALITY CONSULTANT\n" +
+          "YOUR VISION. OUR EXPERTISE. YOUR SUCCESS.\n" +
+          "From Concept to Grand Opening — We Make It Happen."
+      }
+    ]
+  };
+
+  const RESTAURANT_CAFE_DEVELOPMENT_TEMPLATE = {
+    docType: "PROPOSAL_QUOTE",
+    projectTitle: "RESTAURANT & CAFÉ DEVELOPMENT CONSULTANCY — From Concept Development to Grand Opening",
+    notes:
+      "SCOPE OF WORK\n" +
+      "MILA Hospitality Consultant will provide comprehensive restaurant and café development consultancy services, covering concept planning, infrastructure coordination, kitchen development, menu engineering, recruitment, staff training, operational systems and pre-opening management.",
+    items: [
+      {
+        title: "1. CONCEPT DEVELOPMENT & BUSINESS PLANNING",
+        description:
+          "• Initial client meeting and business requirement assessment.\n" +
+          "• Site visit and location assessment.\n" +
+          "• Restaurant or café concept development.\n" +
+          "• Cuisine and food category selection.\n" +
+          "• Target customer identification.\n" +
+          "• Competitor and market analysis.\n" +
+          "• Brand positioning and dining experience planning.\n" +
+          "• Seating capacity and operational planning.\n" +
+          "• Preliminary investment and budget estimation.\n" +
+          "• Project execution timeline.",
+        sac: "998311",
+        qty: 1,
+        rate: 0
+      },
+      {
+        title: "2. SPACE PLANNING & LAYOUT COORDINATION",
+        description:
+          "• Guest seating and table arrangement planning.\n" +
+          "• Kitchen layout and workflow planning.\n" +
+          "• Food preparation and cooking station planning.\n" +
+          "• Dishwashing and stewarding area planning.\n" +
+          "• Billing and cashier counter positioning.\n" +
+          "• Storage and dry store planning.\n" +
+          "• Cold storage and refrigeration requirements.\n" +
+          "• Service station planning.\n" +
+          "• Electrical, plumbing and drainage requirements coordination.\n" +
+          "• Lighting, ventilation and exhaust requirements coordination.\n" +
+          "• Washroom and staff facility planning.\n" +
+          "• Coordination with architects and interior contractors.",
+        sac: "998311",
+        qty: 1,
+        rate: 0
+      },
+      {
+        title: "3. KITCHEN DEVELOPMENT & EQUIPMENT PLANNING",
+        description:
+          "• Kitchen equipment requirement assessment.\n" +
+          "• Equipment BOQ (Bill of Quantities) preparation.\n" +
+          "• Cooking range, oven, fryer and grill selection.\n" +
+          "• Refrigerators, freezers and chillers planning.\n" +
+          "• Preparation tables and workstations.\n" +
+          "• Exhaust and ventilation requirements.\n" +
+          "• Food preparation tools and small equipment.\n" +
+          "• Storage racks and shelving.\n" +
+          "• Crockery, cutlery and kitchen utensils.\n" +
+          "• Equipment specifications and vendor comparisons.\n" +
+          "• Procurement and installation coordination.\n" +
+          "• Equipment testing and operational readiness.",
+        sac: "998311",
+        qty: 1,
+        rate: 0
+      },
+      {
+        title: "4. MENU DEVELOPMENT & ENGINEERING",
+        description:
+          "• Food concept and cuisine planning.\n" +
+          "• Complete food menu development.\n" +
+          "• Breakfast, lunch, dinner and speciality menus, as applicable.\n" +
+          "• Café beverage menu development.\n" +
+          "• Coffee, tea, mocktail and speciality drink selection.\n" +
+          "• Signature dish development.\n" +
+          "• Standardised recipes and preparation methods.\n" +
+          "• Ingredient specifications.\n" +
+          "• Portion control and yield calculations.\n" +
+          "• Food costing and selling price recommendations.\n" +
+          "• Menu engineering and profitability analysis.\n" +
+          "• Menu design and printing coordination.\n" +
+          "• Seasonal and promotional menu planning.",
+        sac: "998311",
+        qty: 1,
+        rate: 0
+      },
+      {
+        title: "5. COFFEE & BEVERAGE PROGRAM DEVELOPMENT",
+        description:
+          "• Coffee and beverage menu planning.\n" +
+          "• Espresso-based beverage selection.\n" +
+          "• Coffee machine and grinder specifications.\n" +
+          "• Brewing equipment recommendations.\n" +
+          "• Coffee bean and supplier sourcing.\n" +
+          "• Standardised coffee recipes.\n" +
+          "• Beverage costing and pricing.\n" +
+          "• Barista recruitment and training.\n" +
+          "• Beverage presentation and service standards.",
+        sac: "998311",
+        qty: 1,
+        rate: 0
+      },
+      {
+        title: "6. MANPOWER PLANNING & RECRUITMENT",
+        description:
+          "• Department-wise manpower planning.\n" +
+          "• Organisation chart preparation.\n" +
+          "• Job descriptions and responsibilities.\n" +
+          "• Salary structure recommendations.\n" +
+          "• Chef and kitchen team recruitment.\n" +
+          "• Barista recruitment.\n" +
+          "• Restaurant manager and supervisor recruitment.\n" +
+          "• Captain, steward and service staff recruitment.\n" +
+          "• Cashier and housekeeping recruitment.\n" +
+          "• Candidate shortlisting and interview coordination.\n" +
+          "• Joining and onboarding coordination.",
+        sac: "998511",
+        qty: 1,
+        rate: 0
+      },
+      {
+        title: "7. STAFF TRAINING & DEVELOPMENT",
+        description:
+          "• Personal grooming and hygiene standards.\n" +
+          "• Food safety and handling practices.\n" +
+          "• Kitchen operations and preparation standards.\n" +
+          "• Food presentation and plating standards.\n" +
+          "• Guest interaction and hospitality etiquette.\n" +
+          "• Order-taking and table service.\n" +
+          "• POS and billing procedures.\n" +
+          "• Upselling and suggestive selling.\n" +
+          "• Complaint handling.\n" +
+          "• Table management and service sequence.\n" +
+          "• Opening and closing procedures.\n" +
+          "• Department-wise operational training.",
+        sac: "999293",
+        qty: 1,
+        rate: 0
+      },
+      {
+        title: "8. OPERATIONAL SOP & MANAGEMENT SYSTEMS",
+        description:
+          "• Kitchen opening and closing SOP.\n" +
+          "• Restaurant service SOP.\n" +
+          "• Food preparation and production SOP.\n" +
+          "• Recipe standardisation and portion control.\n" +
+          "• Inventory and stock management.\n" +
+          "• Purchase and receiving procedures.\n" +
+          "• Food wastage control.\n" +
+          "• Food safety and hygiene checklists.\n" +
+          "• Temperature monitoring records.\n" +
+          "• Daily sales reporting formats.\n" +
+          "• Cash handling and reconciliation.\n" +
+          "• Staff attendance and duty roster.\n" +
+          "• Cleaning and maintenance schedules.\n" +
+          "• Customer complaint management.\n" +
+          "• Vendor management procedures.",
+        sac: "998311",
+        qty: 1,
+        rate: 0
+      },
+      {
+        title: "9. VENDOR SOURCING & PROCUREMENT COORDINATION",
+        description:
+          "• Fresh vegetable and fruit suppliers.\n" +
+          "• Meat, poultry and seafood suppliers.\n" +
+          "• Dairy and bakery suppliers.\n" +
+          "• Coffee and beverage suppliers.\n" +
+          "• Grocery and dry goods suppliers.\n" +
+          "• Kitchen equipment vendors.\n" +
+          "• Crockery and cutlery suppliers.\n" +
+          "• Packaging and takeaway material suppliers.\n" +
+          "• Uniform and housekeeping suppliers.\n" +
+          "• Vendor quotation comparison.\n" +
+          "• Opening stock and procurement planning.",
+        sac: "998311",
+        qty: 1,
+        rate: 0
+      },
+      {
+        title: "10. BRANDING & CUSTOMER EXPERIENCE COORDINATION",
+        description:
+          "• Restaurant and café positioning recommendations.\n" +
+          "• Menu presentation and design coordination.\n" +
+          "• Staff uniform recommendations.\n" +
+          "• Guest service standards.\n" +
+          "• Table presentation and ambience recommendations.\n" +
+          "• Packaging and takeaway presentation.\n" +
+          "• Signage and customer-facing branding coordination.\n" +
+          "• Customer feedback and review management process.\n" +
+          "• Launch promotion planning in coordination with the client's marketing team.",
+        sac: "998311",
+        qty: 1,
+        rate: 0
+      },
+      {
+        title: "11. LICENCE & STATUTORY COMPLIANCE COORDINATION",
+        description:
+          "• Applicable FSSAI registration and licence requirements.\n" +
+          "• Local trade licence requirements.\n" +
+          "• GST registration and tax coordination with the owner's CA.\n" +
+          "• Shops and Establishments requirements.\n" +
+          "• Fire safety and applicable NOCs.\n" +
+          "• Building usage and occupancy compliance.\n" +
+          "• Music and signage permissions, where applicable.\n" +
+          "• Documentation coordination with appointed professionals.\n" +
+          "• Compliance tracker and follow-up.",
+        sac: "998311",
+        qty: 1,
+        rate: 0
+      },
+      {
+        title: "12. PRE-OPENING & LAUNCH MANAGEMENT",
+        description:
+          "• Kitchen equipment installation and testing.\n" +
+          "• Recipe trials and food tasting sessions.\n" +
+          "• Menu finalisation.\n" +
+          "• Food costing and pricing verification.\n" +
+          "• Opening stock procurement coordination.\n" +
+          "• Staff recruitment and onboarding.\n" +
+          "• Complete staff training.\n" +
+          "• POS and billing system testing.\n" +
+          "• Kitchen trial runs.\n" +
+          "• Mock service and guest simulation.\n" +
+          "• Service timing and workflow assessment.\n" +
+          "• Soft-opening supervision.\n" +
+          "• Operational corrections and improvements.\n" +
+          "• Grand-opening operational coordination.\n" +
+          "• Final operational readiness inspection.",
+        sac: "998311",
+        qty: 1,
+        rate: 0
+      },
+      {
+        title: "13. POST-OPENING OPERATIONAL SUPPORT",
+        description:
+          "• Initial operational monitoring.\n" +
+          "• Kitchen and service team performance review.\n" +
+          "• Food cost and wastage monitoring.\n" +
+          "• Inventory and stock control review.\n" +
+          "• Sales performance analysis.\n" +
+          "• Menu performance evaluation.\n" +
+          "• Guest feedback and complaint review.\n" +
+          "• Staff performance monitoring.\n" +
+          "• Operational improvement recommendations.\n" +
+          "• Monthly performance reporting, if contracted.",
+        sac: "998311",
+        qty: 1,
+        rate: 0
+      }
+    ],
+    termsClauses: [
+      {
+        title: "PROJECT DELIVERABLES",
+        body:
+          "MILA Hospitality Consultant will provide the following documents and operational resources as per the approved scope:\n" +
+          "1. Restaurant/Café concept and development plan.\n" +
+          "2. Project execution roadmap.\n" +
+          "3. Equipment BOQ and procurement checklist.\n" +
+          "4. Kitchen workflow recommendations.\n" +
+          "5. Food and beverage menus.\n" +
+          "6. Standardised recipe cards.\n" +
+          "7. Food costing and pricing sheets.\n" +
+          "8. Manpower and organisation chart.\n" +
+          "9. Recruitment coordination.\n" +
+          "10. Staff training programme.\n" +
+          "11. Operational SOP manual.\n" +
+          "12. Inventory and stock management formats.\n" +
+          "13. Vendor and supplier database.\n" +
+          "14. Opening stock requirement list.\n" +
+          "15. Pre-opening readiness checklist.\n" +
+          "16. Soft-opening evaluation report.\n" +
+          "17. Final operational handover report."
+      },
+      {
+        title: "EXCLUSIONS & ADDITIONAL EXPENSES",
+        body:
+          "The following expenses and services will be borne directly by the client unless separately agreed in writing:\n" +
+          "• Interior design and construction.\n" +
+          "• Civil, electrical and plumbing execution.\n" +
+          "• Kitchen equipment and furniture purchases.\n" +
+          "• Crockery, cutlery and operational materials.\n" +
+          "• Food and beverage opening stock.\n" +
+          "• Government licence and registration fees.\n" +
+          "• CA, legal and third-party professional fees.\n" +
+          "• Staff salaries, benefits and accommodation.\n" +
+          "• POS software and subscription charges.\n" +
+          "• Branding, printing and advertising expenses.\n" +
+          "• Launch event expenses.\n" +
+          "• Travel and accommodation outside the agreed project location.\n" +
+          "• Any additional services beyond the approved consultancy scope."
+      },
+      {
+        title: "COMMERCIAL TERMS & CONDITIONS",
+        body:
+          "1. Consultancy fees will depend on project size, seating capacity, cuisine, operational complexity and agreed deliverables.\n" +
+          "2. Work will commence upon written approval of the proposal and receipt of the agreed advance payment.\n" +
+          "3. Payments will be made according to mutually agreed project milestones.\n" +
+          "4. Additional work outside the approved scope will be quoted separately.\n" +
+          "5. Project timelines depend on site readiness, client approvals, contractor execution, procurement and statutory approvals.\n" +
+          "6. The client will be responsible for all project investments, statutory obligations and third-party payments.\n" +
+          "7. MILA will provide consultancy, planning, coordination and operational guidance as defined in the approved scope.\n" +
+          "8. Any delay caused by third-party vendors, contractors or statutory authorities may affect the project timeline.\n" +
+          "9. The duration of post-opening support, number of site visits and training days will be as specified in the commercial agreement."
+      },
+      {
+        title: "OUR COMMITMENT",
+        body:
+          "At MILA Hospitality Consultant, we believe a successful restaurant or café is built through the right concept, a well-designed kitchen, exceptional food, trained professionals, efficient systems and memorable guest experiences.\n\n" +
+          "Our objective is to transform your hospitality vision into a professionally developed and operationally sustainable business.\n\n" +
+          "MILA HOSPITALITY CONSULTANT\n" +
+          "YOUR VISION. OUR EXPERTISE. YOUR SUCCESS.\n" +
+          "From Concept to Grand Opening — We Make It Happen."
+      }
+    ]
+  };
+
+  const BAR_BEVERAGE_CONSULTANCY_TEMPLATE = {
+    docType: "PROPOSAL_QUOTE",
+    projectTitle: "BAR & BEVERAGE CONSULTANCY — Crafting Exceptional Beverage Experiences. Building Profitable Bar Operations.",
+    notes:
+      "SCOPE OF WORK\n" +
+      "MILA Hospitality Consultant provides specialised bar and beverage consultancy services focused on beverage development, bar operations, menu engineering, equipment planning, staff development, cost control and operational efficiency.",
+    items: [
+      {
+        title: "1. BAR CONCEPT & BEVERAGE STRATEGY",
+        description:
+          "• Understanding the client's business concept and requirements.\n" +
+          "• Bar concept development and positioning.\n" +
+          "• Beverage identity and style development.\n" +
+          "• Target customer and competitor analysis.\n" +
+          "• Beverage category selection.\n" +
+          "• Cocktail bar, premium bar, casual bar, sports bar or restaurant bar planning.\n" +
+          "• Beverage pricing strategy.\n" +
+          "• Beverage sales and profitability planning.\n" +
+          "• Signature beverage programme development.",
+        sac: "998311",
+        qty: 1,
+        rate: 0
+      },
+      {
+        title: "2. BAR LAYOUT & WORKFLOW PLANNING",
+        description:
+          "• Bar counter layout recommendations.\n" +
+          "• Bartender workstation planning.\n" +
+          "• Bar equipment placement.\n" +
+          "• Speed rail and bottle storage planning.\n" +
+          "• Ice station and preparation area planning.\n" +
+          "• Glassware storage and washing station planning.\n" +
+          "• Under-counter refrigeration requirements.\n" +
+          "• Back-bar display and storage planning.\n" +
+          "• Bar lighting and operational ambience recommendations.\n" +
+          "• Electrical, plumbing and drainage requirement coordination.\n" +
+          "• Bartender movement and service workflow optimisation.",
+        sac: "998311",
+        qty: 1,
+        rate: 0
+      },
+      {
+        title: "3. BAR EQUIPMENT & TOOL CONSULTANCY",
+        description:
+          "• Bar equipment requirement assessment.\n" +
+          "• Ice machine and ice storage planning.\n" +
+          "• Bottle coolers and under-counter refrigerators.\n" +
+          "• Glasswasher and washing equipment.\n" +
+          "• Blenders and juicers.\n" +
+          "• Cocktail shakers, strainers and bar spoons.\n" +
+          "• Jiggers, muddlers and measuring tools.\n" +
+          "• Ice tools and garnish equipment.\n" +
+          "• Glassware and bar accessories.\n" +
+          "• Equipment specifications and BOQ preparation.\n" +
+          "• Vendor identification and quotation comparison.\n" +
+          "• Procurement and installation coordination.",
+        sac: "998311",
+        qty: 1,
+        rate: 0
+      },
+      {
+        title: "4. COCKTAIL MENU DEVELOPMENT & INNOVATION",
+        description:
+          "• Complete cocktail menu development.\n" +
+          "• Signature cocktail creation.\n" +
+          "• Classic cocktail selection.\n" +
+          "• Contemporary and innovative cocktail development.\n" +
+          "• Seasonal cocktail menus.\n" +
+          "• House specials and signature beverage concepts.\n" +
+          "• Alcohol-free cocktail and mocktail development.\n" +
+          "• Presentation and garnish concepts.\n" +
+          "• Standardised cocktail recipes.\n" +
+          "• Ingredient specifications.\n" +
+          "• Preparation methods and serving standards.\n" +
+          "• Menu descriptions and naming.\n" +
+          "• Menu design and printing coordination.",
+        sac: "998311",
+        qty: 1,
+        rate: 0
+      },
+      {
+        title: "5. BEVERAGE PROGRAM DEVELOPMENT",
+        description:
+          "• Whisky, vodka, gin, rum and tequila selection recommendations.\n" +
+          "• Brandy, liqueur and aperitif selection.\n" +
+          "• Beer menu planning.\n" +
+          "• Wine menu selection and development.\n" +
+          "• Sparkling wine and speciality beverage recommendations.\n" +
+          "• Mocktail and non-alcoholic beverage programme.\n" +
+          "• Fresh juice and speciality mixer development.\n" +
+          "• Premium and house pour recommendations.\n" +
+          "• Beverage supplier coordination through authorised channels.\n" +
+          "• Product selection based on target customers and pricing strategy.",
+        sac: "998311",
+        qty: 1,
+        rate: 0
+      },
+      {
+        title: "6. BEVERAGE COSTING & MENU ENGINEERING",
+        description:
+          "• Standardised beverage recipe costing.\n" +
+          "• Alcohol measurement and pouring standards.\n" +
+          "• Ingredient and garnish costing.\n" +
+          "• Mixer and consumable costing.\n" +
+          "• Beverage selling price recommendations.\n" +
+          "• Gross profit and beverage margin calculations.\n" +
+          "• Menu profitability analysis.\n" +
+          "• Product performance evaluation.\n" +
+          "• High-selling and low-selling beverage analysis.\n" +
+          "• Beverage pricing and promotional strategy.\n" +
+          "• Portion control and wastage management.",
+        sac: "998311",
+        qty: 1,
+        rate: 0
+      },
+      {
+        title: "7. BAR MANPOWER & RECRUITMENT",
+        description:
+          "• Bar department manpower planning.\n" +
+          "• Bar organisation structure.\n" +
+          "• Bar Manager recruitment.\n" +
+          "• Head Bartender recruitment.\n" +
+          "• Bartender recruitment.\n" +
+          "• Bar Back recruitment.\n" +
+          "• Bar Captain and service staff coordination.\n" +
+          "• Job descriptions and responsibilities.\n" +
+          "• Salary structure recommendations.\n" +
+          "• Candidate shortlisting and interview coordination.\n" +
+          "• Joining and onboarding coordination.",
+        sac: "998511",
+        qty: 1,
+        rate: 0
+      },
+      {
+        title: "8. BARTENDER TRAINING & DEVELOPMENT",
+        description:
+          "• Bar fundamentals and beverage knowledge.\n" +
+          "• Spirits and liqueur knowledge.\n" +
+          "• Classic cocktail preparation.\n" +
+          "• Signature cocktail preparation.\n" +
+          "• Measuring and pouring techniques.\n" +
+          "• Cocktail shaking and stirring techniques.\n" +
+          "• Garnishing and presentation.\n" +
+          "• Glassware knowledge.\n" +
+          "• Ice handling and management.\n" +
+          "• Beer service standards.\n" +
+          "• Wine service basics.\n" +
+          "• Mocktail preparation.\n" +
+          "• Speed, accuracy and consistency.\n" +
+          "• Guest interaction and upselling.\n" +
+          "• Responsible alcohol service.\n" +
+          "• Bar opening and closing procedures.",
+        sac: "999293",
+        qty: 1,
+        rate: 0
+      },
+      {
+        title: "9. BAR OPERATIONS & SOP DEVELOPMENT",
+        description:
+          "• Bar opening and closing SOP.\n" +
+          "• Standard cocktail preparation procedures.\n" +
+          "• Beverage serving standards.\n" +
+          "• Bottle handling and storage.\n" +
+          "• Liquor inventory management.\n" +
+          "• Daily opening and closing stock.\n" +
+          "• Stock requisition and issue procedures.\n" +
+          "• Beverage receiving procedures.\n" +
+          "• Bottle reconciliation.\n" +
+          "• Breakage and wastage control.\n" +
+          "• Spill and complimentary drink records.\n" +
+          "• Cash and billing procedures.\n" +
+          "• Bar cleaning and hygiene standards.\n" +
+          "• Staff duty allocation.\n" +
+          "• Daily beverage sales reporting.",
+        sac: "998311",
+        qty: 1,
+        rate: 0
+      },
+      {
+        title: "10. INVENTORY & COST CONTROL SYSTEMS",
+        description:
+          "• Opening stock planning.\n" +
+          "• Minimum and maximum stock levels.\n" +
+          "• Par stock establishment.\n" +
+          "• Daily consumption tracking.\n" +
+          "• Physical stock verification.\n" +
+          "• Liquor variance analysis.\n" +
+          "• Beverage cost percentage monitoring.\n" +
+          "• Stock movement and reconciliation.\n" +
+          "• Slow-moving stock identification.\n" +
+          "• Purchase planning and reorder levels.\n" +
+          "• Inventory reporting formats.\n" +
+          "• Internal stock control procedures.",
+        sac: "998311",
+        qty: 1,
+        rate: 0
+      },
+      {
+        title: "11. VENDOR SOURCING & PROCUREMENT",
+        description:
+          "• Authorised liquor supplier coordination.\n" +
+          "• Beverage distributor identification.\n" +
+          "• Fresh fruit and garnish suppliers.\n" +
+          "• Syrup, puree and mixer suppliers.\n" +
+          "• Coffee and non-alcoholic beverage suppliers.\n" +
+          "• Glassware and bar accessories suppliers.\n" +
+          "• Bar equipment vendors.\n" +
+          "• Supplier quotation comparison.\n" +
+          "• Purchase recommendations.\n" +
+          "• Opening stock requirement planning.",
+        sac: "998311",
+        qty: 1,
+        rate: 0
+      },
+      {
+        title: "12. BEVERAGE BRANDING & GUEST EXPERIENCE",
+        description:
+          "• Signature beverage identity development.\n" +
+          "• Cocktail presentation concepts.\n" +
+          "• Beverage menu presentation.\n" +
+          "• Garnish and glassware styling.\n" +
+          "• Guest engagement recommendations.\n" +
+          "• Beverage upselling techniques.\n" +
+          "• Happy-hour and promotional beverage concepts.\n" +
+          "• Seasonal beverage campaigns.\n" +
+          "• Bar service standards.\n" +
+          "• Customer feedback and experience improvement.",
+        sac: "998311",
+        qty: 1,
+        rate: 0
+      },
+      {
+        title: "13. PRE-OPENING BAR SETUP & LAUNCH",
+        description:
+          "• Bar station readiness inspection.\n" +
+          "• Equipment installation and testing.\n" +
+          "• Final beverage menu trials.\n" +
+          "• Cocktail recipe standardisation.\n" +
+          "• Opening stock verification.\n" +
+          "• Bartender recruitment and training.\n" +
+          "• Bar SOP implementation.\n" +
+          "• POS beverage menu configuration coordination.\n" +
+          "• Mock service and trial operations.\n" +
+          "• Soft-opening supervision.\n" +
+          "• Operational corrections.\n" +
+          "• Grand-opening bar supervision.",
+        sac: "998311",
+        qty: 1,
+        rate: 0
+      },
+      {
+        title: "14. EXISTING BAR AUDIT & OPERATIONAL IMPROVEMENT",
+        description:
+          "• Existing bar operations assessment.\n" +
+          "• Beverage menu evaluation.\n" +
+          "• Cocktail quality and consistency audit.\n" +
+          "• Bar workflow assessment.\n" +
+          "• Bartender performance evaluation.\n" +
+          "• Inventory and stock audit.\n" +
+          "• Beverage cost analysis.\n" +
+          "• Pouring and wastage control.\n" +
+          "• Equipment and workstation assessment.\n" +
+          "• Menu profitability review.\n" +
+          "• Service quality evaluation.\n" +
+          "• Operational improvement recommendations.\n" +
+          "• Staff retraining where required.",
+        sac: "998311",
+        qty: 1,
+        rate: 0
+      }
+    ],
+    termsClauses: [
+      {
+        title: "PROJECT DELIVERABLES",
+        body:
+          "MILA Hospitality Consultant will provide the following as per the approved scope:\n" +
+          "1. Bar concept and beverage strategy.\n" +
+          "2. Bar layout and workflow recommendations.\n" +
+          "3. Bar equipment BOQ.\n" +
+          "4. Complete beverage menu.\n" +
+          "5. Signature cocktail and mocktail recipes.\n" +
+          "6. Standardised beverage recipe cards.\n" +
+          "7. Beverage costing sheets.\n" +
+          "8. Beverage pricing and profitability analysis.\n" +
+          "9. Bar manpower structure.\n" +
+          "10. Recruitment coordination.\n" +
+          "11. Bartender training programme.\n" +
+          "12. Bar operational SOP manual.\n" +
+          "13. Liquor inventory and reconciliation formats.\n" +
+          "14. Vendor and supplier database.\n" +
+          "15. Opening stock requirement list.\n" +
+          "16. Bar readiness checklist.\n" +
+          "17. Operational audit and improvement report, where applicable."
+      },
+      {
+        title: "EXCLUSIONS & ADDITIONAL EXPENSES",
+        body:
+          "The following expenses will be borne directly by the client unless separately agreed:\n" +
+          "• Bar construction and interior execution.\n" +
+          "• Bar equipment and machinery purchases.\n" +
+          "• Glassware and bar accessories purchases.\n" +
+          "• Alcohol, beverage and consumable stock.\n" +
+          "• Government licence and statutory fees.\n" +
+          "• Legal and professional charges.\n" +
+          "• Staff salaries and benefits.\n" +
+          "• POS software and subscription fees.\n" +
+          "• Menu printing and branding expenses.\n" +
+          "• Marketing and promotional expenses.\n" +
+          "• Travel and accommodation outside the agreed location.\n" +
+          "• Any additional services beyond the approved scope."
+      },
+      {
+        title: "COMMERCIAL TERMS & CONDITIONS",
+        body:
+          "1. Consultancy fees will depend on the project size, beverage programme, number of outlets and agreed scope of work.\n" +
+          "2. Work will commence upon written approval and receipt of the agreed advance payment.\n" +
+          "3. Payments will follow mutually agreed project milestones.\n" +
+          "4. Additional services outside the approved scope will be quoted separately.\n" +
+          "5. Project timelines depend on client approvals, procurement and site readiness.\n" +
+          "6. The client will be responsible for all purchases, statutory obligations and third-party payments.\n" +
+          "7. The number of site visits, training sessions and support duration will be specified in the commercial agreement."
+      },
+      {
+        title: "OUR COMMITMENT",
+        body:
+          "At MILA Hospitality Consultant, we believe a successful bar is built through creativity, technical knowledge, consistency and disciplined operations.\n\n" +
+          "From signature cocktail creation to inventory control and bartender development, our objective is to build beverage programmes that deliver exceptional guest experiences while maintaining operational efficiency and profitability.\n\n" +
+          "MILA HOSPITALITY CONSULTANT\n" +
+          "YOUR VISION. OUR EXPERTISE. YOUR SUCCESS.\n" +
+          "From Concept to Grand Opening — We Make It Happen."
+      }
+    ]
+  };
+
+  const HOSPITALITY_TRAINING_TEMPLATE = {
+    docType: "PROPOSAL_QUOTE",
+    projectTitle: "HOSPITALITY TRAINING & STAFF DEVELOPMENT — Developing People. Elevating Hospitality Standards.",
+    notes:
+      "SCOPE OF WORK\n" +
+      "MILA Hospitality Consultant provides professional hospitality training and staff development programmes designed to improve employee performance, operational standards, service quality and guest experiences.",
+    items: [
+      {
+        title: "1. HOSPITALITY FUNDAMENTALS & PROFESSIONALISM",
+        description:
+          "• Introduction to the hospitality industry.\n" +
+          "• Understanding professional hospitality standards.\n" +
+          "• Workplace discipline and professional conduct.\n" +
+          "• Positive attitude and teamwork.\n" +
+          "• Communication skills and professional behaviour.\n" +
+          "• Time management and punctuality.\n" +
+          "• Departmental coordination.\n" +
+          "• Understanding guest expectations.",
+        sac: "999293",
+        qty: 1,
+        rate: 0
+      },
+      {
+        title: "2. PERSONAL GROOMING & HYGIENE",
+        description:
+          "• Personal grooming standards.\n" +
+          "• Uniform and dress code guidelines.\n" +
+          "• Personal hygiene and cleanliness.\n" +
+          "• Hair, nails and personal presentation.\n" +
+          "• Handwashing and sanitisation procedures.\n" +
+          "• Food handler hygiene.\n" +
+          "• Workplace cleanliness.\n" +
+          "• Professional body language.",
+        sac: "999293",
+        qty: 1,
+        rate: 0
+      },
+      {
+        title: "3. GUEST HANDLING & CUSTOMER SERVICE",
+        description:
+          "• Guest greeting and welcoming standards.\n" +
+          "• Guest interaction and communication.\n" +
+          "• Understanding customer requirements.\n" +
+          "• Handling guest requests.\n" +
+          "• Professional telephone etiquette.\n" +
+          "• Complaint handling and service recovery.\n" +
+          "• Managing difficult situations.\n" +
+          "• Creating memorable guest experiences.\n" +
+          "• Guest feedback management.\n" +
+          "• Building customer loyalty.",
+        sac: "999293",
+        qty: 1,
+        rate: 0
+      },
+      {
+        title: "4. RESTAURANT & FOOD SERVICE TRAINING",
+        description:
+          "• Restaurant service fundamentals.\n" +
+          "• Table setup and mise-en-place.\n" +
+          "• Menu knowledge and food descriptions.\n" +
+          "• Order-taking procedures.\n" +
+          "• KOT and POS operations.\n" +
+          "• Food running and table service.\n" +
+          "• Sequence of service.\n" +
+          "• Table clearing and resetting.\n" +
+          "• Upselling and suggestive selling.\n" +
+          "• Buffet and banquet service, where applicable.\n" +
+          "• Handling special guest requests.\n" +
+          "• Coordination between kitchen and service teams.",
+        sac: "999293",
+        qty: 1,
+        rate: 0
+      },
+      {
+        title: "5. BAR & BEVERAGE TRAINING",
+        description:
+          "• Introduction to bar operations.\n" +
+          "• Spirits and beverage knowledge.\n" +
+          "• Whisky, vodka, gin, rum and tequila fundamentals.\n" +
+          "• Classic cocktail knowledge.\n" +
+          "• Cocktail preparation techniques.\n" +
+          "• Measuring and pouring standards.\n" +
+          "• Shaking, stirring and garnishing techniques.\n" +
+          "• Glassware knowledge.\n" +
+          "• Beer and wine service basics.\n" +
+          "• Mocktail and non-alcoholic beverage preparation.\n" +
+          "• Bar setup and mise-en-place.\n" +
+          "• Beverage presentation and service.\n" +
+          "• Inventory and stock control.\n" +
+          "• Responsible alcohol service.",
+        sac: "999293",
+        qty: 1,
+        rate: 0
+      },
+      {
+        title: "6. BARISTA & CAFÉ TRAINING",
+        description:
+          "• Coffee fundamentals and bean knowledge.\n" +
+          "• Espresso machine operations.\n" +
+          "• Coffee grinder calibration.\n" +
+          "• Espresso extraction.\n" +
+          "• Milk steaming and texturing.\n" +
+          "• Latte art fundamentals.\n" +
+          "• Preparation of hot and cold coffee beverages.\n" +
+          "• Coffee recipe standardisation.\n" +
+          "• Beverage presentation.\n" +
+          "• Coffee machine cleaning and maintenance.\n" +
+          "• Café service standards.\n" +
+          "• Customer interaction and upselling.",
+        sac: "999293",
+        qty: 1,
+        rate: 0
+      },
+      {
+        title: "7. KITCHEN OPERATIONS & CHEF DEVELOPMENT",
+        description:
+          "• Kitchen organisation and discipline.\n" +
+          "• Kitchen hierarchy and responsibilities.\n" +
+          "• Food preparation techniques.\n" +
+          "• Mise-en-place planning.\n" +
+          "• Recipe standardisation.\n" +
+          "• Portion control.\n" +
+          "• Food presentation and plating.\n" +
+          "• Food storage and preservation.\n" +
+          "• Food safety and hygiene.\n" +
+          "• Cross-contamination prevention.\n" +
+          "• Temperature control.\n" +
+          "• Kitchen equipment handling.\n" +
+          "• Food wastage management.\n" +
+          "• Kitchen and service coordination.\n" +
+          "• Cleaning and closing procedures.",
+        sac: "999293",
+        qty: 1,
+        rate: 0
+      },
+      {
+        title: "8. SUPERVISORY & MANAGEMENT TRAINING",
+        description:
+          "• Leadership and team management.\n" +
+          "• Staff scheduling and duty allocation.\n" +
+          "• Shift management.\n" +
+          "• Performance monitoring.\n" +
+          "• Conflict resolution.\n" +
+          "• Staff motivation and development.\n" +
+          "• Operational supervision.\n" +
+          "• Daily briefing and debriefing.\n" +
+          "• Sales monitoring.\n" +
+          "• Cost control awareness.\n" +
+          "• Guest complaint escalation.\n" +
+          "• Reporting and communication with management.",
+        sac: "999293",
+        qty: 1,
+        rate: 0
+      },
+      {
+        title: "9. SALES, UPSELLING & REVENUE ENHANCEMENT",
+        description:
+          "• Suggestive selling techniques.\n" +
+          "• Menu knowledge and product recommendations.\n" +
+          "• Beverage upselling.\n" +
+          "• Increasing average guest spending.\n" +
+          "• Promoting signature products.\n" +
+          "• Understanding customer preferences.\n" +
+          "• Improving table turnover.\n" +
+          "• Cross-selling food and beverages.\n" +
+          "• Customer retention techniques.",
+        sac: "999293",
+        qty: 1,
+        rate: 0
+      },
+      {
+        title: "10. FOOD SAFETY & OPERATIONAL HYGIENE",
+        description:
+          "• Food safety fundamentals.\n" +
+          "• Safe food handling practices.\n" +
+          "• Personal hygiene standards.\n" +
+          "• Food storage and labelling.\n" +
+          "• Temperature monitoring.\n" +
+          "• FIFO and FEFO stock rotation.\n" +
+          "• Cross-contamination prevention.\n" +
+          "• Cleaning and sanitisation schedules.\n" +
+          "• Pest control awareness.\n" +
+          "• Waste segregation and disposal.\n" +
+          "• Hygiene inspection checklists.",
+        sac: "999293",
+        qty: 1,
+        rate: 0
+      },
+      {
+        title: "11. STANDARD OPERATING PROCEDURES & WORKPLACE DISCIPLINE",
+        description:
+          "• Department-wise SOP understanding.\n" +
+          "• Opening and closing procedures.\n" +
+          "• Daily operational checklists.\n" +
+          "• Equipment handling procedures.\n" +
+          "• Inventory and stock handling.\n" +
+          "• Attendance and punctuality.\n" +
+          "• Reporting procedures.\n" +
+          "• Workplace safety.\n" +
+          "• Emergency response awareness.\n" +
+          "• Team communication and coordination.",
+        sac: "999293",
+        qty: 1,
+        rate: 0
+      },
+      {
+        title: "12. PRACTICAL ON-THE-JOB TRAINING",
+        description:
+          "• Live service demonstrations.\n" +
+          "• Role-playing and guest interaction exercises.\n" +
+          "• Practical restaurant service sessions.\n" +
+          "• Bar and beverage preparation practice.\n" +
+          "• Kitchen workflow demonstrations.\n" +
+          "• Mock service and simulated operations.\n" +
+          "• Performance observation.\n" +
+          "• Individual feedback and correction.\n" +
+          "• Department-wise practical assessments.",
+        sac: "999293",
+        qty: 1,
+        rate: 0
+      },
+      {
+        title: "13. TRAINING EVALUATION & PERFORMANCE ASSESSMENT",
+        description:
+          "• Initial staff skill assessment.\n" +
+          "• Department-wise training evaluation.\n" +
+          "• Practical skill assessment.\n" +
+          "• Grooming and discipline evaluation.\n" +
+          "• Guest handling assessment.\n" +
+          "• Identification of training gaps.\n" +
+          "• Individual performance feedback.\n" +
+          "• Final training evaluation.\n" +
+          "• Recommendations for further improvement.",
+        sac: "999293",
+        qty: 1,
+        rate: 0
+      }
+    ],
+    termsClauses: [
+      {
+        title: "TRAINING PROGRAMME DELIVERABLES",
+        body:
+          "MILA Hospitality Consultant will provide, as per the approved training programme:\n" +
+          "1. Training requirement assessment.\n" +
+          "2. Department-wise training plan.\n" +
+          "3. Training schedule and session planning.\n" +
+          "4. Training materials and learning resources.\n" +
+          "5. Practical demonstration sessions.\n" +
+          "6. Staff grooming and service standards.\n" +
+          "7. Department-wise skill assessment.\n" +
+          "8. Training attendance records.\n" +
+          "9. Staff performance evaluation.\n" +
+          "10. Training completion report.\n" +
+          "11. Improvement recommendations.\n" +
+          "12. Training completion certificates, where agreed."
+      },
+      {
+        title: "TRAINING FORMATS",
+        body:
+          "• Basic Hospitality Training: For new employees entering the hospitality industry.\n" +
+          "• Department-Specific Training: For chefs, bartenders, baristas, stewards, captains and housekeeping teams.\n" +
+          "• Advanced Skill Development: For experienced hospitality professionals.\n" +
+          "• Supervisory & Management Training: For managers, supervisors and team leaders.\n" +
+          "• Corporate Hospitality Training: Customised programmes for hotels, restaurants, cafés, bars and hospitality groups.\n" +
+          "• Pre-Opening Staff Training: Complete team preparation before a new hospitality establishment opens."
+      },
+      {
+        title: "EXCLUSIONS & ADDITIONAL EXPENSES",
+        body:
+          "The following will be charged separately unless included in the agreed proposal:\n" +
+          "• Training venue and accommodation.\n" +
+          "• Food and refreshments during training.\n" +
+          "• Travel and transportation outside the agreed location.\n" +
+          "• External trainers and specialist instructors.\n" +
+          "• Training equipment and consumables.\n" +
+          "• Practical food and beverage ingredients.\n" +
+          "• Printing of training manuals and materials.\n" +
+          "• Extended training sessions beyond the agreed schedule.\n" +
+          "• Additional training or refresher programmes."
+      },
+      {
+        title: "COMMERCIAL TERMS & CONDITIONS",
+        body:
+          "1. Training fees will depend on the number of employees, departments, training days and programme complexity.\n" +
+          "2. Training will commence upon written approval and receipt of the agreed advance payment.\n" +
+          "3. The client must ensure staff availability during scheduled training sessions.\n" +
+          "4. The training schedule will be mutually agreed upon.\n" +
+          "5. Additional sessions beyond the approved scope will be charged separately.\n" +
+          "6. Staff attendance and performance will be evaluated during the programme.\n" +
+          "7. Training completion does not guarantee employee retention or future job performance."
+      },
+      {
+        title: "OUR COMMITMENT",
+        body:
+          "At MILA Hospitality Consultant, we believe exceptional hospitality begins with exceptional people.\n\n" +
+          "Our training programmes focus on developing professional, confident and skilled hospitality teams who understand service excellence, operational discipline and the importance of creating memorable guest experiences.\n\n" +
+          "We don't just train employees; we develop hospitality professionals.\n\n" +
+          "MILA HOSPITALITY CONSULTANT\n" +
+          "YOUR VISION. OUR EXPERTISE. YOUR SUCCESS.\n" +
+          "Building Skills. Creating Experiences. Elevating Hospitality."
+      }
+    ]
+  };
+
+  const OPERATIONS_MANAGEMENT_TEMPLATE = {
+    docType: "PROPOSAL_QUOTE",
+    projectTitle: "HOSPITALITY OPERATIONS MANAGEMENT",
+    notes:
+      "SCOPE OF SERVICES\n" +
+      "MILA Hospitality Consultant will provide professional operational management support to establish, streamline and improve the overall functioning of the hospitality business.",
+    items: [
+      {
+        title: "1. Daily Operations Management",
+        description:
+          "• Establishing daily operational procedures and routines.\n" +
+          "• Monitoring opening and closing operations.\n" +
+          "• Supervising front-of-house and back-of-house activities.\n" +
+          "• Ensuring smooth coordination between all departments.",
+        sac: "998311",
+        qty: 1,
+        rate: 0
+      },
+      {
+        title: "2. Staff Management & Supervision",
+        description:
+          "• Staff duty allocation and shift scheduling.\n" +
+          "• Monitoring staff attendance, grooming and discipline.\n" +
+          "• Defining roles and responsibilities.\n" +
+          "• Performance monitoring and staff coordination.",
+        sac: "998311",
+        qty: 1,
+        rate: 0
+      },
+      {
+        title: "3. Service Quality Management",
+        description:
+          "• Monitoring guest service standards.\n" +
+          "• Improving table service and order-taking procedures.\n" +
+          "• Handling guest complaints and feedback.\n" +
+          "• Maintaining consistent hospitality standards.",
+        sac: "998311",
+        qty: 1,
+        rate: 0
+      },
+      {
+        title: "4. Kitchen & Bar Operations",
+        description:
+          "• Monitoring kitchen and bar workflows.\n" +
+          "• Coordination between kitchen, bar and service teams.\n" +
+          "• Maintaining food and beverage preparation standards.\n" +
+          "• Monitoring portion control and product consistency.",
+        sac: "998311",
+        qty: 1,
+        rate: 0
+      },
+      {
+        title: "5. Inventory & Cost Control",
+        description:
+          "• Monitoring stock levels and consumption.\n" +
+          "• Establishing inventory and store management systems.\n" +
+          "• Monitoring food and beverage costs.\n" +
+          "• Reducing wastage, pilferage and unnecessary expenses.\n" +
+          "• Implementing daily stock and consumption reports.",
+        sac: "998311",
+        qty: 1,
+        rate: 0
+      },
+      {
+        title: "6. SOP Development & Implementation",
+        description:
+          "• Developing operational Standard Operating Procedures.\n" +
+          "• Implementing checklists for all departments.\n" +
+          "• Establishing hygiene, sanitation and safety standards.\n" +
+          "• Creating reporting and accountability systems.",
+        sac: "998311",
+        qty: 1,
+        rate: 0
+      },
+      {
+        title: "7. Revenue & Business Performance",
+        description:
+          "• Monitoring daily sales and operational performance.\n" +
+          "• Analysing menu performance and product movement.\n" +
+          "• Identifying operational inefficiencies.\n" +
+          "• Recommending strategies to improve profitability.",
+        sac: "998311",
+        qty: 1,
+        rate: 0
+      },
+      {
+        title: "8. Vendor & Purchase Coordination",
+        description:
+          "• Supplier coordination and purchase planning.\n" +
+          "• Monitoring purchase requirements and delivery standards.\n" +
+          "• Maintaining vendor performance records.",
+        sac: "998311",
+        qty: 1,
+        rate: 0
+      },
+      {
+        title: "9. Guest Experience & Brand Standards",
+        description:
+          "• Maintaining brand service standards.\n" +
+          "• Improving customer experience and retention.\n" +
+          "• Monitoring guest reviews and feedback.\n" +
+          "• Implementing service improvement strategies.",
+        sac: "998311",
+        qty: 1,
+        rate: 0
+      },
+      {
+        title: "10. Operational Audits & Reporting",
+        description:
+          "• Conducting periodic operational inspections.\n" +
+          "• Reviewing departmental performance.\n" +
+          "• Identifying gaps and recommending corrective actions.\n" +
+          "• Providing management reports and improvement plans.",
+        sac: "998311",
+        qty: 1,
+        rate: 0
+      }
+    ],
+    termsClauses: [
+      {
+        title: "OBJECTIVE",
+        body:
+          "To create a professionally managed hospitality operation with structured systems, trained teams, controlled costs, consistent service standards and sustainable business profitability."
+      },
+      {
+        title: "OPERATIONS MANAGEMENT TERMS & CONDITIONS",
+        body:
+          "1. MILA Hospitality Consultant shall conduct periodic operational reviews, SOP compliance checks, inventory controls, and management reporting as per the agreed scope.\n" +
+          "2. Work will commence upon written approval and receipt of the agreed advance or monthly retainer payment.\n" +
+          "3. Financial and operational improvements depend on timely implementation of MILA's recommendations and full transparency of POS, inventory, and operational records by the client.\n" +
+          "4. Additional services outside the approved scope will be quoted separately."
+      }
+    ]
+  };
+
+  const RECRUITMENT_TALENT_TEMPLATE = {
+    docType: "PROPOSAL_QUOTE",
+    projectTitle: "RECRUITMENT & TALENT ACQUISITION SERVICES",
+    notes:
+      "SCOPE OF SERVICES\n" +
+      "MILA Hospitality Consultant provides end-to-end hospitality recruitment solutions to identify, source and place qualified, skilled and experienced professionals according to the client's operational requirements.",
+    items: [
+      {
+        title: "1. Manpower Requirement Assessment",
+        description:
+          "• Understanding business requirements and staffing needs.\n" +
+          "• Identifying departmental manpower requirements.\n" +
+          "• Preparing job descriptions and defining job responsibilities.\n" +
+          "• Recommending suitable staffing structures.",
+        sac: "998511",
+        qty: 1,
+        rate: 0
+      },
+      {
+        title: "2. Candidate Sourcing & Talent Acquisition",
+        description:
+          "• Sourcing candidates through professional networks and recruitment channels.\n" +
+          "• Hiring for hotels, restaurants, cafés, bars, breweries and hospitality establishments.\n" +
+          "• Building a database of skilled and experienced hospitality professionals.\n" +
+          "• Identifying suitable candidates based on job specifications.",
+        sac: "998511",
+        qty: 1,
+        rate: 0
+      },
+      {
+        title: "3. Candidate Screening & Shortlisting",
+        description:
+          "• Reviewing CVs and professional profiles.\n" +
+          "• Screening candidates based on experience, skills and qualifications.\n" +
+          "• Conducting preliminary telephonic interviews.\n" +
+          "• Shortlisting suitable profiles for client interviews.",
+        sac: "998511",
+        qty: 1,
+        rate: 0
+      },
+      {
+        title: "4. Interview Coordination & Selection",
+        description:
+          "• Scheduling interviews between candidates and clients.\n" +
+          "• Coordinating interview processes.\n" +
+          "• Collecting client feedback.\n" +
+          "• Assisting in final candidate selection.",
+        sac: "998511",
+        qty: 1,
+        rate: 0
+      },
+      {
+        title: "5. Hospitality-Specific Recruitment",
+        description:
+          "• Executive Chefs and Sous Chefs.\n" +
+          "• Kitchen Staff and Commis Chefs.\n" +
+          "• Restaurant Managers and Operations Managers.\n" +
+          "• Bar Managers, Bartenders and Mixologists.\n" +
+          "• F&B Managers and Service Staff.\n" +
+          "• Café Managers and Baristas.\n" +
+          "• Guest Relations and Front Office Professionals.\n" +
+          "• Stewards, Housekeeping and Support Staff.\n" +
+          "• Sales, Marketing and Administrative Professionals.",
+        sac: "998511",
+        qty: 1,
+        rate: 0
+      },
+      {
+        title: "6. Offer & Joining Coordination",
+        description:
+          "• Assisting with salary negotiations and offer coordination.\n" +
+          "• Following up on candidate acceptance.\n" +
+          "• Coordinating joining dates.\n" +
+          "• Maintaining communication with candidates and clients.",
+        sac: "998511",
+        qty: 1,
+        rate: 0
+      },
+      {
+        title: "7. Post-Placement Follow-Up",
+        description:
+          "• Checking candidate joining status.\n" +
+          "• Following up with clients and candidates.\n" +
+          "• Monitoring initial placement feedback.\n" +
+          "• Providing replacement support as per mutually agreed terms and conditions.",
+        sac: "998511",
+        qty: 1,
+        rate: 0
+      }
+    ],
+    termsClauses: [
+      {
+        title: "OBJECTIVE",
+        body:
+          "To connect hospitality businesses with the right talent, reduce hiring time, improve workforce quality and build reliable teams that contribute to long-term business success."
+      },
+      {
+        title: "COMMERCIAL TERMS",
+        body:
+          "Recruitment fees, payment milestones, replacement period, candidate guarantee conditions and other applicable charges will be mutually agreed upon and mentioned separately in the quotation."
+      }
+    ]
+  };
+
   const DEFAULT_ACCEPTANCE_NOTE =
     "We hereby accept and confirm the above Proposal & Quotation, Scope of Work, Payment Terms, and Terms & Conditions.";
 
@@ -2061,6 +3488,45 @@
       const b = state.business;
       const isBondPaper = b.paperStyle !== "classic";
 
+      function loadQuotationTemplate(templateObj, label) {
+        d.docType = templateObj.docType;
+        d.projectTitle = templateObj.projectTitle;
+        d.notes = templateObj.notes;
+        d.items = templateObj.items.map((it) => Object.assign({ id: uid() }, it));
+        d.termsClauses = templateObj.termsClauses.map((cl) => ({
+          id: uid(),
+          title: cl.title,
+          body: cl.body
+        }));
+        persistDraft();
+        render();
+        notify(`Loaded ${label}! Edit, add, or remove any section freely.`);
+      }
+
+      function loadCompleteBarPreOpeningTemplate() {
+        loadQuotationTemplate(COMPLETE_BAR_PREOPENING_TEMPLATE, "Complete Bar Pre-Opening Consultancy Quotation");
+      }
+
+      function loadRestaurantCafeTemplate() {
+        loadQuotationTemplate(RESTAURANT_CAFE_DEVELOPMENT_TEMPLATE, "Restaurant & Café Development Consultancy Quotation");
+      }
+
+      function loadBarBeverageTemplate() {
+        loadQuotationTemplate(BAR_BEVERAGE_CONSULTANCY_TEMPLATE, "Bar & Beverage Consultancy Quotation");
+      }
+
+      function loadHospitalityTrainingTemplate() {
+        loadQuotationTemplate(HOSPITALITY_TRAINING_TEMPLATE, "Hospitality Training & Staff Development Quotation");
+      }
+
+      function loadOperationsManagementTemplate() {
+        loadQuotationTemplate(OPERATIONS_MANAGEMENT_TEMPLATE, "Hospitality Operations Management Quotation");
+      }
+
+      function loadRecruitmentTalentTemplate() {
+        loadQuotationTemplate(RECRUITMENT_TALENT_TEMPLATE, "Recruitment & Talent Acquisition Services Quotation");
+      }
+
       if (!state.cleanPreview) {
         wrap.appendChild(
           el("div", { className: "mila-inv-hint" }, [
@@ -2072,6 +3538,57 @@
             el("strong", { text: d.id ? `Editing: ${d.invoiceNumber}` : "Auto-Saved Draft" })
           ])
         );
+        if (isQuoteMode) {
+          wrap.appendChild(
+            el("div", {
+              className: "mila-inv-hint",
+              style: "margin-top:8px;border:1px solid rgba(212,175,122,0.55);background:rgba(212,175,122,0.08);flex-wrap:wrap;gap:8px;"
+            }, [
+              el("span", {
+                style: "font-weight:700;color:#d6bd96;",
+                text: "FULL CONSULTANCY QUOTATION TEMPLATES:"
+              }),
+              el("div", { style: "display:flex;flex-wrap:wrap;gap:8px;" }, [
+                el("button", {
+                  type: "button",
+                  className: "btn btn-gold btn-sm",
+                  text: "Pre-Opening: Complete Bar Consultancy (11 Sections)",
+                  onClick: loadCompleteBarPreOpeningTemplate
+                }),
+                el("button", {
+                  type: "button",
+                  className: "btn btn-gold btn-sm",
+                  text: "Restaurant & Café Development (13 Sections)",
+                  onClick: loadRestaurantCafeTemplate
+                }),
+                el("button", {
+                  type: "button",
+                  className: "btn btn-gold btn-sm",
+                  text: "Bar & Beverage Consultancy (14 Sections)",
+                  onClick: loadBarBeverageTemplate
+                }),
+                el("button", {
+                  type: "button",
+                  className: "btn btn-gold btn-sm",
+                  text: "Hospitality Training & Staff Dev (13 Sections)",
+                  onClick: loadHospitalityTrainingTemplate
+                }),
+                el("button", {
+                  type: "button",
+                  className: "btn btn-gold btn-sm",
+                  text: "Operations Management (10 Sections)",
+                  onClick: loadOperationsManagementTemplate
+                }),
+                el("button", {
+                  type: "button",
+                  className: "btn btn-gold btn-sm",
+                  text: "Recruitment & Talent Acquisition (7 Sections)",
+                  onClick: loadRecruitmentTalentTemplate
+                })
+              ])
+            ])
+          );
+        }
       }
 
       const paper = el("article", {
@@ -2361,7 +3878,62 @@
           type: "button", className: "mila-p-addbtn", text: "+ Add Service Row",
           onClick: () => { d.items.push({ id: uid(), title: "", description: "", sac: "998311", qty: 1, rate: 0 }); persistDraft(); renderRows(); }
         }),
-        el("div", { className: "mila-p-presets" }, HOSPITALITY_PRESETS.map((pr) =>
+        el("div", { className: "mila-p-presets" }, [
+          isQuoteMode
+            ? el("button", {
+                type: "button",
+                className: "mila-p-preset",
+                style: "border-color:#b5945b;background:rgba(181,148,91,0.16);color:#6e5222;font-weight:700;",
+                text: "★ Pre-Opening: Complete Bar Consultancy (Full Proposal)",
+                onClick: loadCompleteBarPreOpeningTemplate
+              })
+            : null,
+          isQuoteMode
+            ? el("button", {
+                type: "button",
+                className: "mila-p-preset",
+                style: "border-color:#b5945b;background:rgba(181,148,91,0.16);color:#6e5222;font-weight:700;",
+                text: "★ Restaurant & Café Development (Full Proposal)",
+                onClick: loadRestaurantCafeTemplate
+              })
+            : null,
+          isQuoteMode
+            ? el("button", {
+                type: "button",
+                className: "mila-p-preset",
+                style: "border-color:#b5945b;background:rgba(181,148,91,0.16);color:#6e5222;font-weight:700;",
+                text: "★ Bar & Beverage Consultancy (Full Proposal)",
+                onClick: loadBarBeverageTemplate
+              })
+            : null,
+          isQuoteMode
+            ? el("button", {
+                type: "button",
+                className: "mila-p-preset",
+                style: "border-color:#b5945b;background:rgba(181,148,91,0.16);color:#6e5222;font-weight:700;",
+                text: "★ Hospitality Training & Staff Development (Full Proposal)",
+                onClick: loadHospitalityTrainingTemplate
+              })
+            : null,
+          isQuoteMode
+            ? el("button", {
+                type: "button",
+                className: "mila-p-preset",
+                style: "border-color:#b5945b;background:rgba(181,148,91,0.16);color:#6e5222;font-weight:700;",
+                text: "★ Hospitality Operations Management (Full Proposal)",
+                onClick: loadOperationsManagementTemplate
+              })
+            : null,
+          isQuoteMode
+            ? el("button", {
+                type: "button",
+                className: "mila-p-preset",
+                style: "border-color:#b5945b;background:rgba(181,148,91,0.16);color:#6e5222;font-weight:700;",
+                text: "★ Recruitment & Talent Acquisition (Full Proposal)",
+                onClick: loadRecruitmentTalentTemplate
+              })
+            : null
+        ].concat(HOSPITALITY_PRESETS.map((pr) =>
           el("button", {
             type: "button", className: "mila-p-preset", text: pr.label,
             onClick: () => {
@@ -2370,7 +3942,7 @@
               persistDraft(); renderRows(); refreshLive(); notify(`Added ${pr.title}`);
             }
           })
-        ))
+        )))
       ]);
 
       // Bottom Left: Words + Bank/UPI
@@ -2644,7 +4216,86 @@
             style: "font-size:10.5px;font-weight:700;letter-spacing:0.7px;text-transform:uppercase;color:#8f6f39;margin-top:4px;",
             text: "Tap to Add Service-Specific Terms (8 MILA Services):"
           }),
-          el("div", { className: "mila-p-presets" }, QUOTE_CLAUSE_PRESETS.map((pr) =>
+          el("div", { className: "mila-p-presets" }, [
+            el("button", {
+              type: "button",
+              className: "mila-p-preset",
+              style: "border-color:#b5945b;background:rgba(181,148,91,0.16);color:#6e5222;font-weight:700;",
+              text: "+ Bar Pre-Opening Deliverables, Exclusions & Terms (4 Sections)",
+              onClick: () => {
+                COMPLETE_BAR_PREOPENING_TEMPLATE.termsClauses.forEach((cl) => {
+                  d.termsClauses.push({ id: uid(), title: cl.title, body: cl.body });
+                });
+                persistDraft(); renderQuoteClauses();
+                notify("Added Complete Bar Pre-Opening Deliverables, Exclusions, Commercial Terms & Commitment!");
+              }
+            }),
+            el("button", {
+              type: "button",
+              className: "mila-p-preset",
+              style: "border-color:#b5945b;background:rgba(181,148,91,0.16);color:#6e5222;font-weight:700;",
+              text: "+ Restaurant & Café Deliverables, Exclusions & Terms (4 Sections)",
+              onClick: () => {
+                RESTAURANT_CAFE_DEVELOPMENT_TEMPLATE.termsClauses.forEach((cl) => {
+                  d.termsClauses.push({ id: uid(), title: cl.title, body: cl.body });
+                });
+                persistDraft(); renderQuoteClauses();
+                notify("Added Restaurant & Café Deliverables, Exclusions, Commercial Terms & Commitment!");
+              }
+            }),
+            el("button", {
+              type: "button",
+              className: "mila-p-preset",
+              style: "border-color:#b5945b;background:rgba(181,148,91,0.16);color:#6e5222;font-weight:700;",
+              text: "+ Bar & Beverage Deliverables, Exclusions & Terms (4 Sections)",
+              onClick: () => {
+                BAR_BEVERAGE_CONSULTANCY_TEMPLATE.termsClauses.forEach((cl) => {
+                  d.termsClauses.push({ id: uid(), title: cl.title, body: cl.body });
+                });
+                persistDraft(); renderQuoteClauses();
+                notify("Added Bar & Beverage Deliverables, Exclusions, Commercial Terms & Commitment!");
+              }
+            }),
+            el("button", {
+              type: "button",
+              className: "mila-p-preset",
+              style: "border-color:#b5945b;background:rgba(181,148,91,0.16);color:#6e5222;font-weight:700;",
+              text: "+ Hospitality Training Deliverables, Formats, Exclusions & Terms (5 Sections)",
+              onClick: () => {
+                HOSPITALITY_TRAINING_TEMPLATE.termsClauses.forEach((cl) => {
+                  d.termsClauses.push({ id: uid(), title: cl.title, body: cl.body });
+                });
+                persistDraft(); renderQuoteClauses();
+                notify("Added Hospitality Training Deliverables, Formats, Exclusions, Commercial Terms & Commitment!");
+              }
+            }),
+            el("button", {
+              type: "button",
+              className: "mila-p-preset",
+              style: "border-color:#b5945b;background:rgba(181,148,91,0.16);color:#6e5222;font-weight:700;",
+              text: "+ Operations Management Objective & Terms (2 Sections)",
+              onClick: () => {
+                OPERATIONS_MANAGEMENT_TEMPLATE.termsClauses.forEach((cl) => {
+                  d.termsClauses.push({ id: uid(), title: cl.title, body: cl.body });
+                });
+                persistDraft(); renderQuoteClauses();
+                notify("Added Operations Management Objective & Terms!");
+              }
+            }),
+            el("button", {
+              type: "button",
+              className: "mila-p-preset",
+              style: "border-color:#b5945b;background:rgba(181,148,91,0.16);color:#6e5222;font-weight:700;",
+              text: "+ Recruitment & Talent Objective & Terms (2 Sections)",
+              onClick: () => {
+                RECRUITMENT_TALENT_TEMPLATE.termsClauses.forEach((cl) => {
+                  d.termsClauses.push({ id: uid(), title: cl.title, body: cl.body });
+                });
+                persistDraft(); renderQuoteClauses();
+                notify("Added Recruitment & Talent Objective & Commercial Terms!");
+              }
+            })
+          ].concat(QUOTE_CLAUSE_PRESETS.map((pr) =>
             el("button", {
               type: "button", className: "mila-p-preset", text: pr.label,
               onClick: () => {
@@ -2653,7 +4304,7 @@
                 notify(`Added ${pr.title}`);
               }
             })
-          ))
+          )))
         ]);
 
         const quoteTermsSection = el("section", { className: "mila-p-terms-section" }, [

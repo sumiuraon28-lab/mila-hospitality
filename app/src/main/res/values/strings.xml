@@ -59,4 +59,10 @@
     <string name="retention_terms_rule_4_title">Fair-Use Eligibility</string>
     <string name="retention_terms_rule_4_body">Limited to one retention reward per candidate within a 12-month period. Resignation, absconding, or termination prior to completing 60 continuous days is not eligible.</string>
     <string name="retention_terms_close">Close</string>
+    <string name="whatsapp_partner_desk_label">WhatsApp Partner Desk</string>
+    <string name="whatsapp_partner_desk_sub">Instant reply on WhatsApp</string>
+    <string name="whatsapp_cta_chat">WhatsApp Partner Desk</string>
+    <string name="whatsapp_cta_service">WhatsApp About This Service</string>
+    <string name="whatsapp_prefill_general">Hi MILA Hospitality Consultant, I would like to discuss hospitality consultancy or staffing for my property.</string>
+    <string name="whatsapp_prefill_service">Hi MILA Hospitality Consultant, I would like to discuss %1$s for my hospitality property.</string>
 </resources>
