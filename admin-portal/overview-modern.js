@@ -720,6 +720,7 @@
     const shortcuts = [
       { id: "invoices", label: "Invoices (PDF)", cls: "btn btn-gold btn-sm" },
       { id: "quotations", label: "Quotations (PDF)", cls: "btn btn-outline btn-sm" },
+      { id: "service_proposal", label: "Service Proposal (PDF)", cls: "btn btn-outline btn-sm" },
       { id: "service_agreement", label: "Staffing Service Agreement (PDF)", cls: "btn btn-outline btn-sm" },
       { id: "terms_pdf", label: "Terms & Conditions (PDF)", cls: "btn btn-outline btn-sm" },
       { id: "growth_hub", label: "Growth & Revenue Hub", cls: "btn btn-outline btn-sm" },
@@ -777,7 +778,7 @@
       {
         eyebrow: "Daily Operations",
         title: "Revenue, Leads & Recruitment",
-        ids: ["website_visitors", "growth_hub", "invoices", "quotations", "service_agreement", "terms_pdf", "enquiries", "users", "vacancies", "applications", "candidates", "cvs"]
+        ids: ["website_visitors", "growth_hub", "invoices", "quotations", "service_proposal", "service_agreement", "terms_pdf", "enquiries", "users", "vacancies", "applications", "candidates", "cvs"]
       }
     ];
 

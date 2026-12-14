@@ -261,6 +261,7 @@
     { id: "overview", label: "Dashboard Overview", shortLabel: "Home", icon: "grid", desc: "Live KPIs, shortcuts & activity", group: "Executive", roles: ["SUPER_ADMIN", "CONSULTANT", "RECRUITMENT_ADMIN", "CONTENT_ADMIN", "REPORTING_ADMIN"] },
     { id: "invoices", label: "Client Invoices (PDF)", shortLabel: "Invoices", icon: "file", desc: "Edit, save, delete & share invoice PDFs", group: "Executive", roles: ["SUPER_ADMIN", "CONSULTANT", "RECRUITMENT_ADMIN", "CONTENT_ADMIN", "REPORTING_ADMIN"], writeRoles: ["SUPER_ADMIN", "CONSULTANT", "RECRUITMENT_ADMIN", "CONTENT_ADMIN", "REPORTING_ADMIN"] },
     { id: "quotations", label: "Client Quotations (PDF)", shortLabel: "Quotes", icon: "clipboard", desc: "Create, edit, delete & share service quotes", group: "Executive", roles: ["SUPER_ADMIN", "CONSULTANT", "RECRUITMENT_ADMIN", "CONTENT_ADMIN", "REPORTING_ADMIN"], writeRoles: ["SUPER_ADMIN", "CONSULTANT", "RECRUITMENT_ADMIN", "CONTENT_ADMIN", "REPORTING_ADMIN"] },
+    { id: "service_proposal", label: "Service Proposal Checklist (PDF)", shortLabel: "Proposal", icon: "clipboard", desc: "Send owner full service list to choose before quoting", group: "Executive", roles: ["SUPER_ADMIN", "CONSULTANT", "RECRUITMENT_ADMIN", "CONTENT_ADMIN", "REPORTING_ADMIN"], writeRoles: ["SUPER_ADMIN", "CONSULTANT", "RECRUITMENT_ADMIN", "CONTENT_ADMIN", "REPORTING_ADMIN"] },
     { id: "service_agreement", label: "Hospitality Staffing Service Agreement (PDF)", shortLabel: "Agreement", icon: "file", desc: "Staffing & service agreements (6% / 90-day)", group: "Executive", roles: ["SUPER_ADMIN", "CONSULTANT", "RECRUITMENT_ADMIN", "CONTENT_ADMIN", "REPORTING_ADMIN"], writeRoles: ["SUPER_ADMIN", "CONSULTANT", "RECRUITMENT_ADMIN", "CONTENT_ADMIN", "REPORTING_ADMIN"] },
     { id: "terms_pdf", label: "Terms & Conditions (PDF)", shortLabel: "Terms", icon: "book", desc: "Edit, save, delete & share T&C PDFs", group: "Executive", roles: ["SUPER_ADMIN", "CONSULTANT", "RECRUITMENT_ADMIN", "CONTENT_ADMIN", "REPORTING_ADMIN"], writeRoles: ["SUPER_ADMIN", "CONSULTANT", "RECRUITMENT_ADMIN", "CONTENT_ADMIN", "REPORTING_ADMIN"] },
     { id: "growth_hub", label: "Growth, Alerts & Revenue", shortLabel: "Growth", icon: "chart", desc: "Monthly revenue, Excel exports, push & calls", group: "Executive", roles: ["SUPER_ADMIN", "CONSULTANT", "RECRUITMENT_ADMIN", "CONTENT_ADMIN", "REPORTING_ADMIN"], writeRoles: ["SUPER_ADMIN", "CONSULTANT", "RECRUITMENT_ADMIN", "CONTENT_ADMIN", "REPORTING_ADMIN"] },
@@ -1525,7 +1526,7 @@
           admin: state.admin,
           showToast,
           onCloudUpdated: () => {
-            if (["invoices", "quotations", "service_agreement", "terms_pdf"].includes(state.activeModule)) {
+            if (["invoices", "quotations", "service_proposal", "service_agreement", "terms_pdf"].includes(state.activeModule)) {
               renderActiveModule();
             }
           }
@@ -2067,6 +2068,16 @@
         })
       );
     }
+    if (allowedIds.has("service_proposal")) {
+      quickButtons.push(
+        el("button", {
+          className: "btn btn-gold",
+          type: "button",
+          text: "Service Proposal Checklist (PDF)",
+          onClick: () => setModule("service_proposal")
+        })
+      );
+    }
     if (allowedIds.has("service_agreement")) {
       quickButtons.push(
         el("button", {
@@ -2234,7 +2245,7 @@
       {
         eyebrow: "Daily Operations",
         title: "Revenue, Invoices, Quotes & Leads",
-        ids: ["website_visitors", "growth_hub", "invoices", "quotations", "service_agreement", "terms_pdf", "enquiries", "users", "vacancies", "applications", "candidates", "cvs"]
+        ids: ["website_visitors", "growth_hub", "invoices", "quotations", "service_proposal", "service_agreement", "terms_pdf", "enquiries", "users", "vacancies", "applications", "candidates", "cvs"]
       }
     ];
 
@@ -8626,6 +8637,7 @@
     const items = [
       { id: "invoices", label: "Invoices (PDF)" },
       { id: "quotations", label: "Quotations (PDF)" },
+      { id: "service_proposal", label: "Service Proposal Checklist (PDF)" },
       { id: "service_agreement", label: "Staffing Service Agreement (PDF)" },
       { id: "terms_pdf", label: "Terms & Conditions (PDF)" }
     ].filter((it) => allowedIds.has(it.id));
@@ -8703,6 +8715,25 @@
     );
   }
 
+  function renderServiceProposalLauncher(container) {
+    renderPdfStudiosQuickStrip(container, "service_proposal");
+    const studioHost = el("div");
+    container.appendChild(studioHost);
+    if (window.MilaProposalStudio && typeof window.MilaProposalStudio.render === "function") {
+      window.MilaProposalStudio.render(studioHost, {
+        showToast,
+        defaultLogoPath: "./icon-192.png",
+        onOpenQuotation: () => setModule("quotations")
+      });
+      return;
+    }
+    renderModuleHeader(
+      studioHost,
+      "MILA Service Proposal Checklist (PDF)",
+      "Reload this page to load the MILA Service Selection Proposal PDF Studio."
+    );
+  }
+
   function renderServiceAgreementLauncher(container) {
     renderPdfStudiosQuickStrip(container, "service_agreement");
     if (window.MilaBillingCloudSync && typeof window.MilaBillingCloudSync.renderCloudStatusBanner === "function") {
@@ -8767,6 +8798,7 @@
       case "overview": renderOverview(container); break;
       case "invoices": renderClientInvoicesLauncher(container); break;
       case "quotations": renderClientQuotationsLauncher(container); break;
+      case "service_proposal": renderServiceProposalLauncher(container); break;
       case "service_agreement": renderServiceAgreementLauncher(container); break;
       case "terms_pdf": renderTermsPdfLauncher(container); break;
       case "growth_hub":
