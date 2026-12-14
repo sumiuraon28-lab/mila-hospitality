@@ -415,40 +415,15 @@
     }, 4000);
   }
 
-  function toExecutiveTitleCase(str) {
-    const small = new Set(["and", "of", "the", "for", "to", "in", "&"]);
-    return String(str || "")
-      .trim()
-      .toLowerCase()
-      .split(/\s+/)
-      .map((w, idx) => (idx > 0 && small.has(w) ? w : w.charAt(0).toUpperCase() + w.slice(1)))
-      .join(" ");
-  }
-
-  function getProposalScopeLabel(prop) {
-    const activeCats = (prop.categories || []).filter((c) => c.included !== false);
-    if (activeCats.length === 1 && activeCats[0].title) {
-      return toExecutiveTitleCase(activeCats[0].title);
-    }
-    const cleanedTitle = String(prop.documentTitle || "")
-      .replace(/\s*[—–-]\s*SERVICE SELECTION PROPOSAL\s*$/i, "")
-      .trim();
-    if (cleanedTitle && !/^HOSPITALITY CONSULTANCY SERVICE SELECTION PROPOSAL$/i.test(cleanedTitle)) {
-      return toExecutiveTitleCase(cleanedTitle);
-    }
-    return "Hospitality Consultancy & Service Proposal";
-  }
-
   async function generateProposalPdfBlob(prop, biz, defaultLogoPath) {
     const W = 1240;
     const H = 1754;
     const isBond = !biz || biz.paperStyle !== "classic";
-    const M = 76;
+    const M = isBond ? 86 : 76;
     const CW = W - M * 2;
-    const FOOTER_H = 66;
-    const BOTTOM_LIMIT = isBond ? H - FOOTER_H - 56 : H - FOOTER_H - 26;
+    const BOTTOM_LIMIT = H - (isBond ? 128 : 108);
 
-    const logoImg = await loadImageSafe((biz && biz.logoDataUrl) || defaultLogoPath || "./icon-192.png");
+    const logoImg = await loadImageSafe((biz && biz.logoDataUrl) || defaultLogoPath);
     const sigImg = await loadImageSafe(biz && biz.signatureDataUrl);
 
     const canvases = [];
@@ -457,31 +432,46 @@
     let y = 0;
 
     function drawBondBackdrop(c) {
-      // Crisp Executive Bond Paper surface matching MILA Service Agreement PDF
-      c.fillStyle = "#fdfaf2";
+      const grad = c.createLinearGradient(0, 0, W, H);
+      grad.addColorStop(0, "#fdfbf5");
+      grad.addColorStop(0.45, "#f9f4e7");
+      grad.addColorStop(1, "#f4ecdb");
+      c.fillStyle = grad;
       c.fillRect(0, 0, W, H);
 
       c.save();
-      c.strokeStyle = "#b5945b";
-      c.lineWidth = 3;
-      c.strokeRect(24, 24, W - 48, H - 48);
-      c.strokeStyle = "#dfd2b9";
-      c.lineWidth = 1.4;
-      c.strokeRect(34, 34, W - 68, H - 68);
+      c.strokeStyle = "rgba(181, 149, 98, 0.05)";
+      c.lineWidth = 1;
+      for (let gx = 40; gx < W; gx += 48) {
+        c.beginPath(); c.moveTo(gx, 0); c.lineTo(gx, H); c.stroke();
+      }
+      for (let gy = 40; gy < H; gy += 48) {
+        c.beginPath(); c.moveTo(0, gy); c.lineTo(W, gy); c.stroke();
+      }
+      c.restore();
 
-      // Corner ornamental gold squares
-      c.fillStyle = "#b5945b";
-      const cSz = 10;
-      [
-        [24, 24],
-        [W - 24 - cSz, 24],
-        [24, H - 24 - cSz],
-        [W - 24 - cSz, H - 24 - cSz]
-      ].forEach(([cx, cy]) => c.fillRect(cx, cy, cSz, cSz));
+      c.save();
+      c.strokeStyle = "#b59562";
+      c.lineWidth = 2.6;
+      c.strokeRect(30, 30, W - 60, H - 60);
+      c.strokeStyle = "rgba(181, 149, 98, 0.55)";
+      c.lineWidth = 1.1;
+      c.strokeRect(42, 42, W - 84, H - 84);
+
+      c.strokeStyle = "#916d35";
+      c.lineWidth = 4;
+      const cl = 26;
+      [[30, 30, 1, 1], [W - 30, 30, -1, 1], [30, H - 30, 1, -1], [W - 30, H - 30, -1, -1]].forEach(([cx, cy, dx, dy]) => {
+        c.beginPath();
+        c.moveTo(cx, cy + dy * cl);
+        c.lineTo(cx, cy);
+        c.lineTo(cx + dx * cl, cy);
+        c.stroke();
+      });
 
       if (logoImg) {
-        c.globalAlpha = 0.045;
-        const wmSize = 360;
+        c.globalAlpha = 0.042;
+        const wmSize = 420;
         c.drawImage(logoImg, (W - wmSize) / 2, (H - wmSize) / 2 - 20, wmSize, wmSize);
       }
       c.restore();
@@ -499,35 +489,40 @@
       } else {
         ctx.fillStyle = "#ffffff";
         ctx.fillRect(0, 0, W, H);
-        const grad = ctx.createLinearGradient(0, 0, W, 0);
-        grad.addColorStop(0, "#7e5f2d");
-        grad.addColorStop(0.5, "#d6bd96");
-        grad.addColorStop(1, "#7e5f2d");
-        ctx.fillStyle = grad;
-        ctx.fillRect(0, 0, W, 16);
+        ctx.fillStyle = "#c9a86a";
+        ctx.fillRect(0, 0, W, 14);
       }
 
       if (isContinuation) {
-        const topOffset = isBond ? 68 : 54;
+        y = isBond ? 76 : 64;
         ctx.save();
-        ctx.textAlign = "left";
-        ctx.fillStyle = "#8f6f39";
-        ctx.font = "bold 16px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
-        ctx.fillText(`SERVICE PROPOSAL  —  ${(biz && biz.name) || "MILA Hospitality Consultant"}`, M, topOffset);
+        if (logoImg) ctx.drawImage(logoImg, M, y - 6, 38, 38);
+        ctx.fillStyle = "#161513";
+        ctx.font = "700 17px Georgia, serif";
+        ctx.fillText((biz.name || "MILA HOSPITALITY CONSULTANT").toUpperCase(), M + (logoImg ? 48 : 0), y + 13);
+        ctx.fillStyle = "#7a6646";
+        ctx.font = "600 11.5px 'Plus Jakarta Sans', Arial, sans-serif";
+        ctx.fillText("SERVICE SELECTION PROPOSAL  •  CONTINUED", M + (logoImg ? 48 : 0), y + 30);
+
         ctx.textAlign = "right";
-        ctx.fillStyle = "#766d5f";
-        ctx.font = "600 15.5px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
-        ctx.fillText(`Ref: ${prop.proposalNumber || "MILA-PROP"}`, W - M, topOffset);
-        ctx.strokeStyle = "#e7decb";
-        ctx.lineWidth = 1.4;
+        ctx.fillStyle = "#8a6d3b";
+        ctx.font = "700 13px 'Plus Jakarta Sans', Arial, sans-serif";
+        ctx.fillText(prop.proposalNumber || "MILA-PROP", W - M, y + 13);
+        ctx.fillStyle = "#665c4e";
+        ctx.font = "500 12px 'Plus Jakarta Sans', Arial, sans-serif";
+        ctx.fillText(prop.propertyName || prop.ownerName || "Owner Service Selection List", W - M, y + 30);
+        ctx.textAlign = "left";
+
+        ctx.strokeStyle = "#d5be93";
+        ctx.lineWidth = 1.2;
         ctx.beginPath();
-        ctx.moveTo(M, topOffset + 14);
-        ctx.lineTo(W - M, topOffset + 14);
+        ctx.moveTo(M, y + 46);
+        ctx.lineTo(W - M, y + 46);
         ctx.stroke();
         ctx.restore();
-        y = topOffset + 44;
+        y += 66;
       } else {
-        y = isBond ? 82 : 58;
+        y = isBond ? 74 : 58;
       }
     }
 
@@ -558,223 +553,166 @@
       y += h + 6;
     }
 
-    // ---- PAGE 1: EXECUTIVE TOP-HALF LETTERHEAD (Matches MILA Service Agreement WhatsApp Preview) ----
+    // ---- PAGE 1 HEADER ----
     createFreshPage(false);
 
-    // 1. Centered Gold Serif Document Title Banner
-    const docTitleText = "SERVICE PROPOSAL";
-    ctx.save();
-    ctx.textAlign = "center";
-    ctx.fillStyle = "#8f6f39";
-    ctx.font = "bold 32px Georgia, serif";
-    const titleMetrics = ctx.measureText(docTitleText);
-    const halfTitleW = Math.min(CW / 2 - 40, titleMetrics.width / 2 + 24);
-    ctx.strokeStyle = "#dfd2b9";
-    ctx.lineWidth = 1.6;
-    ctx.beginPath();
-    ctx.moveTo(M, y - 10);
-    ctx.lineTo(W / 2 - halfTitleW, y - 10);
-    ctx.moveTo(W / 2 + halfTitleW, y - 10);
-    ctx.lineTo(W - M, y - 10);
-    ctx.stroke();
-    ctx.fillText(docTitleText, W / 2, y);
-
-    y += 22;
-    ctx.strokeStyle = "#efe8da";
-    ctx.lineWidth = 1.2;
-    ctx.beginPath();
-    ctx.moveTo(M, y);
-    ctx.lineTo(W - M, y);
-    ctx.stroke();
-    ctx.restore();
-
-    // 2. Company Brand Left + Proposal Ref / Status Meta Right
-    y += 22;
-    let brandTextX = M;
+    const logoSize = 94;
     if (logoImg) {
       ctx.save();
-      drawRoundedRect(ctx, M, y, 102, 102, 18);
-      ctx.fillStyle = "#141816";
-      ctx.fill();
+      drawRoundedRect(ctx, M, y, logoSize, logoSize, 16);
       ctx.clip();
-      ctx.drawImage(logoImg, M, y, 102, 102);
+      ctx.drawImage(logoImg, M, y, logoSize, logoSize);
       ctx.restore();
-      ctx.strokeStyle = "#c9ac78";
-      ctx.lineWidth = 2.5;
-      drawRoundedRect(ctx, M, y, 102, 102, 18);
+      ctx.strokeStyle = "#c9a86a";
+      ctx.lineWidth = 2;
+      drawRoundedRect(ctx, M, y, logoSize, logoSize, 16);
       ctx.stroke();
-      brandTextX = M + 122;
     }
 
-    let leftY = y + 28;
-    ctx.textAlign = "left";
-    ctx.fillStyle = "#171410";
-    ctx.font = "bold 30px Georgia, serif";
-    ctx.fillText((biz && biz.name) || "MILA Hospitality Consultant", brandTextX, leftY);
-    leftY += 24;
+    const bx = M + (logoImg ? logoSize + 22 : 0);
+    ctx.fillStyle = "#161513";
+    ctx.font = "700 29px Georgia, serif";
+    ctx.fillText(biz.name || "MILA Hospitality Consultant", bx, y + 32);
 
-    const tagline = (biz && biz.tagline) || "Luxury Hospitality Consultancy & Executive Recruitment";
-    if (tagline) {
-      ctx.fillStyle = "#8f6f39";
-      ctx.font = "bold 14.5px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
-      ctx.fillText(tagline.toUpperCase(), brandTextX, leftY);
-      leftY += 23;
-    }
+    ctx.fillStyle = "#8a6d3b";
+    ctx.font = "700 12.5px 'Plus Jakarta Sans', Arial, sans-serif";
+    ctx.fillText((biz.tagline || "Luxury Hospitality Consultancy & Executive Recruitment").toUpperCase(), bx, y + 56);
 
-    ctx.fillStyle = "#4e473e";
-    ctx.font = "17px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
-    const bizMetaLines = [];
-    const seenMeta = new Set();
-    const pushMetaUnique = (line) => {
-      const clean = String(line || "").trim();
-      if (!clean) return;
-      const key = clean.toLowerCase();
-      if (seenMeta.has(key)) return;
-      seenMeta.add(key);
-      bizMetaLines.push(clean);
-    };
-    const addrText = (biz && biz.address) || "India — Pan-India Luxury Hospitality Advisory";
-    if (addrText) wrapCanvasText(ctx, addrText, 510).forEach(pushMetaUnique);
-    const contactLine = [
-      (biz && biz.phone) || "+91 91879 42421",
-      (biz && biz.email) || "info@milahospitalityconsultant.in"
-    ].filter(Boolean).join("   |   ");
-    if (contactLine) pushMetaUnique(contactLine);
-    const webLine = (biz && biz.website) || "milahospitalityconsultant.in";
-    if (webLine) pushMetaUnique(webLine);
-    bizMetaLines.slice(0, 4).forEach((ln) => {
-      ctx.fillText(ln, brandTextX, leftY);
-      leftY += 22;
-    });
-    if (biz && biz.udyamNumber) {
-      ctx.fillStyle = "#7c5e2b";
-      ctx.font = "bold 16.5px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
-      ctx.fillText(`MSME / Udyam Reg. No: ${biz.udyamNumber}`, brandTextX, leftY + 2);
-      leftY += 24;
-    }
+    ctx.fillStyle = "#4d463c";
+    ctx.font = "500 13px 'Plus Jakarta Sans', Arial, sans-serif";
+    ctx.fillText([biz.phone, biz.email, biz.website].filter(Boolean).join("   •   "), bx, y + 80);
 
-    // Right: Crisp Status Pill + Proposal Ref / Date / Location
-    const rightX = W - M;
-    let rightY = y + 20;
+    const badgeW = 308;
+    const badgeX = W - M - badgeW;
     ctx.save();
-    ctx.textAlign = "right";
-    const statusText = "PROPOSAL";
-    ctx.font = "bold 15px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
-    const pillW = ctx.measureText(statusText).width + 28;
-    drawRoundedRect(ctx, rightX - pillW, rightY - 19, pillW, 28, 14);
-    ctx.fillStyle = "#eaf8f1";
+    drawRoundedRect(ctx, badgeX, y + 2, badgeW, 90, 12);
+    ctx.fillStyle = "#171614";
     ctx.fill();
-    ctx.strokeStyle = "#9dd8ba";
-    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = "#c9a86a";
+    ctx.lineWidth = 1.6;
     ctx.stroke();
-    ctx.fillStyle = "#1b6f47";
-    ctx.fillText(statusText, rightX - 14, rightY);
-    rightY += 32;
 
-    const metaPairs = [
-      ["Proposal Ref:", prop.proposalNumber || "MILA-PROP"],
-      ["Proposal Date:", formatDisplayDate(prop.date) || "—"],
-      ["Location:", (prop.city || "").trim() || "Bengaluru, India"],
-      prop.venueType ? ["Venue Type:", prop.venueType] : null
-    ].filter(Boolean);
+    ctx.textAlign = "center";
+    ctx.fillStyle = "#dfc28d";
+    ctx.font = "700 11px 'Plus Jakarta Sans', Arial, sans-serif";
+    ctx.fillText("CONSULTANCY PROPOSAL", badgeX + badgeW / 2, y + 25);
 
-    metaPairs.forEach(([k, v]) => {
-      ctx.font = "600 17px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
-      ctx.fillStyle = "#766d5f";
-      ctx.fillText(k, rightX - 210, rightY);
-      ctx.font = "bold 17px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
-      ctx.fillStyle = "#171410";
-      ctx.fillText(String(v).slice(0, 24), rightX, rightY);
-      rightY += 25;
-    });
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "700 17.5px Georgia, serif";
+    ctx.fillText("SERVICE SELECTION LIST", badgeX + badgeW / 2, y + 51);
+
+    ctx.fillStyle = "#c9b592";
+    ctx.font = "600 11.5px 'Plus Jakarta Sans', Arial, sans-serif";
+    ctx.fillText(`${prop.proposalNumber || "MILA-PROP"}  •  ${formatDisplayDate(prop.date) || ""}`, badgeX + badgeW / 2, y + 74);
+    ctx.textAlign = "left";
     ctx.restore();
 
-    y = Math.max(leftY, rightY, y + 110) + 16;
-    ctx.strokeStyle = "#e7decb";
+    y += 114;
+
+    ctx.strokeStyle = "#c9a86a";
     ctx.lineWidth = 2;
     ctx.beginPath();
     ctx.moveTo(M, y);
     ctx.lineTo(W - M, y);
     ctx.stroke();
-    y += 22;
+    y += 20;
 
-    // 3. Clean Cream-Tinted CLIENT DETAILS & SERVICE / SCOPE Card (Visible cleanly in WhatsApp Half Preview!)
-    const clientSubLines = [];
-    if (prop.ownerName && prop.propertyName) clientSubLines.push(prop.ownerName.trim());
-    const cContact = [prop.ownerPhone, prop.ownerEmail].filter(Boolean).join("   |   ");
-    if (cContact) clientSubLines.push(cContact);
-    const launchMeta = [prop.targetLaunch, prop.seatingScale].filter(Boolean).join("  •  ");
-    if (launchMeta) clientSubLines.push(launchMeta);
-    if (!clientSubLines.length && !(prop.propertyName || prop.ownerName)) {
-      clientSubLines.push("Hospitality Venture — Tick your required works below");
+    // Document Headline
+    ctx.fillStyle = "#181613";
+    ctx.font = "700 22px Georgia, serif";
+    wrapCanvasText(ctx, prop.documentTitle || "HOSPITALITY CONSULTANCY SERVICE SELECTION PROPOSAL", CW).forEach((ln) => {
+      ctx.fillText(ln, M, y + 18);
+      y += 26;
+    });
+
+    if (prop.subtitle) {
+      ctx.fillStyle = "#7a6136";
+      ctx.font = "600 14px 'Plus Jakarta Sans', Arial, sans-serif";
+      wrapCanvasText(ctx, prop.subtitle, CW).forEach((ln) => {
+        ctx.fillText(ln, M, y + 12);
+        y += 20;
+      });
     }
+    y += 10;
 
-    const scopeLabel = getProposalScopeLabel(prop);
-    ctx.font = "bold 19px Georgia, serif";
-    const scopeLines = wrapCanvasText(ctx, scopeLabel, 450).slice(0, 2);
-    const stats = countStats(prop);
-
-    const cardH = Math.max(104, 62 + Math.max(clientSubLines.slice(0, 3).length, scopeLines.length + 1) * 22);
+    // ---- OWNER / PROJECT BRIEF CARD ----
+    const briefH = 122;
     ctx.save();
-    drawRoundedRect(ctx, M, y, CW, cardH, 12);
-    ctx.fillStyle = "#faf7f0";
+    drawRoundedRect(ctx, M, y, CW, briefH, 10);
+    ctx.fillStyle = isBond ? "rgba(255,255,255,0.74)" : "#faf8f3";
     ctx.fill();
-    ctx.strokeStyle = "#e7decb";
-    ctx.lineWidth = 1.6;
+    ctx.strokeStyle = "#d5be93";
+    ctx.lineWidth = 1.4;
     ctx.stroke();
 
-    ctx.textAlign = "left";
-    ctx.fillStyle = "#8f6f39";
-    ctx.font = "bold 14.5px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
-    ctx.fillText("CLIENT DETAILS", M + 22, y + 26);
+    ctx.fillStyle = "#181613";
+    drawRoundedRect(ctx, M, y, CW, 29, 10);
+    ctx.fill();
+    ctx.fillRect(M, y + 17, CW, 12);
+    ctx.fillStyle = "#e6cda0";
+    ctx.font = "700 11.5px 'Plus Jakarta Sans', Arial, sans-serif";
+    ctx.fillText("OWNER & VENTURE DETAILS  (Tick the numbered works you require — we will quote strictly for your selection)", M + 16, y + 19);
 
-    ctx.fillStyle = "#171410";
-    ctx.font = "bold 23px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
-    ctx.fillText((prop.propertyName || prop.ownerName || "Valued Hospitality Partner").trim().slice(0, 38), M + 22, y + 54);
+    const colW = (CW - 48) / 3;
+    const fields = [
+      { label: "Owner / Decision Maker", value: prop.ownerName || "" },
+      { label: "Venture / Property Name", value: prop.propertyName || "" },
+      { label: "Venue Type", value: prop.venueType || "" },
+      { label: "City / Location", value: prop.city || "" },
+      { label: "Phone / WhatsApp", value: prop.ownerPhone || "" },
+      { label: "Target Launch / Scale", value: [prop.targetLaunch, prop.seatingScale].filter(Boolean).join(" • ") }
+    ];
 
-    ctx.fillStyle = "#4e473e";
-    ctx.font = "17px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
-    let cy = y + 78;
-    clientSubLines.slice(0, 3).forEach((ln) => {
-      ctx.fillText(ln.slice(0, 56), M + 22, cy);
-      cy += 22;
+    fields.forEach((f, idx) => {
+      const col = idx % 3;
+      const row = Math.floor(idx / 3);
+      const fx = M + 16 + col * (colW + 8);
+      const fy = y + 46 + row * 38;
+      ctx.fillStyle = "#8a6d3b";
+      ctx.font = "700 10px 'Plus Jakarta Sans', Arial, sans-serif";
+      ctx.fillText(f.label.toUpperCase(), fx, fy);
+
+      if (f.value && f.value.trim()) {
+        ctx.fillStyle = "#1c1a17";
+        ctx.font = "600 13px 'Plus Jakarta Sans', Arial, sans-serif";
+        ctx.fillText(f.value.trim().slice(0, 34), fx, fy + 18);
+      } else {
+        ctx.strokeStyle = "#c8b798";
+        ctx.lineWidth = 1;
+        ctx.setLineDash([3, 3]);
+        ctx.beginPath();
+        ctx.moveTo(fx, fy + 18);
+        ctx.lineTo(fx + colW - 14, fy + 18);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
     });
-
-    ctx.textAlign = "right";
-    ctx.fillStyle = "#8f6f39";
-    ctx.font = "bold 14px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
-    ctx.fillText("SERVICE / SCOPE", W - M - 22, y + 26);
-
-    ctx.fillStyle = "#171410";
-    ctx.font = "bold 19px Georgia, serif";
-    scopeLines.forEach((ln, idx) => {
-      ctx.fillText(ln, W - M - 22, y + 54 + idx * 24);
-    });
-
-    ctx.fillStyle = "#6e6558";
-    ctx.font = "600 15px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
-    ctx.fillText(
-      `${stats.includedCategories} Division${stats.includedCategories === 1 ? "" : "s"}  •  ${stats.totalWorks} Numbered Works  •  Selection Proposal`,
-      W - M - 22,
-      y + 54 + scopeLines.length * 24 + 4
-    );
     ctx.restore();
-    y += cardH + 22;
+    y += briefH + 16;
 
-    // 4. Clean Editorial Intro Note
+    // ---- INTRODUCTORY NOTE ----
     if ((prop.introNote || "").trim()) {
+      ctx.font = "400 13.5px 'Plus Jakarta Sans', Arial, sans-serif";
+      const introLines = wrapCanvasText(ctx, prop.introNote.trim(), CW - 36);
+      const introBoxH = introLines.length * 19.5 + 24;
+      ensureSpace(introBoxH + 14);
+
       ctx.save();
-      ctx.textAlign = "left";
-      ctx.fillStyle = "#3a342c";
-      ctx.font = "italic 16.5px Georgia, serif";
-      const introLines = wrapCanvasText(ctx, prop.introNote.trim(), CW - 16);
+      drawRoundedRect(ctx, M, y, CW, introBoxH, 10);
+      ctx.fillStyle = isBond ? "rgba(214, 189, 150, 0.14)" : "#fbf7ee";
+      ctx.fill();
+      ctx.fillStyle = "#b59562";
+      ctx.fillRect(M, y + 6, 5, introBoxH - 12);
+
+      ctx.fillStyle = "#2b2722";
+      ctx.font = "400 13.5px 'Plus Jakarta Sans', Arial, sans-serif";
+      let iy = y + 23;
       introLines.forEach((ln) => {
-        if (y > BOTTOM_LIMIT) createFreshPage(true);
-        if (ln) ctx.fillText(ln, M, y);
-        y += ln ? 23 : 11;
+        ctx.fillText(ln, M + 20, iy);
+        iy += 19.5;
       });
       ctx.restore();
-      y += 14;
+      y += introBoxH + 18;
     }
 
     // ---- RENDER EACH INCLUDED DIVISION WITH NUMBERED HEADLINES + FULL BULLET WORK LIST ----
@@ -1013,59 +951,31 @@
     ctx.fillText(`${biz.phone || "+91 91879 42421"}  •  ${biz.email || "info@milahospitalityconsultant.in"}`, rx, y + 240);
     ctx.restore();
 
-    // ---- PAGE NUMBERS & FOOTER COLOPHON (Matches MILA Service Agreement) ----
+    // ---- PAGE NUMBERS & FOOTER ----
     const totalPages = canvases.length;
-    const colophonText = [
-      (biz && biz.name) || "MILA Hospitality Consultant",
-      biz && biz.udyamNumber ? `Udyam: ${biz.udyamNumber}` : "",
-      (biz && biz.email) || "info@milahospitalityconsultant.in",
-      (biz && biz.phone) || "+91 91879 42421",
-      (biz && biz.website) || "milahospitalityconsultant.in"
-    ].filter(Boolean).join("   •   ");
-
     canvases.forEach((pgCanvas, idx) => {
       const pctx = pgCanvas.getContext("2d");
+      const fy = H - (isBond ? 64 : 50);
       pctx.save();
-      if (isBond) {
-        const fTop = H - FOOTER_H - 32;
-        pctx.fillStyle = "#f7f1e3";
-        pctx.fillRect(36, fTop, W - 72, FOOTER_H - 4);
-        pctx.strokeStyle = "#dfd2b9";
-        pctx.lineWidth = 1.4;
-        pctx.beginPath();
-        pctx.moveTo(36, fTop);
-        pctx.lineTo(W - 36, fTop);
-        pctx.stroke();
+      pctx.strokeStyle = "#d5be93";
+      pctx.lineWidth = 1;
+      pctx.beginPath();
+      pctx.moveTo(M, fy - 18);
+      pctx.lineTo(W - M, fy - 18);
+      pctx.stroke();
 
-        pctx.textAlign = "left";
-        pctx.fillStyle = "#766d5f";
-        pctx.font = "15px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
-        pctx.fillText(colophonText, M, H - 56);
-
-        pctx.textAlign = "right";
-        pctx.fillStyle = "#8f6f39";
-        pctx.font = "bold 15px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
-        pctx.fillText(`Page ${idx + 1} of ${totalPages}`, W - M, H - 56);
-      } else {
-        pctx.fillStyle = "#faf7f0";
-        pctx.fillRect(0, H - FOOTER_H, W, FOOTER_H);
-        pctx.strokeStyle = "#ece5d8";
-        pctx.lineWidth = 1.4;
-        pctx.beginPath();
-        pctx.moveTo(0, H - FOOTER_H);
-        pctx.lineTo(W, H - FOOTER_H);
-        pctx.stroke();
-
-        pctx.textAlign = "left";
-        pctx.fillStyle = "#766d5f";
-        pctx.font = "15.5px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
-        pctx.fillText(colophonText, M, H - 26);
-
-        pctx.textAlign = "right";
-        pctx.fillStyle = "#8f6f39";
-        pctx.font = "bold 15.5px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
-        pctx.fillText(`Page ${idx + 1} of ${totalPages}`, W - M, H - 26);
-      }
+      pctx.fillStyle = "#7a684c";
+      pctx.font = "600 11.5px 'Plus Jakarta Sans', Arial, sans-serif";
+      pctx.fillText(
+        `${biz.name || "MILA Hospitality Consultant"}  •  Your Vision. Our Expertise. Your Success.  •  ${biz.website || "milahospitalityconsultant.in"}`,
+        M,
+        fy
+      );
+      pctx.textAlign = "right";
+      pctx.fillStyle = "#5a4d3b";
+      pctx.font = "700 12px 'Plus Jakarta Sans', Arial, sans-serif";
+      pctx.fillText(`Page ${idx + 1} of ${totalPages}`, W - M, fy);
+      pctx.textAlign = "left";
       pctx.restore();
     });
 
@@ -1586,16 +1496,7 @@
 
       const inner = el("div", { className: "mila-pdf-inner" });
 
-      // Top Centered Executive Document Title Banner (Matches Service Agreement PDF)
-      inner.appendChild(
-        el("div", { className: "mila-p-topbanner mila-prop-topbanner" }, [
-          el("span", { className: "mila-p-topbanner-rule", "aria-hidden": "true" }),
-          el("span", { className: "mila-prop-topbanner-title serif", text: "SERVICE PROPOSAL" }),
-          el("span", { className: "mila-p-topbanner-rule", "aria-hidden": "true" })
-        ])
-      );
-
-      // Header Row (Exact Match to Service Agreement Executive Letterhead)
+      // Header Row
       inner.appendChild(
         el("div", { className: "mila-prop-header" }, [
           el("div", { className: "mila-prop-brand" }, [
@@ -1603,29 +1504,21 @@
             el("div", {}, [
               el("div", { className: "mila-prop-bname serif", text: b.name || "MILA Hospitality Consultant" }),
               el("div", { className: "mila-prop-btag", text: b.tagline || "Luxury Hospitality Consultancy & Executive Recruitment" }),
-              el("div", { className: "mila-prop-bcontact", text: b.address || "India — Pan-India Luxury Hospitality Advisory" }),
-              el("div", { className: "mila-prop-bcontact", text: [b.phone, b.email].filter(Boolean).join(" | ") }),
-              el("div", { className: "mila-prop-bcontact", text: b.website || "milahospitalityconsultant.in" }),
-              b.udyamNumber
-                ? el("div", { className: "mila-prop-budyam", text: `MSME / Udyam Reg. No: ${b.udyamNumber}` })
-                : null
+              el("div", { className: "mila-prop-bcontact", text: [b.phone, b.email, b.website].filter(Boolean).join(" • ") })
             ])
           ]),
-          el("div", { className: "mila-prop-docmeta" }, [
-            el("span", { className: "mila-prop-statuspill", text: "PROPOSAL" }),
-            el("div", { className: "mila-prop-metarow" }, [
-              el("span", { text: "Proposal Ref" }),
+          el("div", { className: "mila-prop-badge" }, [
+            el("div", { className: "mila-prop-badge-kicker", text: "CONSULTANCY PROPOSAL" }),
+            el("div", { className: "mila-prop-badge-title serif", text: "SERVICE SELECTION LIST" }),
+            el("div", { className: "mila-prop-badge-meta" }, [
               el("input", {
-                className: "mila-prop-meta-val",
+                className: "mila-prop-meta-in",
                 type: "text",
                 value: d.proposalNumber || "",
                 onInput: (e) => { d.proposalNumber = e.target.value; persistDraft(); }
-              })
-            ]),
-            el("div", { className: "mila-prop-metarow" }, [
-              el("span", { text: "Proposal Date" }),
+              }),
               el("input", {
-                className: "mila-prop-meta-val",
+                className: "mila-prop-meta-in",
                 type: "date",
                 value: d.date || todayIso(),
                 onInput: (e) => { d.date = e.target.value; persistDraft(); }

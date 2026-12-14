@@ -3157,50 +3157,34 @@ body.is-offline .live-micro-pill .live-dot {
   color: #f6e7c9;
 }
 
-.mila-prop-topbanner {
-  margin-bottom: 14px;
-  padding-bottom: 10px;
-  border-bottom: 1px solid #efe8da;
-}
-
-.mila-prop-topbanner-title {
-  font-size: 22px;
-  font-weight: 700;
-  letter-spacing: 2px;
-  color: #8f6f39;
-  white-space: nowrap;
-}
-
 .mila-prop-header {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
   gap: 18px;
   padding-bottom: 16px;
-  border-bottom: 2px solid #e7decb;
+  border-bottom: 2px solid #c9a86a;
   margin-bottom: 16px;
 }
 
 .mila-prop-brand {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   gap: 14px;
 }
 
 .mila-prop-logo {
-  width: 72px;
-  height: 72px;
-  border-radius: 14px;
+  width: 68px;
+  height: 68px;
+  border-radius: 12px;
   object-fit: cover;
-  background: #141816;
-  border: 2px solid #c9ac78;
-  flex-shrink: 0;
+  border: 1.5px solid #c9a86a;
 }
 
 .mila-prop-bname {
-  font-size: 22px;
+  font-size: 21px;
   font-weight: 700;
-  color: #171410;
+  color: #161513;
   line-height: 1.15;
 }
 
@@ -3209,68 +3193,56 @@ body.is-offline .live-micro-pill .live-dot {
   font-weight: 700;
   letter-spacing: 0.9px;
   text-transform: uppercase;
-  color: #8f6f39;
+  color: #8a6d3b;
   margin-top: 3px;
 }
 
 .mila-prop-bcontact {
-  font-size: 12px;
-  color: #4e473e;
-  margin-top: 2px;
-  line-height: 1.35;
-}
-
-.mila-prop-budyam {
-  font-size: 12px;
-  font-weight: 700;
-  color: #7c5e2b;
+  font-size: 11.5px;
+  color: #4f473c;
   margin-top: 4px;
 }
 
-.mila-prop-docmeta {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 7px;
-  min-width: 230px;
+.mila-prop-badge {
+  background: #171614;
+  border: 1.5px solid #c9a86a;
+  border-radius: 10px;
+  padding: 10px 14px;
+  min-width: 225px;
+  text-align: center;
 }
 
-.mila-prop-statuspill {
-  display: inline-block;
-  padding: 4px 14px;
-  border-radius: 999px;
-  background: #eaf8f1;
-  border: 1.5px solid #9dd8ba;
-  color: #1b6f47;
-  font-size: 11px;
-  font-weight: 800;
-  letter-spacing: 0.9px;
-}
-
-.mila-prop-metarow {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 8px;
-  font-size: 12px;
-  color: #766d5f;
-}
-
-.mila-prop-metarow span {
-  font-weight: 600;
-  white-space: nowrap;
-}
-
-.mila-prop-meta-val {
-  background: rgba(255, 255, 255, 0.72);
-  border: 1px solid #dfd2b9;
-  border-radius: 6px;
-  color: #171410;
-  font-size: 12px;
+.mila-prop-badge-kicker {
+  font-size: 10px;
   font-weight: 700;
-  padding: 4px 8px;
-  width: 146px;
-  text-align: right;
+  letter-spacing: 1px;
+  color: #dfc28d;
+}
+
+.mila-prop-badge-title {
+  font-size: 15px;
+  font-weight: 700;
+  color: #ffffff;
+  margin-top: 2px;
+}
+
+.mila-prop-badge-meta {
+  display: flex;
+  gap: 6px;
+  margin-top: 7px;
+  justify-content: center;
+}
+
+.mila-prop-meta-in {
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(201, 168, 106, 0.4);
+  border-radius: 5px;
+  color: #f4e4c1;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 3px 6px;
+  width: 118px;
+  text-align: center;
 }
 
 .mila-prop-titleblock {
@@ -3719,10 +3691,8 @@ body.is-offline .live-micro-pill .live-dot {
 }
 
 @media (max-width: 760px) {
-  .mila-prop-topbanner-title { font-size: 18px; letter-spacing: 1.4px; }
   .mila-prop-header { flex-direction: column; }
-  .mila-prop-docmeta { width: 100%; align-items: flex-start; }
-  .mila-prop-metarow { justify-content: flex-start; }
+  .mila-prop-badge { width: 100%; }
   .mila-prop-brief-grid,
   .mila-prop-sign-grid { grid-template-columns: 1fr; }
   .mila-prop-cat-count { display: none; }
