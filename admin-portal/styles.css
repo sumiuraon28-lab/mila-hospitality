@@ -3698,6 +3698,581 @@ body.is-offline .live-micro-pill .live-dot {
   .mila-prop-cat-count { display: none; }
 }
 
+/* ==========================================================================
+   MILA SHAREHOLDER & PARTNERSHIP AGREEMENT STUDIO (A4 BOND PAPER + SEAL)
+   ========================================================================== */
+.mila-sha-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 14px;
+  margin-bottom: 14px;
+  border-radius: 12px;
+  background: rgba(25, 22, 18, 0.92);
+  border: 1px solid rgba(201, 168, 106, 0.28);
+}
+
+.mila-sha-ctrl-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.mila-sha-ctrl-lbl {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.7px;
+  text-transform: uppercase;
+  color: #d8be91;
+  margin-right: 4px;
+}
+
+.mila-sha-chip {
+  border: 1px solid rgba(201, 168, 106, 0.32);
+  background: rgba(255, 255, 255, 0.05);
+  color: #efe9de;
+  padding: 5px 11px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.mila-sha-chip:hover {
+  border-color: #c9a86a;
+  background: rgba(201, 168, 106, 0.14);
+}
+
+.mila-sha-chip.active {
+  background: linear-gradient(135deg, #c9a86a, #a68244);
+  border-color: #e6cfa2;
+  color: #14120f;
+  font-weight: 700;
+}
+
+.mila-sha-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #efe9de;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(201, 168, 106, 0.28);
+  background: rgba(255, 255, 255, 0.04);
+  cursor: pointer;
+}
+
+.mila-sha-toggle input {
+  accent-color: #c9a86a;
+  cursor: pointer;
+}
+
+/* A4 Bond Paper Sheet Surface */
+.mila-sha-paper {
+  position: relative;
+  max-width: 840px;
+  margin: 0 auto;
+  overflow: hidden;
+}
+
+.mila-sha-paper.is-bond-sheet {
+  background-color: #fbf6e9;
+  background-image:
+    repeating-linear-gradient(
+      0deg,
+      rgba(166, 141, 95, 0.045) 0px,
+      rgba(166, 141, 95, 0.045) 1px,
+      transparent 1px,
+      transparent 14px
+    ),
+    repeating-linear-gradient(
+      90deg,
+      rgba(166, 141, 95, 0.03) 0px,
+      rgba(166, 141, 95, 0.03) 1px,
+      transparent 1px,
+      transparent 14px
+    ),
+    radial-gradient(circle at 50% 0%, rgba(255, 253, 246, 0.72), rgba(242, 232, 209, 0.52));
+  border: 2px solid #a27f41;
+  box-shadow:
+    inset 0 0 0 7px #fbf6e9,
+    inset 0 0 0 8.5px #d7c199,
+    0 20px 44px rgba(0, 0, 0, 0.42);
+}
+
+.mila-sha-paper.is-bond-sheet::before,
+.mila-sha-paper.is-bond-sheet::after {
+  content: "";
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  height: 10px;
+  pointer-events: none;
+  z-index: 2;
+  background:
+    linear-gradient(90deg, #9f7d40 0 18px, transparent 18px calc(100% - 18px), #9f7d40 calc(100% - 18px) 100%);
+  background-size: 100% 2.5px;
+  background-repeat: no-repeat;
+}
+
+.mila-sha-paper.is-bond-sheet::before {
+  top: 14px;
+  background-position: top;
+}
+
+.mila-sha-paper.is-bond-sheet::after {
+  bottom: 14px;
+  background-position: bottom;
+}
+
+.mila-sha-paper.is-stamp-sheet {
+  border-top: 6px dashed #b5945b;
+}
+
+.mila-sha-bond-watermark {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.mila-sha-bond-watermark img {
+  width: 280px;
+  height: 280px;
+  object-fit: contain;
+  opacity: 0.055;
+  filter: sepia(0.35);
+}
+
+.mila-sha-inner {
+  position: relative;
+  z-index: 1;
+}
+
+.mila-sha-stamp-notice {
+  margin: 16px 26px 0;
+  padding: 10px 14px;
+  border-radius: 8px;
+  border: 1.5px dashed #9f7d40;
+  background: rgba(201, 168, 106, 0.14);
+  color: #5e4418;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.45;
+  position: relative;
+  z-index: 2;
+}
+
+.mila-sha-letterhead {
+  border-bottom: 2px solid #b5945b;
+  padding-bottom: 14px;
+  margin-bottom: 14px;
+}
+
+.mila-sha-titlebanner {
+  margin: 8px 0 14px;
+}
+
+/* Venture / Entity Summary Grid */
+.mila-sha-venture-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1px;
+  background: #dfd0b4;
+  border: 1.4px solid #c9b184;
+  border-radius: 10px;
+  overflow: hidden;
+  margin-bottom: 16px;
+}
+
+.mila-sha-vcell {
+  background: rgba(255, 253, 248, 0.92);
+  padding: 10px 12px;
+}
+
+.mila-sha-vinput {
+  width: 100%;
+  font-size: 13px !important;
+  font-weight: 700 !important;
+  color: #171410 !important;
+  margin-top: 2px;
+}
+
+/* Schedule I: Equity & Partners Table */
+.mila-sha-equity-sec {
+  margin: 16px 0 20px;
+}
+
+.mila-sha-sec-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.mila-sha-balance-pill {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 4px 10px;
+  border-radius: 999px;
+  letter-spacing: 0.2px;
+}
+
+.mila-sha-balance-pill.ok {
+  background: #e6f6ee;
+  color: #15663e;
+  border: 1px solid #8fd1b0;
+}
+
+.mila-sha-balance-pill.warn {
+  background: #fdf1e2;
+  color: #9b5110;
+  border: 1px solid #e2b174;
+}
+
+.mila-sha-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  border-radius: 9px;
+  border: 1.4px solid #cbb488;
+  background: rgba(255, 253, 248, 0.88);
+}
+
+.mila-sha-table {
+  width: 100%;
+  border-collapse: collapse;
+  min-width: 600px;
+}
+
+.mila-sha-table thead th {
+  background: #181613;
+  color: #e8d1a7;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.6px;
+  text-transform: uppercase;
+  text-align: left;
+  padding: 10px 10px;
+}
+
+.mila-sha-table thead th.num,
+.mila-sha-table tbody td.num,
+.mila-sha-table tfoot td.num {
+  text-align: right;
+}
+
+.mila-sha-table tbody td {
+  padding: 8px 10px;
+  border-bottom: 1px solid #e6d9be;
+  vertical-align: top;
+}
+
+.mila-sha-table tbody tr:nth-child(even) td {
+  background: rgba(246, 238, 221, 0.55);
+}
+
+.mila-sha-td-bold {
+  font-size: 13px !important;
+  font-weight: 700 !important;
+  color: #171410 !important;
+}
+
+.mila-sha-td-sub {
+  font-size: 11.5px !important;
+  color: #5b5245 !important;
+}
+
+.mila-sha-td-role {
+  font-size: 12.5px !important;
+  font-weight: 600 !important;
+  color: #2b251e !important;
+}
+
+.mila-sha-td-id {
+  font-size: 11.5px !important;
+  font-weight: 600 !important;
+  color: #7c5e2b !important;
+}
+
+.mila-sha-td-num {
+  text-align: right !important;
+  font-size: 13px !important;
+  font-weight: 700 !important;
+  color: #171410 !important;
+}
+
+.mila-sha-td-num.gold {
+  color: #8a682d !important;
+}
+
+.mila-sha-tfoot-row td {
+  background: #efe5cf;
+  border-top: 1.5px solid #b5945b;
+  padding: 9px 10px;
+  font-size: 12px;
+  font-weight: 800;
+  color: #171410;
+}
+
+.mila-sha-tfoot-row td.ok {
+  color: #15663e;
+}
+
+.mila-sha-tfoot-row td.warn {
+  color: #9b5110;
+}
+
+/* Execution, Official Circular Seal & Signatures */
+.mila-sha-exec-sec {
+  margin-top: 22px;
+  padding-top: 16px;
+  border-top: 2px solid #b5945b;
+}
+
+.mila-sha-exec-title {
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.9px;
+  color: #8a682d;
+  margin-bottom: 8px;
+}
+
+.mila-sha-seal-editor {
+  margin: 10px 0 14px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  border: 1px dashed #b5945b;
+  background: rgba(201, 168, 106, 0.1);
+}
+
+.mila-sha-seal-editor .mila-sha-ctrl-lbl {
+  color: #6b5022;
+  display: block;
+  margin-bottom: 6px;
+}
+
+.mila-sha-seal-fields {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.mila-sha-mini-input {
+  width: 100%;
+  border: 1px solid #cbb488;
+  border-radius: 6px;
+  background: #ffffff;
+  color: #181613;
+  padding: 6px 8px;
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+.mila-sha-sig-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  margin-top: 14px;
+}
+
+.mila-sha-sigcard {
+  position: relative;
+  border: 1.4px solid #cbb488;
+  border-radius: 10px;
+  padding: 12px 14px;
+  background: rgba(255, 253, 248, 0.9);
+  display: flex;
+  flex-direction: column;
+}
+
+.mila-sha-sigstage {
+  position: relative;
+  min-height: 92px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 8px 0 6px;
+}
+
+.mila-sha-sigstage .mila-p-sigbtn {
+  flex: 1 1 auto;
+  min-height: 76px;
+}
+
+.mila-sha-seal-img {
+  width: 98px;
+  height: 98px;
+  object-fit: contain;
+  flex-shrink: 0;
+  transform: rotate(-7deg);
+  mix-blend-mode: multiply;
+  opacity: 0.92;
+  pointer-events: none;
+  margin-top: -12px;
+}
+
+.mila-sha-sigcard .mila-tc-signame-static {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #171410;
+  margin-top: 6px;
+}
+
+.mila-sha-sigcard .mila-tc-sigrole-static {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #5b5245;
+  margin-top: 2px;
+}
+
+.mila-sha-sigmeta {
+  font-size: 11px;
+  font-weight: 600;
+  color: #7c5e2b;
+  margin-top: 3px;
+}
+
+/* Witness Block */
+.mila-sha-witness-sec {
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px dashed #cbb488;
+}
+
+.mila-sha-witness-card {
+  border: 1.2px solid #d7c5a2;
+  border-radius: 9px;
+  padding: 10px 12px;
+  background: rgba(255, 253, 248, 0.8);
+}
+
+.mila-sha-witness-space {
+  height: 46px;
+  border-bottom: 1.2px dashed #b5945b;
+  margin-bottom: 8px;
+}
+
+.mila-sha-udyam-toggle {
+  margin-top: 16px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: #171512;
+  border: 1px solid rgba(201, 168, 106, 0.35);
+}
+
+.mila-sha-udyam-toggle .mila-sha-toggle {
+  border: none;
+  background: transparent;
+  padding: 0;
+}
+
+/* Subtitle Badge Pill (e.g., 2% PARTNERSHIP INTEREST) */
+.mila-sha-subbadge-row {
+  display: flex;
+  justify-content: center;
+  margin: -6px 0 14px;
+}
+
+.mila-sha-subbadge-input {
+  width: auto !important;
+  min-width: 240px;
+  max-width: 420px;
+  text-align: center !important;
+  font-size: 11.5px !important;
+  font-weight: 800 !important;
+  letter-spacing: 1px !important;
+  text-transform: uppercase;
+  color: #745420 !important;
+  background: #f4e8ce !important;
+  border: 1.3px solid #b5945b !important;
+  border-radius: 999px !important;
+  padding: 5px 18px !important;
+}
+
+/* Legal Note / Draft Proposal Disclaimer Box */
+.mila-sha-legalnote {
+  margin-top: 16px;
+  padding: 10px 14px;
+  border-radius: 8px;
+  border: 1.2px solid #cbb488;
+  background: rgba(241, 229, 203, 0.7);
+}
+
+.mila-sha-legalnote-ta {
+  width: 100%;
+  font-size: 11.5px !important;
+  font-style: italic;
+  line-height: 1.5 !important;
+  color: #534632 !important;
+}
+
+@media (max-width: 760px) {
+  .mila-sha-venture-grid,
+  .mila-sha-seal-fields,
+  .mila-sha-sig-grid {
+    grid-template-columns: 1fr;
+  }
+  .mila-sha-seal-img {
+    width: 82px;
+    height: 82px;
+  }
+}
+
+/* Direct A4 Physical Printing for Bond Paper Shareholder Agreement */
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 8mm;
+  }
+  body {
+    background: #ffffff !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+  .sidebar,
+  .sidebar-backdrop,
+  .topbar,
+  .mobile-bottom-nav,
+  .toast,
+  .editor-only,
+  .mila-inv-toolbar,
+  .mila-sha-controls {
+    display: none !important;
+  }
+  .admin-shell,
+  .main-area,
+  .content {
+    display: block !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    width: 100% !important;
+    max-width: none !important;
+    background: transparent !important;
+  }
+  .mila-sha-paper {
+    max-width: none !important;
+    width: 100% !important;
+    box-shadow: none !important;
+    margin: 0 !important;
+  }
+  .mila-sha-sigcard,
+  .mila-sha-witness-card,
+  .mila-tc-clause {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+}
+
 
 
 

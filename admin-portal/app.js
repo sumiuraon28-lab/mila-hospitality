@@ -263,6 +263,7 @@
     { id: "quotations", label: "Client Quotations (PDF)", shortLabel: "Quotes", icon: "clipboard", desc: "Create, edit, delete & share service quotes", group: "Executive", roles: ["SUPER_ADMIN", "CONSULTANT", "RECRUITMENT_ADMIN", "CONTENT_ADMIN", "REPORTING_ADMIN"], writeRoles: ["SUPER_ADMIN", "CONSULTANT", "RECRUITMENT_ADMIN", "CONTENT_ADMIN", "REPORTING_ADMIN"] },
     { id: "service_proposal", label: "Service Proposal Checklist (PDF)", shortLabel: "Proposal", icon: "clipboard", desc: "Send owner full service list to choose before quoting", group: "Executive", roles: ["SUPER_ADMIN", "CONSULTANT", "RECRUITMENT_ADMIN", "CONTENT_ADMIN", "REPORTING_ADMIN"], writeRoles: ["SUPER_ADMIN", "CONSULTANT", "RECRUITMENT_ADMIN", "CONTENT_ADMIN", "REPORTING_ADMIN"] },
     { id: "service_agreement", label: "Hospitality Staffing Service Agreement (PDF)", shortLabel: "Agreement", icon: "file", desc: "Staffing & service agreements (6% / 90-day)", group: "Executive", roles: ["SUPER_ADMIN", "CONSULTANT", "RECRUITMENT_ADMIN", "CONTENT_ADMIN", "REPORTING_ADMIN"], writeRoles: ["SUPER_ADMIN", "CONSULTANT", "RECRUITMENT_ADMIN", "CONTENT_ADMIN", "REPORTING_ADMIN"] },
+    { id: "shareholder_agreement", label: "Shareholder & Partnership Agreement (PDF)", shortLabel: "Shareholder", icon: "users", desc: "A4 bond paper equity, seal & partner deed", group: "Executive", roles: ["SUPER_ADMIN", "CONSULTANT", "RECRUITMENT_ADMIN", "CONTENT_ADMIN", "REPORTING_ADMIN"], writeRoles: ["SUPER_ADMIN", "CONSULTANT", "RECRUITMENT_ADMIN", "CONTENT_ADMIN", "REPORTING_ADMIN"] },
     { id: "terms_pdf", label: "Terms & Conditions (PDF)", shortLabel: "Terms", icon: "book", desc: "Edit, save, delete & share T&C PDFs", group: "Executive", roles: ["SUPER_ADMIN", "CONSULTANT", "RECRUITMENT_ADMIN", "CONTENT_ADMIN", "REPORTING_ADMIN"], writeRoles: ["SUPER_ADMIN", "CONSULTANT", "RECRUITMENT_ADMIN", "CONTENT_ADMIN", "REPORTING_ADMIN"] },
     { id: "growth_hub", label: "Growth, Alerts & Revenue", shortLabel: "Growth", icon: "chart", desc: "Monthly revenue, Excel exports, push & calls", group: "Executive", roles: ["SUPER_ADMIN", "CONSULTANT", "RECRUITMENT_ADMIN", "CONTENT_ADMIN", "REPORTING_ADMIN"], writeRoles: ["SUPER_ADMIN", "CONSULTANT", "RECRUITMENT_ADMIN", "CONTENT_ADMIN", "REPORTING_ADMIN"] },
     { id: "website_visitors", label: "Live Website Visitors", shortLabel: "Visitors", icon: "chart", desc: "Real-time mobile views, sources & WhatsApp taps", group: "Executive", roles: ["SUPER_ADMIN", "CONSULTANT", "REPORTING_ADMIN"], writeRoles: ["SUPER_ADMIN"] },
@@ -1526,7 +1527,7 @@
           admin: state.admin,
           showToast,
           onCloudUpdated: () => {
-            if (["invoices", "quotations", "service_proposal", "service_agreement", "terms_pdf"].includes(state.activeModule)) {
+            if (["invoices", "quotations", "service_proposal", "service_agreement", "shareholder_agreement", "terms_pdf"].includes(state.activeModule)) {
               renderActiveModule();
             }
           }
@@ -2088,6 +2089,16 @@
         })
       );
     }
+    if (allowedIds.has("shareholder_agreement")) {
+      quickButtons.push(
+        el("button", {
+          className: "btn btn-gold",
+          type: "button",
+          text: "Shareholder Agreement (PDF)",
+          onClick: () => setModule("shareholder_agreement")
+        })
+      );
+    }
     if (allowedIds.has("terms_pdf")) {
       quickButtons.push(
         el("button", {
@@ -2245,7 +2256,7 @@
       {
         eyebrow: "Daily Operations",
         title: "Revenue, Invoices, Quotes & Leads",
-        ids: ["website_visitors", "growth_hub", "invoices", "quotations", "service_proposal", "service_agreement", "terms_pdf", "enquiries", "users", "vacancies", "applications", "candidates", "cvs"]
+        ids: ["website_visitors", "growth_hub", "invoices", "quotations", "service_proposal", "service_agreement", "shareholder_agreement", "terms_pdf", "enquiries", "users", "vacancies", "applications", "candidates", "cvs"]
       }
     ];
 
@@ -8639,6 +8650,7 @@
       { id: "quotations", label: "Quotations (PDF)" },
       { id: "service_proposal", label: "Service Proposal Checklist (PDF)" },
       { id: "service_agreement", label: "Staffing Service Agreement (PDF)" },
+      { id: "shareholder_agreement", label: "Shareholder Agreement (PDF)" },
       { id: "terms_pdf", label: "Terms & Conditions (PDF)" }
     ].filter((it) => allowedIds.has(it.id));
     if (items.length < 2) return;
@@ -8761,6 +8773,29 @@
     );
   }
 
+  function renderShareholderAgreementLauncher(container) {
+    renderPdfStudiosQuickStrip(container, "shareholder_agreement");
+    if (window.MilaBillingCloudSync && typeof window.MilaBillingCloudSync.renderCloudStatusBanner === "function") {
+      window.MilaBillingCloudSync.renderCloudStatusBanner(container, el, {
+        onRefreshView: () => renderActiveModule()
+      });
+    }
+    const studioHost = el("div");
+    container.appendChild(studioHost);
+    if (window.MilaShareholderStudio && typeof window.MilaShareholderStudio.render === "function") {
+      window.MilaShareholderStudio.render(studioHost, {
+        showToast,
+        defaultLogoPath: "./icon-192.png"
+      });
+      return;
+    }
+    renderModuleHeader(
+      studioHost,
+      "MILA Shareholder & Partnership Agreement (PDF)",
+      "Reload this page to load the MILA Shareholder & Partnership Agreement Studio."
+    );
+  }
+
   function renderTermsPdfLauncher(container) {
     renderPdfStudiosQuickStrip(container, "terms_pdf");
     if (window.MilaBillingCloudSync && typeof window.MilaBillingCloudSync.renderCloudStatusBanner === "function") {
@@ -8801,6 +8836,7 @@
       case "quotations": renderClientQuotationsLauncher(container); break;
       case "service_proposal": renderServiceProposalLauncher(container); break;
       case "service_agreement": renderServiceAgreementLauncher(container); break;
+      case "shareholder_agreement": renderShareholderAgreementLauncher(container); break;
       case "terms_pdf": renderTermsPdfLauncher(container); break;
       case "growth_hub":
         if (window.MilaAdminIntegrations) {
