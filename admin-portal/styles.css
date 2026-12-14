@@ -3450,10 +3450,20 @@ body.is-offline .live-micro-pill .live-dot {
 .mila-prop-work-title {
   font-size: 14px !important;
   font-weight: 800 !important;
+  line-height: 1.35 !important;
   color: #161513 !important;
   width: 100%;
   padding: 2px 4px !important;
   letter-spacing: 0.2px;
+  resize: none;
+  overflow: hidden;
+  background: transparent !important;
+  border: 1px solid transparent !important;
+}
+
+.mila-prop-work-title:focus {
+  border-color: rgba(181, 149, 98, 0.55) !important;
+  background: rgba(255, 255, 255, 0.65) !important;
 }
 
 .mila-prop-work-desc {
@@ -3524,17 +3534,76 @@ body.is-offline .live-micro-pill .live-dot {
   transform: rotate(45deg);
 }
 
-.mila-prop-delbtn {
-  border: none;
-  background: rgba(185, 55, 55, 0.1);
-  color: #9e2d2d;
-  width: 24px;
-  height: 24px;
+.mila-prop-hidebtn {
+  border: 1px solid rgba(158, 45, 45, 0.35);
+  background: rgba(185, 55, 55, 0.08);
+  color: #8f2a2a;
+  padding: 3px 8px;
   border-radius: 6px;
-  font-size: 16px;
-  line-height: 1;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.2;
   cursor: pointer;
   flex-shrink: 0;
+}
+
+.mila-prop-hidebtn:hover {
+  background: rgba(185, 55, 55, 0.16);
+}
+
+.mila-prop-hiddenbar {
+  margin-top: 8px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  border: 1px dashed #b59562;
+  background: rgba(201, 168, 106, 0.12);
+}
+
+.mila-prop-hiddenbar-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.mila-prop-hiddenbar-lbl {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #5c4623;
+}
+
+.mila-prop-restoreall-btn {
+  border: 1px solid #9c793e;
+  background: #171614;
+  color: #f3e0b8;
+  padding: 4px 10px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.mila-prop-hiddenchips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.mila-prop-hiddenchip {
+  border: 1px solid #bfa06b;
+  background: #ffffff;
+  color: #2f281f;
+  padding: 4px 9px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.mila-prop-hiddenchip:hover {
+  background: #f5ebd6;
 }
 
 .mila-prop-addbtn {

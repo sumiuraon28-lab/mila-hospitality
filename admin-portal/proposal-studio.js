@@ -166,53 +166,69 @@
     return {};
   }
 
-  function buildCategoriesFromTemplates(enabledKeys) {
+  function buildItemsForCategory(catKey) {
     const src = getSourceTemplates();
+    const tpl = src[catKey];
+    const rawItems = tpl && Array.isArray(tpl.items) ? tpl.items : [];
+    return rawItems.map((it, idx) => ({
+      id: uid(),
+      num: idx + 1,
+      title: it.title || `${idx + 1}. Service Item`,
+      description: it.description || "",
+      selected: false,
+      hidden: false
+    }));
+  }
+
+  function buildCategoriesFromTemplates(enabledKeys) {
     const set = Array.isArray(enabledKeys) && enabledKeys.length ? new Set(enabledKeys) : null;
-    return CATEGORY_META.map((meta) => {
-      const tpl = src[meta.key];
-      const rawItems = tpl && Array.isArray(tpl.items) ? tpl.items : [];
-      return {
-        id: uid(),
-        key: meta.key,
-        code: meta.code,
-        title: meta.title,
-        subtitle: meta.subtitle,
-        sac: meta.sac,
-        included: set ? set.has(meta.key) : true,
-        items: rawItems.map((it, idx) => ({
-          id: uid(),
-          num: idx + 1,
-          title: it.title || `${idx + 1}. Service Item`,
-          description: it.description || "",
-          selected: false
-        }))
-      };
-    });
+    return CATEGORY_META.map((meta) => ({
+      id: uid(),
+      key: meta.key,
+      code: meta.code,
+      title: meta.title,
+      subtitle: meta.subtitle,
+      sac: meta.sac,
+      included: set ? set.has(meta.key) : true,
+      items: buildItemsForCategory(meta.key)
+    }));
+  }
+
+  function formatDisplayHeadline(rawTitle, displayNum) {
+    const cleaned = String(rawTitle || "").trim().replace(/^\d+\.\s*/, "");
+    return cleaned ? `${displayNum}. ${cleaned}` : `${displayNum}. Scope Item`;
   }
 
   function countStats(draft) {
     const cats = Array.isArray(draft.categories) ? draft.categories : [];
     const includedCats = cats.filter((c) => c.included !== false);
     let totalWorks = 0;
+    let hiddenWorks = 0;
     let selectedWorks = 0;
     includedCats.forEach((c) => {
       const items = Array.isArray(c.items) ? c.items : [];
-      totalWorks += items.length;
-      items.forEach((it) => { if (it.selected) selectedWorks += 1; });
+      items.forEach((it) => {
+        if (it.hidden) {
+          hiddenWorks += 1;
+        } else {
+          totalWorks += 1;
+          if (it.selected) selectedWorks += 1;
+        }
+      });
     });
     return {
       includedCategories: includedCats.length,
       totalCategories: cats.length,
       totalWorks,
+      hiddenWorks,
       selectedWorks
     };
   }
 
-  function autoSizeTextarea(ta) {
+  function autoSizeTextarea(ta, minHeight) {
     if (!ta) return;
     ta.style.height = "auto";
-    ta.style.height = Math.max(48, ta.scrollHeight + 2) + "px";
+    ta.style.height = Math.max(minHeight || 48, ta.scrollHeight + 2) + "px";
   }
 
   // =========================================================================
@@ -671,7 +687,7 @@
     const activeCategories = (prop.categories || []).filter((c) => c.included !== false);
 
     activeCategories.forEach((cat, catIdx) => {
-      const catItems = Array.isArray(cat.items) ? cat.items : [];
+      const catItems = (Array.isArray(cat.items) ? cat.items : []).filter((it) => !it.hidden);
       if (!catItems.length) return;
 
       ensureSpace(170);
@@ -723,7 +739,7 @@
       catItems.forEach((it, itemIdx) => {
         const workNum = itemIdx + 1;
         ctx.font = "700 16px 'Plus Jakarta Sans', Arial, sans-serif";
-        const headLines = wrapCanvasText(ctx, it.title || `${workNum}. Scope Item`, textColW);
+        const headLines = wrapCanvasText(ctx, formatDisplayHeadline(it.title, workNum), textColW);
 
         ctx.font = "400 14px 'Plus Jakarta Sans', Arial, sans-serif";
         const descLines = (it.description || "").trim()
@@ -1045,27 +1061,49 @@
 
     function selectSingleDivision(catKey) {
       const meta = CATEGORY_META.find((m) => m.key === catKey);
-      if (!state.draft) state.draft = createBlankDraft([catKey]);
-      else {
-        state.draft.categories.forEach((c) => { c.included = c.key === catKey; });
-        if (meta) {
-          state.draft.documentTitle = `${meta.title} — SERVICE SELECTION PROPOSAL`;
-          state.draft.subtitle = `${meta.subtitle} — Tick required work sections to receive your tailored quotation`;
-        }
+      if (!state.draft) {
+        state.draft = createBlankDraft([catKey]);
+      } else {
+        // Always restore a fresh, complete list of all works for the selected division so nothing stays missing/hidden
+        state.draft.categories = buildCategoriesFromTemplates([catKey]);
+      }
+      if (meta) {
+        state.draft.documentTitle = `${meta.title} — SERVICE SELECTION PROPOSAL`;
+        state.draft.subtitle = `${meta.subtitle} — Tick required work sections to receive your tailored quotation`;
       }
       persistDraft();
       render();
-      notify(`Loaded ${meta ? meta.title : "service list"} with full bullet deliverables!`);
+      const loadedCat = state.draft.categories.find((c) => c.key === catKey);
+      const count = loadedCat && Array.isArray(loadedCat.items) ? loadedCat.items.length : 0;
+      notify(`Loaded all ${count} works for ${meta ? meta.title : "service list"}!`);
     }
 
     function selectAllDivisions() {
-      if (!state.draft) state.draft = createBlankDraft();
-      state.draft.categories.forEach((c) => { c.included = true; });
+      if (!state.draft) {
+        state.draft = createBlankDraft();
+      } else {
+        state.draft.categories = buildCategoriesFromTemplates();
+      }
       state.draft.documentTitle = "HOSPITALITY CONSULTANCY SERVICE SELECTION PROPOSAL";
       state.draft.subtitle = "Complete Master Service List (All 6 Divisions) — Tick required sections to receive your tailored quotation";
       persistDraft();
       render();
-      notify("Loaded all 6 MILA Consultancy Divisions (68 numbered work sections)!");
+      notify("Loaded all 6 MILA Consultancy Divisions (68 full numbered work sections)!");
+    }
+
+    function showAllHiddenWorks() {
+      if (!state.draft) return;
+      (state.draft.categories || []).forEach((cat) => {
+        const fresh = buildItemsForCategory(cat.key);
+        if (fresh.length && (cat.items || []).length < fresh.length) {
+          cat.items = fresh;
+        } else {
+          (cat.items || []).forEach((it) => { it.hidden = false; });
+        }
+      });
+      persistDraft();
+      render();
+      notify("All hidden works restored and visible on the proposal!");
     }
 
     function clearAllTicks() {
@@ -1085,7 +1123,7 @@
       (d.categories || []).forEach((cat) => {
         if (cat.included === false) return;
         (cat.items || []).forEach((it) => {
-          if (it.selected) {
+          if (!it.hidden && it.selected) {
             selectedItems.push({
               id: "item_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 6),
               title: it.title || "Consultancy Work",
@@ -1317,7 +1355,9 @@
               text: "Exact detailed bullet-point work list (No prices, no GST, no invoice totals). Pick 1 division or combine all 6, send PDF to the owner, then tick their chosen work numbers to build a Quotation in 1 click."
             }),
             el("strong", {
-              text: `${stats.includedCategories}/${stats.totalCategories} Divisions  •  ${stats.totalWorks} Numbered Works  •  ${stats.selectedWorks} Ticked`
+              text: `${stats.includedCategories}/${stats.totalCategories} Divisions  •  ${stats.totalWorks} Visible Works` +
+                (stats.hiddenWorks > 0 ? ` (${stats.hiddenWorks} Hidden)` : "") +
+                `  •  ${stats.selectedWorks} Ticked`
             })
           ])
         );
@@ -1495,6 +1535,10 @@
         );
       } else {
         visibleCategories.forEach((cat) => {
+          const allItems = Array.isArray(cat.items) ? cat.items : [];
+          const visibleItems = allItems.filter((it) => !it.hidden);
+          const hiddenItems = allItems.filter((it) => it.hidden);
+
           const catBox = el("section", { className: "mila-prop-cat" }, [
             el("div", { className: "mila-prop-cat-head" }, [
               el("span", { className: "mila-prop-cat-num", text: cat.code }),
@@ -1512,7 +1556,7 @@
                   onInput: (e) => { cat.subtitle = e.target.value; persistDraft(); }
                 })
               ]),
-              el("span", { className: "mila-prop-cat-count", text: `${(cat.items || []).length} WORKS` })
+              el("span", { className: "mila-prop-cat-count", text: `${visibleItems.length} WORKS` })
             ]),
             // Table Header Strip matching PDF
             el("div", { className: "mila-prop-tblhead" }, [
@@ -1524,7 +1568,20 @@
 
           const listWrap = el("div", { className: "mila-prop-items" });
 
-          (cat.items || []).forEach((it, idx) => {
+          visibleItems.forEach((it, idx) => {
+            const displayNum = idx + 1;
+            const titleTa = el("textarea", {
+              className: "mila-p-textarea mila-prop-work-title",
+              rows: 1,
+              value: formatDisplayHeadline(it.title, displayNum),
+              placeholder: `${displayNum}. WORK SECTION HEADLINE`,
+              onInput: (e) => {
+                it.title = e.target.value;
+                autoSizeTextarea(e.target, 28);
+                persistDraft();
+              }
+            });
+
             const descTa = el("textarea", {
               className: "mila-p-textarea mila-prop-work-desc",
               rows: Math.max(3, String(it.description || "").split("\n").length),
@@ -1532,7 +1589,7 @@
               placeholder: "• Enter bullet points of work...",
               onInput: (e) => {
                 it.description = e.target.value;
-                autoSizeTextarea(e.target);
+                autoSizeTextarea(e.target, 48);
                 persistDraft();
               }
             });
@@ -1540,15 +1597,9 @@
             const row = el("div", {
               className: "mila-prop-workrow" + (idx % 2 === 1 ? " is-alt" : "") + (it.selected ? " is-selected" : "")
             }, [
-              el("div", { className: "mila-prop-worknum", text: String(idx + 1) }),
+              el("div", { className: "mila-prop-worknum", text: String(displayNum) }),
               el("div", { className: "mila-prop-workbody" }, [
-                el("input", {
-                  className: "mila-p-input mila-prop-work-title",
-                  type: "text",
-                  value: it.title || "",
-                  placeholder: `${idx + 1}. WORK SECTION HEADLINE`,
-                  onInput: (e) => { it.title = e.target.value; persistDraft(); }
-                }),
+                titleTa,
                 descTa
               ]),
               el("div", { className: "mila-prop-workright" }, [
@@ -1567,21 +1618,62 @@
                 !state.cleanPreview
                   ? el("button", {
                       type: "button",
-                      className: "mila-prop-delbtn editor-only",
-                      title: "Remove work section",
-                      text: "×",
+                      className: "mila-prop-hidebtn editor-only",
+                      title: "Hide this work from the paper & PDF (can be restored anytime)",
+                      text: "Hide",
                       onClick: () => {
-                        cat.items.splice(idx, 1);
+                        it.hidden = true;
+                        it.selected = false;
                         persistDraft();
                         render();
+                        notify("Hidden from paper & PDF — tap it below anytime to restore, or reload division for all works.");
                       }
                     })
                   : null
               ])
             ]);
             listWrap.appendChild(row);
-            requestAnimationFrame(() => autoSizeTextarea(descTa));
+            requestAnimationFrame(() => {
+              autoSizeTextarea(titleTa, 28);
+              autoSizeTextarea(descTa, 48);
+            });
           });
+
+          if (!state.cleanPreview && hiddenItems.length > 0) {
+            listWrap.appendChild(
+              el("div", { className: "mila-prop-hiddenbar editor-only" }, [
+                el("div", { className: "mila-prop-hiddenbar-top" }, [
+                  el("span", {
+                    className: "mila-prop-hiddenbar-lbl",
+                    text: `Hidden from Paper & PDF (${hiddenItems.length}) — Tap any item to bring it back:`
+                  }),
+                  el("button", {
+                    type: "button",
+                    className: "mila-prop-restoreall-btn",
+                    text: `Show All ${allItems.length} Works`,
+                    onClick: () => {
+                      allItems.forEach((h) => { h.hidden = false; });
+                      persistDraft();
+                      render();
+                      notify(`Restored all ${allItems.length} works under ${cat.title}!`);
+                    }
+                  })
+                ]),
+                el("div", { className: "mila-prop-hiddenchips" }, hiddenItems.map((h) =>
+                  el("button", {
+                    type: "button",
+                    className: "mila-prop-hiddenchip",
+                    text: `+ Show: ${String(h.title || "Work").slice(0, 44)}`,
+                    onClick: () => {
+                      h.hidden = false;
+                      persistDraft();
+                      render();
+                    }
+                  })
+                ))
+              ])
+            );
+          }
 
           if (!state.cleanPreview) {
             listWrap.appendChild(
@@ -1590,13 +1682,14 @@
                 className: "mila-prop-addbtn editor-only",
                 text: `+ Add New Work Section under ${cat.title}`,
                 onClick: () => {
-                  const nextNum = (cat.items || []).length + 1;
+                  const nextNum = visibleItems.length + 1;
                   cat.items.push({
                     id: uid(),
                     num: nextNum,
                     title: `${nextNum}. CUSTOM WORK SECTION`,
                     description: "• Deliverable item 1.\n• Deliverable item 2.",
-                    selected: false
+                    selected: false,
+                    hidden: false
                   });
                   persistDraft();
                   render();
@@ -1760,7 +1853,19 @@
 
     const active = loadJson(STORAGE_KEYS.ACTIVE_DRAFT, null);
     const hasDetailedItems = active && Array.isArray(active.categories) && active.categories.some((c) => Array.isArray(c.items) && c.items.length > 0 && typeof c.items[0].description === "string");
-    state.draft = hasDetailedItems ? active : createBlankDraft();
+    if (hasDetailedItems) {
+      // Auto-heal any standard division that previously had items permanently deleted via old × button
+      active.categories.forEach((cat) => {
+        const masterItems = buildItemsForCategory(cat.key);
+        if (masterItems.length && (!Array.isArray(cat.items) || cat.items.length < masterItems.length)) {
+          cat.items = masterItems;
+        }
+      });
+      state.draft = active;
+      persistDraft();
+    } else {
+      state.draft = createBlankDraft();
+    }
     render();
   }
 
