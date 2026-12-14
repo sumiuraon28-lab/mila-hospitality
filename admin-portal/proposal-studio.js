@@ -3,10 +3,9 @@
 
   const STORAGE_KEYS = {
     BUSINESS: "mila_invoice_business_v1",
-    CLIENTS: "mila_invoice_clients_v1",
-    PROPOSALS: "mila_service_proposal_records_v1",
+    PROPOSALS: "mila_service_proposal_records_v2",
     SEQ: "mila_service_proposal_seq_v1",
-    ACTIVE_DRAFT: "mila_service_proposal_active_draft_v1",
+    ACTIVE_DRAFT: "mila_service_proposal_active_draft_v2",
     ACTIVE_QUOTE_DRAFT: "mila_quotation_active_draft_v1"
   };
 
@@ -25,14 +24,14 @@
   };
 
   const DEFAULT_INTRO_NOTE =
-    "Thank you for connecting with MILA Hospitality Consultant. Below is our complete hospitality consultancy, pre-opening, operations, training, and recruitment service checklist.\n\n" +
-    "Kindly review the list and tick (✓) the services you require for your venue — or simply reply with the section numbers on WhatsApp (+91 91879 42421) or Email (info@milahospitalityconsultant.in). Based on your exact selection, we will prepare a customised commercial quotation tailored to your project.";
+    "Thank you for connecting with MILA Hospitality Consultant. Below is our detailed Scope of Work & Service Selection Proposal covering each numbered work section and its complete deliverables.\n\n" +
+    "Kindly review the work list and tick (✓) the checkboxes for the sections you require for your venture — or reply with the work numbers on WhatsApp (+91 91879 42421) or Email (info@milahospitalityconsultant.in). Based on your exact selection, we will prepare a customised commercial quotation.";
 
   const DEFAULT_NEXT_STEPS =
-    "1. Tick (✓) the checkboxes next to the services you want — or note the item codes (e.g., 1.1, 3.4, 5.5).\n" +
-    "2. Add any custom requirements, target opening date, or seating capacity in the Owner Notes box below.\n" +
-    "3. Share this marked PDF back via WhatsApp (+91 91879 42421) or Email (info@milahospitalityconsultant.in).\n" +
-    "4. MILA Hospitality Consultant will send a tailored, transparent quotation strictly for your selected services.";
+    "1. Review the numbered headlines and detailed work list above, and tick (✓) the services you require.\n" +
+    "2. Add any custom requirements, seating capacity, or target launch date in the Owner Notes section below.\n" +
+    "3. Share your marked proposal back via WhatsApp (+91 91879 42421) or Email (info@milahospitalityconsultant.in).\n" +
+    "4. MILA Hospitality Consultant will send a tailored quotation strictly for the services you have chosen.";
 
   const VENUE_TYPE_OPTIONS = [
     "",
@@ -45,151 +44,54 @@
     "Nightclub / Hospitality Group"
   ];
 
-  // Master Catalog: All 6 MILA Consultancy Pillars (68 Services) — No Pricing Shown
-  const MASTER_CATEGORIES = [
+  const CATEGORY_META = [
     {
       key: "bar_preopening",
       code: "01",
-      title: "Complete Bar Pre-Opening Consultancy",
-      subtitle: "From Concept to Grand Opening — end-to-end bar planning, setup & launch management",
-      items: [
-        { code: "1.1", title: "Concept Development & Project Planning", summary: "Requirement assessment, site feasibility, concept positioning, seating plan, timeline & budget." },
-        { code: "1.2", title: "Layout & Infrastructure Coordination", summary: "Bar counter & kitchen workflow, guest seating, storage/liquor store, MEP & architect coordination." },
-        { code: "1.3", title: "Bar & Kitchen Setup", summary: "Equipment lists, BOQ specifications, glassware/crockery selection, vendor comparison & installation testing." },
-        { code: "1.4", title: "Food & Beverage Menu Development", summary: "Food, cocktail & mocktail menus, spirits selection, standardised recipes, costing & menu engineering." },
-        { code: "1.5", title: "Manpower Planning & Recruitment", summary: "Departmental manpower chart, org structure, JDs, salary benchmarks, shortlisting & onboarding." },
-        { code: "1.6", title: "Staff Training & Development", summary: "Grooming, guest etiquette, bar/cocktail prep, POS billing, upselling, complaint handling & opening/closing." },
-        { code: "1.7", title: "Operational SOP & System Development", summary: "Bar/kitchen/service SOPs, liquor & food stock reconciliation, purchase/cash procedures & checklists." },
-        { code: "1.8", title: "Vendor Sourcing & Procurement Coordination", summary: "F&B vendors, authorised liquor supply channels, consumables, uniforms, glassware & opening stock." },
-        { code: "1.9", title: "Licence & Compliance Coordination", summary: "Statutory licence checklist, coordination with legal/compliance professionals & readiness tracking." },
-        { code: "1.10", title: "Pre-Opening & Launch Management", summary: "Equipment trials, menu testing, POS trials, mock service, soft-opening & grand-opening handover." },
-        { code: "1.11", title: "Post-Opening Operational Support", summary: "Initial 30-day operational monitoring, staff feedback, wastage/cost review & sales improvement." }
-      ]
+      shortLabel: "Pre-Opening: Complete Bar (11 Works)",
+      title: "COMPLETE BAR PRE-OPENING CONSULTANCY",
+      subtitle: "From Concept to Grand Opening — We Make It Happen",
+      sac: "998311"
     },
     {
       key: "restaurant_cafe",
       code: "02",
-      title: "Restaurant & Café Development Consultancy",
-      subtitle: "Complete restaurant & café concept, kitchen engineering, coffee program & grand opening",
-      items: [
-        { code: "2.1", title: "Concept Development & Business Planning", summary: "Site assessment, cuisine selection, brand positioning, competitor study, budget & execution timeline." },
-        { code: "2.2", title: "Space Planning & Layout Coordination", summary: "Seating, cooking/prep stations, stewarding, cold/dry storage, exhaust/ventilation & interior coordination." },
-        { code: "2.3", title: "Kitchen Development & Equipment Planning", summary: "Kitchen BOQ, cooking ranges, chillers, prep tables, exhaust systems, crockery & vendor procurement." },
-        { code: "2.4", title: "Menu Development & Engineering", summary: "Full food & café menus, signature dishes, standardised recipes, yield/portion control & pricing." },
-        { code: "2.5", title: "Coffee & Beverage Program Development", summary: "Espresso/speciality menu, coffee machine specs, bean sourcing, barista training & beverage costing." },
-        { code: "2.6", title: "Manpower Planning & Recruitment", summary: "Chefs, baristas, managers, captains, stewards, cashiers & housekeeping hiring & onboarding." },
-        { code: "2.7", title: "Staff Training & Development", summary: "Food safety, plating standards, table service sequence, POS billing, upselling & hospitality etiquette." },
-        { code: "2.8", title: "Operational SOP & Management Systems", summary: "Kitchen & service SOPs, daily stock/wastage control, FIFO, checklists & management reporting." },
-        { code: "2.9", title: "Vendor Sourcing & Procurement Coordination", summary: "Raw materials, packaging, disposables, uniforms, cleaning supplies & opening stock planning." },
-        { code: "2.10", title: "Branding & Customer Experience Coordination", summary: "Menu presentation, service touchpoints, takeaway packaging & overall dining atmosphere alignment." },
-        { code: "2.11", title: "Licence & Statutory Compliance Coordination", summary: "FSSAI, fire, municipal & operational compliance checklist coordination with client's legal team." },
-        { code: "2.12", title: "Pre-Opening & Launch Management", summary: "Kitchen trials, food tasting, mock service runs, soft-opening supervision & grand-opening support." },
-        { code: "2.13", title: "Post-Opening Operational Support", summary: "Post-launch quality audits, food cost tracking, staff coaching & profitability optimisation." }
-      ]
+      shortLabel: "Restaurant & Café Dev (13 Works)",
+      title: "RESTAURANT & CAFÉ DEVELOPMENT CONSULTANCY",
+      subtitle: "From Concept Development to Grand Opening",
+      sac: "998311"
     },
     {
       key: "bar_beverage",
       code: "03",
-      title: "Bar & Beverage Consultancy",
-      subtitle: "Dedicated cocktail innovation, speed-bar ergonomics, pour-cost control & bar turnaround",
-      items: [
-        { code: "3.1", title: "Bar Concept & Beverage Strategy", summary: "Bar identity, target guest profiling, theme positioning & profitable beverage category strategy." },
-        { code: "3.2", title: "Bar Layout & Workflow Planning", summary: "Speed-rail ergonomics, ice/sink/garnish stations, back-bar display & fast bartender movement." },
-        { code: "3.3", title: "Bar Equipment & Tool Consultancy", summary: "Ice machines, under-counter chillers, blenders, bar tools, glassware selection & vendor BOQs." },
-        { code: "3.4", title: "Cocktail Menu Development & Innovation", summary: "Signature cocktails, zero-proof mocktails, house syrups/infusions, garnishes & recipe cards." },
-        { code: "3.5", title: "Beverage Program Development", summary: "Curated spirits, beer, wine, coffee/tea & non-alcoholic portfolio aligned with outlet positioning." },
-        { code: "3.6", title: "Beverage Costing & Menu Engineering", summary: "Pour costing, selling price matrix, margin optimisation & high-profit drink placement." },
-        { code: "3.7", title: "Bar Manpower & Recruitment", summary: "Bar Manager, Head Mixologist, Bartender & Barback hiring, practical trials & staffing chart." },
-        { code: "3.8", title: "Bartender Training & Development", summary: "Pour accuracy, speed bartending, mixology techniques, glassware care, upselling & guest interaction." },
-        { code: "3.9", title: "Bar Operations & SOP Development", summary: "Opening/closing SOPs, prep checklists, shift handover, hygiene & responsible service standards." },
-        { code: "3.10", title: "Inventory & Cost Control Systems", summary: "Daily liquor par-stock, variance reconciliation, pilferage prevention & breakage/spoilage control." },
-        { code: "3.11", title: "Vendor Sourcing & Procurement", summary: "Authorised liquor channels, mixers, syrups, botanicals, bar consumables & glassware suppliers." },
-        { code: "3.12", title: "Beverage Branding & Guest Experience", summary: "Cocktail menu storytelling, signature serveware, bar presentation & guest engagement rituals." },
-        { code: "3.13", title: "Pre-Opening Bar Setup & Launch", summary: "Bar readiness inspection, cocktail tasting trials, dry runs, soft-launch & opening night control." },
-        { code: "3.14", title: "Existing Bar Audit & Operational Improvement", summary: "Full operational audit of running bars to fix pour-cost leakage, slow service & stagnant sales." }
-      ]
+      shortLabel: "Bar & Beverage Consultancy (14 Works)",
+      title: "BAR & BEVERAGE CONSULTANCY",
+      subtitle: "Crafting Exceptional Beverage Experiences & Profitable Bar Operations",
+      sac: "998311"
     },
     {
       key: "hospitality_training",
       code: "04",
-      title: "Hospitality Training & Staff Development",
-      subtitle: "Structured practical training programs for service, bar, barista, kitchen & management teams",
-      items: [
-        { code: "4.1", title: "Hospitality Fundamentals & Professionalism", summary: "Service mindset, workplace discipline, team communication & luxury hospitality attitude." },
-        { code: "4.2", title: "Personal Grooming & Hygiene", summary: "Uniform standards, personal grooming checklists, posture, body language & hygiene etiquette." },
-        { code: "4.3", title: "Guest Handling & Customer Service", summary: "Warm welcoming, seating protocol, VIP attention, complaint recovery & repeat-guest building." },
-        { code: "4.4", title: "Restaurant & Food Service Training", summary: "Sequence of service, order-taking, table setups, clearance etiquette & smooth FOH-BOH coordination." },
-        { code: "4.5", title: "Bar & Beverage Training", summary: "Spirits & wine knowledge, cocktail execution, pour consistency, bar speed & responsible service." },
-        { code: "4.6", title: "Barista & Café Training", summary: "Espresso calibration, milk texturing, café beverage consistency, machine care & counter service." },
-        { code: "4.7", title: "Kitchen Operations & Chef Development", summary: "Mise en place discipline, recipe adherence, plating consistency, station hygiene & waste reduction." },
-        { code: "4.8", title: "Supervisory & Management Training", summary: "Shift briefings, floor leadership, roster control, cost awareness & team accountability." },
-        { code: "4.9", title: "Sales, Upselling & Revenue Enhancement", summary: "Suggestive selling, high-margin pairing, average-check-value (APC) growth & menu mastery." },
-        { code: "4.10", title: "Food Safety & Operational Hygiene", summary: "Sanitation protocols, temperature control, cross-contamination prevention & kitchen safety." },
-        { code: "4.11", title: "SOPs & Workplace Discipline", summary: "Departmental checklists, attendance discipline, handover logs & consistent daily execution." },
-        { code: "4.12", title: "Practical On-the-Job Training", summary: "Live floor coaching, mock service simulations, hands-on bar/kitchen drills & real-time feedback." },
-        { code: "4.13", title: "Training Evaluation & Performance Assessment", summary: "Individual skill scorecards, practical tests, management report & follow-up refresher plan." }
-      ]
+      shortLabel: "Hospitality Training (13 Works)",
+      title: "HOSPITALITY TRAINING & STAFF DEVELOPMENT",
+      subtitle: "Developing People & Elevating Hospitality Standards",
+      sac: "999293"
     },
     {
       key: "operations_management",
       code: "05",
-      title: "Hospitality Operations Management",
-      subtitle: "Ongoing operational leadership, cost control, SOP enforcement & profitability turnaround",
-      items: [
-        { code: "5.1", title: "Daily Operations Management", summary: "Daily routines, opening/closing supervision & seamless front-of-house and back-of-house coordination." },
-        { code: "5.2", title: "Staff Management & Supervision", summary: "Duty allocation, shift scheduling, attendance/grooming discipline & clear departmental accountability." },
-        { code: "5.3", title: "Service Quality Management", summary: "Guest service standards, faster table/order workflows, complaint resolution & service consistency." },
-        { code: "5.4", title: "Kitchen & Bar Operations", summary: "Workflow optimisation, kitchen-bar-service sync, preparation standards & portion consistency." },
-        { code: "5.5", title: "Inventory & Cost Control", summary: "Stock/store systems, F&B cost monitoring, wastage & pilferage reduction & daily consumption reports." },
-        { code: "5.6", title: "SOP Development & Implementation", summary: "Custom operational SOP manuals, departmental checklists, hygiene/safety standards & audit logs." },
-        { code: "5.7", title: "Revenue & Business Performance", summary: "Daily sales tracking, menu movement analysis, fixing operational leaks & profit improvement plans." },
-        { code: "5.8", title: "Vendor & Purchase Coordination", summary: "Supplier planning, purchase controls, delivery quality verification & vendor performance tracking." },
-        { code: "5.9", title: "Guest Experience & Brand Standards", summary: "Brand standard compliance, review/feedback monitoring & customer retention strategies." },
-        { code: "5.10", title: "Operational Audits & Reporting", summary: "Periodic inspections, departmental gap analysis, corrective action plans & owner management reports." }
-      ]
+      shortLabel: "Operations Management (10 Works)",
+      title: "HOSPITALITY OPERATIONS MANAGEMENT",
+      subtitle: "Structured Systems, Trained Teams, Controlled Costs & Sustainable Profitability",
+      sac: "998311"
     },
     {
       key: "recruitment_talent",
       code: "06",
-      title: "Recruitment & Talent Acquisition Services",
-      subtitle: "End-to-end hospitality hiring for hotels, restaurants, cafés, bars & breweries",
-      items: [
-        { code: "6.1", title: "Manpower Requirement Assessment", summary: "Staffing needs audit, departmental headcount, job descriptions & optimal org structure." },
-        { code: "6.2", title: "Candidate Sourcing & Talent Acquisition", summary: "Targeted sourcing across hotels, restaurants, cafés, bars & breweries from verified talent pools." },
-        { code: "6.3", title: "Candidate Screening & Shortlisting", summary: "CV review, experience/skill verification, preliminary interviews & curated client shortlists." },
-        { code: "6.4", title: "Interview Coordination & Selection", summary: "Interview & practical trial scheduling, structured feedback & final selection support." },
-        { code: "6.5", title: "Hospitality-Specific Role Hiring", summary: "Executive/Sous/Commis Chefs, Managers, Bartenders, Mixologists, Baristas, F&B Service, Front Office & Support." },
-        { code: "6.6", title: "Offer & Joining Coordination", summary: "Salary negotiation support, offer roll-out follow-up & smooth joining date coordination." },
-        { code: "6.7", title: "Post-Placement Follow-Up", summary: "Joining confirmation, initial performance check-ins & replacement support as per agreed terms." }
-      ]
-    }
-  ];
-
-  const PRESETS = [
-    {
-      id: "all",
-      label: "All 6 Services (Complete Master List)",
-      keys: ["bar_preopening", "restaurant_cafe", "bar_beverage", "hospitality_training", "operations_management", "recruitment_talent"]
-    },
-    {
-      id: "bar_owner",
-      label: "Bar & Lounge Launch Pack",
-      keys: ["bar_preopening", "bar_beverage", "hospitality_training", "recruitment_talent"]
-    },
-    {
-      id: "rest_cafe",
-      label: "Restaurant & Café Launch Pack",
-      keys: ["restaurant_cafe", "hospitality_training", "operations_management", "recruitment_talent"]
-    },
-    {
-      id: "running_venue",
-      label: "Running Venue Upgrade Pack",
-      keys: ["bar_beverage", "hospitality_training", "operations_management", "recruitment_talent"]
-    },
-    {
-      id: "staff_training",
-      label: "Recruitment & Training Only",
-      keys: ["hospitality_training", "recruitment_talent"]
+      shortLabel: "Recruitment & Talent (7 Works)",
+      title: "RECRUITMENT & TALENT ACQUISITION SERVICES",
+      subtitle: "End-to-End Hospitality Hiring Across Kitchen, Bar, Service & Management",
+      sac: "998511"
     }
   ];
 
@@ -226,7 +128,7 @@
     try {
       window.localStorage.setItem(key, JSON.stringify(value));
     } catch {
-      // ignore quota errors
+      // ignore storage quota errors
     }
   }
 
@@ -257,45 +159,65 @@
     return node;
   }
 
-  function cloneCategories(enabledKeys) {
+  function getSourceTemplates() {
+    if (window.MilaInvoiceStudio && window.MilaInvoiceStudio.CONSULTANCY_TEMPLATES) {
+      return window.MilaInvoiceStudio.CONSULTANCY_TEMPLATES;
+    }
+    return {};
+  }
+
+  function buildCategoriesFromTemplates(enabledKeys) {
+    const src = getSourceTemplates();
     const set = Array.isArray(enabledKeys) && enabledKeys.length ? new Set(enabledKeys) : null;
-    return MASTER_CATEGORIES.map((cat) => ({
-      id: uid(),
-      key: cat.key,
-      code: cat.code,
-      title: cat.title,
-      subtitle: cat.subtitle,
-      included: set ? set.has(cat.key) : true,
-      items: cat.items.map((it) => ({
+    return CATEGORY_META.map((meta) => {
+      const tpl = src[meta.key];
+      const rawItems = tpl && Array.isArray(tpl.items) ? tpl.items : [];
+      return {
         id: uid(),
-        code: it.code,
-        title: it.title,
-        summary: it.summary,
-        selected: false
-      }))
-    }));
+        key: meta.key,
+        code: meta.code,
+        title: meta.title,
+        subtitle: meta.subtitle,
+        sac: meta.sac,
+        included: set ? set.has(meta.key) : true,
+        items: rawItems.map((it, idx) => ({
+          id: uid(),
+          num: idx + 1,
+          title: it.title || `${idx + 1}. Service Item`,
+          description: it.description || "",
+          selected: false
+        }))
+      };
+    });
   }
 
   function countStats(draft) {
     const cats = Array.isArray(draft.categories) ? draft.categories : [];
     const includedCats = cats.filter((c) => c.included !== false);
-    let totalItems = 0;
-    let selectedItems = 0;
+    let totalWorks = 0;
+    let selectedWorks = 0;
     includedCats.forEach((c) => {
       const items = Array.isArray(c.items) ? c.items : [];
-      totalItems += items.length;
-      items.forEach((it) => { if (it.selected) selectedItems += 1; });
+      totalWorks += items.length;
+      items.forEach((it) => { if (it.selected) selectedWorks += 1; });
     });
     return {
       includedCategories: includedCats.length,
       totalCategories: cats.length,
-      totalItems,
-      selectedItems
+      totalWorks,
+      selectedWorks
     };
   }
 
+  function autoSizeTextarea(ta) {
+    if (!ta) return;
+    ta.style.height = "auto";
+    ta.style.height = Math.max(48, ta.scrollHeight + 2) + "px";
+  }
+
   // =========================================================================
-  // PURE-JS 150-DPI MULTI-PAGE A4 PDF GENERATOR (Zero External CDN)
+  // PURE-JS 150-DPI MULTI-PAGE A4 PDF GENERATOR (Executive Bond Paper)
+  // Matches the exact MILA Quotation layout: # | HEADLINE & BULLET WORK LIST | SELECT [ ]
   // =========================================================================
   function loadImageSafe(src) {
     return new Promise((resolve) => {
@@ -312,8 +234,10 @@
     const rawLines = String(text || "").split(/\r?\n/);
     const out = [];
     rawLines.forEach((raw) => {
-      const words = raw.split(/\s+/).filter(Boolean);
-      if (!words.length) { out.push(""); return; }
+      const trimmed = raw.trim();
+      if (!trimmed) { out.push(""); return; }
+      const isBullet = /^[•\-*]/.test(trimmed);
+      const words = trimmed.split(/\s+/).filter(Boolean);
       let line = words[0];
       for (let i = 1; i < words.length; i += 1) {
         const candidate = line + " " + words[i];
@@ -321,7 +245,7 @@
           line = candidate;
         } else {
           out.push(line);
-          line = words[i];
+          line = (isBullet ? "   " : "") + words[i];
         }
       }
       out.push(line);
@@ -414,7 +338,7 @@
   }
 
   function canvasToJpegBytes(canvas) {
-    const jpegDataUrl = canvas.toDataURL("image/jpeg", 0.92);
+    const jpegDataUrl = canvas.toDataURL("image/jpeg", 0.91);
     const b64 = jpegDataUrl.split(",")[1];
     const binStr = atob(b64);
     const jpegBytes = new Uint8Array(binStr.length);
@@ -426,7 +350,7 @@
 
   function safePdfFileName(prop) {
     const ref = String(prop.proposalNumber || "MILA-PROPOSAL").replace(/[^A-Za-z0-9_-]+/g, "_");
-    const target = String(prop.propertyName || prop.ownerName || "Service_Selection_List").replace(/[^A-Za-z0-9_-]+/g, "_").slice(0, 32);
+    const target = String(prop.propertyName || prop.ownerName || "Service_Proposal_Checklist").replace(/[^A-Za-z0-9_-]+/g, "_").slice(0, 32);
     return `${ref}_${target}.pdf`;
   }
 
@@ -449,7 +373,7 @@
     const isBond = !biz || biz.paperStyle !== "classic";
     const M = isBond ? 86 : 76;
     const CW = W - M * 2;
-    const BOTTOM_LIMIT = H - (isBond ? 132 : 112);
+    const BOTTOM_LIMIT = H - (isBond ? 128 : 108);
 
     const logoImg = await loadImageSafe((biz && biz.logoDataUrl) || defaultLogoPath);
     const sigImg = await loadImageSafe(biz && biz.signatureDataUrl);
@@ -467,9 +391,8 @@
       c.fillStyle = grad;
       c.fillRect(0, 0, W, H);
 
-      // Subtle paper linen grain
       c.save();
-      c.strokeStyle = "rgba(181, 149, 98, 0.055)";
+      c.strokeStyle = "rgba(181, 149, 98, 0.05)";
       c.lineWidth = 1;
       for (let gx = 40; gx < W; gx += 48) {
         c.beginPath(); c.moveTo(gx, 0); c.lineTo(gx, H); c.stroke();
@@ -479,7 +402,6 @@
       }
       c.restore();
 
-      // Double gold frame
       c.save();
       c.strokeStyle = "#b59562";
       c.lineWidth = 2.6;
@@ -488,7 +410,6 @@
       c.lineWidth = 1.1;
       c.strokeRect(42, 42, W - 84, H - 84);
 
-      // Luxury corner brackets
       c.strokeStyle = "#916d35";
       c.lineWidth = 4;
       const cl = 26;
@@ -500,9 +421,8 @@
         c.stroke();
       });
 
-      // Center watermark
       if (logoImg) {
-        c.globalAlpha = 0.045;
+        c.globalAlpha = 0.042;
         const wmSize = 420;
         c.drawImage(logoImg, (W - wmSize) / 2, (H - wmSize) / 2 - 20, wmSize, wmSize);
       }
@@ -526,37 +446,35 @@
       }
 
       if (isContinuation) {
-        y = isBond ? 78 : 66;
+        y = isBond ? 76 : 64;
         ctx.save();
-        if (logoImg) {
-          ctx.drawImage(logoImg, M, y - 6, 40, 40);
-        }
+        if (logoImg) ctx.drawImage(logoImg, M, y - 6, 38, 38);
         ctx.fillStyle = "#161513";
-        ctx.font = "700 18px Georgia, serif";
-        ctx.fillText((biz.name || "MILA HOSPITALITY CONSULTANT").toUpperCase(), M + (logoImg ? 52 : 0), y + 14);
+        ctx.font = "700 17px Georgia, serif";
+        ctx.fillText((biz.name || "MILA HOSPITALITY CONSULTANT").toUpperCase(), M + (logoImg ? 48 : 0), y + 13);
         ctx.fillStyle = "#7a6646";
-        ctx.font = "600 12px 'Plus Jakarta Sans', Arial, sans-serif";
-        ctx.fillText("SERVICE SELECTION PROPOSAL  •  CONTINUED", M + (logoImg ? 52 : 0), y + 32);
+        ctx.font = "600 11.5px 'Plus Jakarta Sans', Arial, sans-serif";
+        ctx.fillText("SERVICE SELECTION PROPOSAL  •  CONTINUED", M + (logoImg ? 48 : 0), y + 30);
 
         ctx.textAlign = "right";
         ctx.fillStyle = "#8a6d3b";
         ctx.font = "700 13px 'Plus Jakarta Sans', Arial, sans-serif";
-        ctx.fillText(prop.proposalNumber || "MILA-PROP", W - M, y + 14);
+        ctx.fillText(prop.proposalNumber || "MILA-PROP", W - M, y + 13);
         ctx.fillStyle = "#665c4e";
         ctx.font = "500 12px 'Plus Jakarta Sans', Arial, sans-serif";
-        ctx.fillText(prop.propertyName || prop.ownerName || "Client Service Checklist", W - M, y + 32);
+        ctx.fillText(prop.propertyName || prop.ownerName || "Owner Service Selection List", W - M, y + 30);
         ctx.textAlign = "left";
 
         ctx.strokeStyle = "#d5be93";
         ctx.lineWidth = 1.2;
         ctx.beginPath();
-        ctx.moveTo(M, y + 48);
-        ctx.lineTo(W - M, y + 48);
+        ctx.moveTo(M, y + 46);
+        ctx.lineTo(W - M, y + 46);
         ctx.stroke();
         ctx.restore();
-        y += 72;
+        y += 66;
       } else {
-        y = isBond ? 76 : 60;
+        y = isBond ? 74 : 58;
       }
     }
 
@@ -566,11 +484,31 @@
       }
     }
 
+    function drawTableHeaderBar() {
+      const h = 38;
+      ctx.save();
+      drawRoundedRect(ctx, M, y, CW, h, 7);
+      ctx.fillStyle = "#171614";
+      ctx.fill();
+      ctx.strokeStyle = "#c9a86a";
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+
+      ctx.fillStyle = "#e8cea0";
+      ctx.font = "700 12.5px 'Plus Jakarta Sans', Arial, sans-serif";
+      ctx.fillText("#", M + 22, y + 24);
+      ctx.fillText("HEADLINE & DETAILED SCOPE OF WORK", M + 74, y + 24);
+      ctx.textAlign = "right";
+      ctx.fillText("SELECT [ ✓ ]", W - M - 18, y + 24);
+      ctx.textAlign = "left";
+      ctx.restore();
+      y += h + 6;
+    }
+
     // ---- PAGE 1 HEADER ----
     createFreshPage(false);
 
-    // Top brand header
-    const logoSize = 96;
+    const logoSize = 94;
     if (logoImg) {
       ctx.save();
       drawRoundedRect(ctx, M, y, logoSize, logoSize, 16);
@@ -585,93 +523,87 @@
 
     const bx = M + (logoImg ? logoSize + 22 : 0);
     ctx.fillStyle = "#161513";
-    ctx.font = "700 30px Georgia, serif";
-    ctx.fillText(biz.name || "MILA Hospitality Consultant", bx, y + 34);
+    ctx.font = "700 29px Georgia, serif";
+    ctx.fillText(biz.name || "MILA Hospitality Consultant", bx, y + 32);
 
     ctx.fillStyle = "#8a6d3b";
-    ctx.font = "700 13px 'Plus Jakarta Sans', Arial, sans-serif";
-    ctx.fillText((biz.tagline || "Luxury Hospitality Consultancy & Executive Recruitment").toUpperCase(), bx, y + 58);
+    ctx.font = "700 12.5px 'Plus Jakarta Sans', Arial, sans-serif";
+    ctx.fillText((biz.tagline || "Luxury Hospitality Consultancy & Executive Recruitment").toUpperCase(), bx, y + 56);
 
     ctx.fillStyle = "#4d463c";
-    ctx.font = "500 13.5px 'Plus Jakarta Sans', Arial, sans-serif";
-    const contactLine = [biz.phone, biz.email, biz.website].filter(Boolean).join("   •   ");
-    ctx.fillText(contactLine, bx, y + 82);
+    ctx.font = "500 13px 'Plus Jakarta Sans', Arial, sans-serif";
+    ctx.fillText([biz.phone, biz.email, biz.website].filter(Boolean).join("   •   "), bx, y + 80);
 
-    // Right Document Pill
-    const badgeW = 310;
+    const badgeW = 308;
     const badgeX = W - M - badgeW;
     ctx.save();
-    drawRoundedRect(ctx, badgeX, y + 2, badgeW, 92, 12);
+    drawRoundedRect(ctx, badgeX, y + 2, badgeW, 90, 12);
     ctx.fillStyle = "#171614";
     ctx.fill();
     ctx.strokeStyle = "#c9a86a";
     ctx.lineWidth = 1.6;
     ctx.stroke();
 
-    ctx.fillStyle = "#dfc28d";
-    ctx.font = "700 11.5px 'Plus Jakarta Sans', Arial, sans-serif";
     ctx.textAlign = "center";
-    ctx.fillText("CONSULTANCY PROPOSAL", badgeX + badgeW / 2, y + 26);
+    ctx.fillStyle = "#dfc28d";
+    ctx.font = "700 11px 'Plus Jakarta Sans', Arial, sans-serif";
+    ctx.fillText("CONSULTANCY PROPOSAL", badgeX + badgeW / 2, y + 25);
 
     ctx.fillStyle = "#ffffff";
-    ctx.font = "700 18px Georgia, serif";
-    ctx.fillText("SERVICE SELECTION LIST", badgeX + badgeW / 2, y + 52);
+    ctx.font = "700 17.5px Georgia, serif";
+    ctx.fillText("SERVICE SELECTION LIST", badgeX + badgeW / 2, y + 51);
 
     ctx.fillStyle = "#c9b592";
-    ctx.font = "600 12px 'Plus Jakarta Sans', Arial, sans-serif";
-    ctx.fillText(`${prop.proposalNumber || "MILA-PROP"}  •  ${formatDisplayDate(prop.date) || ""}`, badgeX + badgeW / 2, y + 76);
+    ctx.font = "600 11.5px 'Plus Jakarta Sans', Arial, sans-serif";
+    ctx.fillText(`${prop.proposalNumber || "MILA-PROP"}  •  ${formatDisplayDate(prop.date) || ""}`, badgeX + badgeW / 2, y + 74);
     ctx.textAlign = "left";
     ctx.restore();
 
-    y += 118;
+    y += 114;
 
-    // Gold divider
     ctx.strokeStyle = "#c9a86a";
     ctx.lineWidth = 2;
     ctx.beginPath();
     ctx.moveTo(M, y);
     ctx.lineTo(W - M, y);
     ctx.stroke();
-    y += 22;
+    y += 20;
 
-    // Document Headline Banner
+    // Document Headline
     ctx.fillStyle = "#181613";
-    ctx.font = "700 23px Georgia, serif";
-    const titleLines = wrapCanvasText(ctx, prop.documentTitle || "HOSPITALITY CONSULTANCY SERVICE SELECTION PROPOSAL", CW);
-    titleLines.forEach((ln) => {
+    ctx.font = "700 22px Georgia, serif";
+    wrapCanvasText(ctx, prop.documentTitle || "HOSPITALITY CONSULTANCY SERVICE SELECTION PROPOSAL", CW).forEach((ln) => {
       ctx.fillText(ln, M, y + 18);
-      y += 28;
+      y += 26;
     });
 
     if (prop.subtitle) {
       ctx.fillStyle = "#7a6136";
-      ctx.font = "600 14.5px 'Plus Jakarta Sans', Arial, sans-serif";
-      const subLines = wrapCanvasText(ctx, prop.subtitle, CW);
-      subLines.forEach((ln) => {
+      ctx.font = "600 14px 'Plus Jakarta Sans', Arial, sans-serif";
+      wrapCanvasText(ctx, prop.subtitle, CW).forEach((ln) => {
         ctx.fillText(ln, M, y + 12);
         y += 20;
       });
     }
-    y += 12;
+    y += 10;
 
     // ---- OWNER / PROJECT BRIEF CARD ----
-    const briefH = 128;
+    const briefH = 122;
     ctx.save();
     drawRoundedRect(ctx, M, y, CW, briefH, 10);
-    ctx.fillStyle = isBond ? "rgba(255,255,255,0.72)" : "#faf8f3";
+    ctx.fillStyle = isBond ? "rgba(255,255,255,0.74)" : "#faf8f3";
     ctx.fill();
     ctx.strokeStyle = "#d5be93";
     ctx.lineWidth = 1.4;
     ctx.stroke();
 
-    // Header bar of brief card
     ctx.fillStyle = "#181613";
-    drawRoundedRect(ctx, M, y, CW, 30, 10);
+    drawRoundedRect(ctx, M, y, CW, 29, 10);
     ctx.fill();
-    ctx.fillRect(M, y + 18, CW, 12);
+    ctx.fillRect(M, y + 17, CW, 12);
     ctx.fillStyle = "#e6cda0";
-    ctx.font = "700 12px 'Plus Jakarta Sans', Arial, sans-serif";
-    ctx.fillText("OWNER & VENTURE DETAILS  (Tick desired services below to receive a customised quotation)", M + 16, y + 20);
+    ctx.font = "700 11.5px 'Plus Jakarta Sans', Arial, sans-serif";
+    ctx.fillText("OWNER & VENTURE DETAILS  (Tick the numbered works you require — we will quote strictly for your selection)", M + 16, y + 19);
 
     const colW = (CW - 48) / 3;
     const fields = [
@@ -687,34 +619,34 @@
       const col = idx % 3;
       const row = Math.floor(idx / 3);
       const fx = M + 16 + col * (colW + 8);
-      const fy = y + 48 + row * 40;
+      const fy = y + 46 + row * 38;
       ctx.fillStyle = "#8a6d3b";
-      ctx.font = "700 10.5px 'Plus Jakarta Sans', Arial, sans-serif";
+      ctx.font = "700 10px 'Plus Jakarta Sans', Arial, sans-serif";
       ctx.fillText(f.label.toUpperCase(), fx, fy);
 
       if (f.value && f.value.trim()) {
         ctx.fillStyle = "#1c1a17";
-        ctx.font = "600 13.5px 'Plus Jakarta Sans', Arial, sans-serif";
-        ctx.fillText(f.value.trim().slice(0, 34), fx, fy + 19);
+        ctx.font = "600 13px 'Plus Jakarta Sans', Arial, sans-serif";
+        ctx.fillText(f.value.trim().slice(0, 34), fx, fy + 18);
       } else {
         ctx.strokeStyle = "#c8b798";
         ctx.lineWidth = 1;
         ctx.setLineDash([3, 3]);
         ctx.beginPath();
-        ctx.moveTo(fx, fy + 19);
-        ctx.lineTo(fx + colW - 14, fy + 19);
+        ctx.moveTo(fx, fy + 18);
+        ctx.lineTo(fx + colW - 14, fy + 18);
         ctx.stroke();
         ctx.setLineDash([]);
       }
     });
     ctx.restore();
-    y += briefH + 18;
+    y += briefH + 16;
 
-    // ---- INTRODUCTORY NOTE TO OWNER ----
+    // ---- INTRODUCTORY NOTE ----
     if ((prop.introNote || "").trim()) {
-      ctx.font = "400 14px 'Plus Jakarta Sans', Arial, sans-serif";
+      ctx.font = "400 13.5px 'Plus Jakarta Sans', Arial, sans-serif";
       const introLines = wrapCanvasText(ctx, prop.introNote.trim(), CW - 36);
-      const introBoxH = introLines.length * 20 + 26;
+      const introBoxH = introLines.length * 19.5 + 24;
       ensureSpace(introBoxH + 14);
 
       ctx.save();
@@ -725,37 +657,35 @@
       ctx.fillRect(M, y + 6, 5, introBoxH - 12);
 
       ctx.fillStyle = "#2b2722";
-      ctx.font = "400 14px 'Plus Jakarta Sans', Arial, sans-serif";
-      let iy = y + 24;
+      ctx.font = "400 13.5px 'Plus Jakarta Sans', Arial, sans-serif";
+      let iy = y + 23;
       introLines.forEach((ln) => {
         ctx.fillText(ln, M + 20, iy);
-        iy += 20;
+        iy += 19.5;
       });
       ctx.restore();
-      y += introBoxH + 20;
+      y += introBoxH + 18;
     }
 
-    // ---- SERVICE CHECKLIST CATEGORIES ----
+    // ---- RENDER EACH INCLUDED DIVISION WITH NUMBERED HEADLINES + FULL BULLET WORK LIST ----
     const activeCategories = (prop.categories || []).filter((c) => c.included !== false);
 
     activeCategories.forEach((cat, catIdx) => {
       const catItems = Array.isArray(cat.items) ? cat.items : [];
       if (!catItems.length) return;
 
-      // Ensure at least category banner + 1 item fits together
-      ensureSpace(128);
+      ensureSpace(170);
 
-      // Category Header Bar
-      const catBarH = cat.subtitle ? 56 : 42;
+      // Division Banner
+      const catBarH = cat.subtitle ? 58 : 44;
       ctx.save();
       drawRoundedRect(ctx, M, y, CW, catBarH, 9);
-      ctx.fillStyle = "#171614";
+      ctx.fillStyle = "#221f1b";
       ctx.fill();
       ctx.strokeStyle = "#c9a86a";
-      ctx.lineWidth = 1.4;
+      ctx.lineWidth = 1.6;
       ctx.stroke();
 
-      // Gold number pill
       drawRoundedRect(ctx, M + 12, y + 10, 44, catBarH - 20, 6);
       ctx.fillStyle = "#c9a86a";
       ctx.fill();
@@ -766,104 +696,127 @@
       ctx.textAlign = "left";
 
       ctx.fillStyle = "#f4e4c1";
-      ctx.font = "700 17px Georgia, serif";
-      ctx.fillText(String(cat.title || "").toUpperCase(), M + 68, y + (cat.subtitle ? 25 : 27));
+      ctx.font = "700 17.5px Georgia, serif";
+      ctx.fillText(String(cat.title || "").toUpperCase(), M + 68, y + (cat.subtitle ? 26 : 28));
 
       if (cat.subtitle) {
-        ctx.fillStyle = "#cfc3ad";
+        ctx.fillStyle = "#d5cab6";
         ctx.font = "400 12.5px 'Plus Jakarta Sans', Arial, sans-serif";
-        ctx.fillText(String(cat.subtitle).slice(0, 104), M + 68, y + 44);
+        ctx.fillText(String(cat.subtitle).slice(0, 102), M + 68, y + 46);
       }
 
-      // Right label: "TICK [ ] TO SELECT"
       ctx.textAlign = "right";
       ctx.fillStyle = "#dfc28d";
-      ctx.font = "700 11px 'Plus Jakarta Sans', Arial, sans-serif";
-      ctx.fillText(`${catItems.length} SERVICES  •  TICK [ ]`, W - M - 14, y + 25);
+      ctx.font = "700 11.5px 'Plus Jakarta Sans', Arial, sans-serif";
+      ctx.fillText(`${catItems.length} WORKS`, W - M - 16, y + 26);
       ctx.textAlign = "left";
       ctx.restore();
 
       y += catBarH + 8;
 
-      // Render each service checklist item
+      // Table Column Header Bar (# | HEADLINE & DETAILED SCOPE OF WORK | SELECT [ ✓ ])
+      drawTableHeaderBar();
+
+      const textColX = M + 74;
+      const textColW = CW - 166; // Leaves 74px on left for work # and 92px on right for checkbox
+
       catItems.forEach((it, itemIdx) => {
-        ctx.font = "700 14.5px 'Plus Jakarta Sans', Arial, sans-serif";
-        const titlePrefix = it.code ? `${it.code}  ` : "";
-        const itemTitleLines = wrapCanvasText(ctx, `${titlePrefix}${it.title || ""}`, CW - 76);
+        const workNum = itemIdx + 1;
+        ctx.font = "700 16px 'Plus Jakarta Sans', Arial, sans-serif";
+        const headLines = wrapCanvasText(ctx, it.title || `${workNum}. Scope Item`, textColW);
 
-        ctx.font = "400 13px 'Plus Jakarta Sans', Arial, sans-serif";
-        const summaryLines = it.summary ? wrapCanvasText(ctx, it.summary, CW - 76) : [];
+        ctx.font = "400 14px 'Plus Jakarta Sans', Arial, sans-serif";
+        const descLines = (it.description || "").trim()
+          ? wrapCanvasText(ctx, it.description.trim(), textColW)
+          : [];
 
-        const rowH = Math.max(44, itemTitleLines.length * 19 + summaryLines.length * 17 + 16);
-        ensureSpace(rowH + 6);
+        const headH = headLines.length * 22;
+        const bodyH = descLines.length * 21;
+        const rowH = Math.max(58, 20 + headH + (descLines.length ? 8 + bodyH : 0) + 16);
 
+        // If full row doesn't fit on current page, start fresh page & re-draw table header
+        if (y + rowH > BOTTOM_LIMIT && y > 220) {
+          createFreshPage(true);
+          drawTableHeaderBar();
+        }
+
+        // Draw row background (alternating crisp white & warm parchment, just like screenshot!)
+        const isEven = itemIdx % 2 === 0;
         ctx.save();
-        // Alternating soft card row
-        drawRoundedRect(ctx, M, y, CW, rowH, 7);
+        drawRoundedRect(ctx, M, y, CW, rowH, 6);
         ctx.fillStyle = it.selected
-          ? "rgba(201, 168, 106, 0.18)"
-          : (itemIdx % 2 === 0 ? (isBond ? "rgba(255,255,255,0.74)" : "#ffffff") : (isBond ? "rgba(247,240,226,0.62)" : "#faf8f4"));
+          ? "rgba(201, 168, 106, 0.16)"
+          : (isEven ? "rgba(255, 255, 255, 0.88)" : (isBond ? "rgba(246, 239, 224, 0.55)" : "#f9f7f2"));
         ctx.fill();
-        ctx.strokeStyle = it.selected ? "#b58d47" : "#e5d9c3";
+        ctx.strokeStyle = it.selected ? "#b58d47" : "#e5dac6";
         ctx.lineWidth = it.selected ? 1.5 : 1;
         ctx.stroke();
 
-        // Crisp Printable Checkbox [ ] or [✓]
-        const cbSize = 22;
-        const cbX = M + 16;
-        const cbY = y + Math.round((rowH - cbSize) / 2);
-        drawRoundedRect(ctx, cbX, cbY, cbSize, cbSize, 4);
+        // Left Serial Number (#) — exact visual match to screenshot
+        ctx.fillStyle = "#7a684c";
+        ctx.font = "700 16px 'Plus Jakarta Sans', Arial, sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText(String(workNum), M + 32, y + 34);
+        ctx.textAlign = "left";
+
+        // Bold Headline
+        let ty = y + 34;
+        ctx.fillStyle = "#161513";
+        ctx.font = "700 16px 'Plus Jakarta Sans', Arial, sans-serif";
+        headLines.forEach((ln) => {
+          ctx.fillText(ln, textColX, ty);
+          ty += 22;
+        });
+
+        // Full Bullet List of Work
+        if (descLines.length) {
+          ty += 6;
+          ctx.fillStyle = "#484239";
+          ctx.font = "400 14px 'Plus Jakarta Sans', Arial, sans-serif";
+          descLines.forEach((ln) => {
+            ctx.fillText(ln, textColX, ty);
+            ty += 21;
+          });
+        }
+
+        // Right Printable Selection Checkbox [ ] / [✓]
+        const cbSize = 26;
+        const cbX = W - M - 48;
+        const cbY = y + 18;
+        drawRoundedRect(ctx, cbX, cbY, cbSize, cbSize, 5);
         ctx.fillStyle = it.selected ? "#171614" : "#ffffff";
         ctx.fill();
         ctx.strokeStyle = it.selected ? "#b58d47" : "#8c744c";
-        ctx.lineWidth = 2;
+        ctx.lineWidth = 2.2;
         ctx.stroke();
 
         if (it.selected) {
           ctx.strokeStyle = "#ebd09c";
-          ctx.lineWidth = 2.8;
+          ctx.lineWidth = 3;
           ctx.lineCap = "round";
           ctx.lineJoin = "round";
           ctx.beginPath();
-          ctx.moveTo(cbX + 5, cbY + 11.5);
-          ctx.lineTo(cbX + 9.5, cbY + 16);
-          ctx.lineTo(cbX + 17, cbY + 6.5);
+          ctx.moveTo(cbX + 6, cbY + 13.5);
+          ctx.lineTo(cbX + 11, cbY + 18.5);
+          ctx.lineTo(cbX + 20, cbY + 7.5);
           ctx.stroke();
         }
-
-        // Item Title & Summary
-        let ty = y + 22;
-        ctx.fillStyle = "#181613";
-        ctx.font = "700 14.5px 'Plus Jakarta Sans', Arial, sans-serif";
-        itemTitleLines.forEach((ln) => {
-          ctx.fillText(ln, M + 52, ty);
-          ty += 19;
-        });
-
-        if (summaryLines.length) {
-          ctx.fillStyle = "#524a3f";
-          ctx.font = "400 13px 'Plus Jakarta Sans', Arial, sans-serif";
-          summaryLines.forEach((ln) => {
-            ctx.fillText(ln, M + 52, ty);
-            ty += 17;
-          });
-        }
         ctx.restore();
-        y += rowH + 5;
+
+        y += rowH + 6;
       });
 
-      y += 14;
+      y += 18;
     });
 
-    // ---- HOW TO PROCEED & OWNER SELECTION SIGN-OFF ----
+    // ---- HOW TO PROCEED & OWNER SIGN-OFF ----
     ctx.font = "400 13.5px 'Plus Jakarta Sans', Arial, sans-serif";
     const nextLines = wrapCanvasText(ctx, (prop.nextStepsNote || DEFAULT_NEXT_STEPS).trim(), CW - 36);
-    const nextBoxH = nextLines.length * 19 + 46;
-    const ownerSignBoxH = 260;
+    const nextBoxH = nextLines.length * 19.5 + 46;
+    const ownerSignBoxH = 256;
 
     ensureSpace(nextBoxH + ownerSignBoxH + 24);
 
-    // Next Steps Gold-Bordered Box
     ctx.save();
     drawRoundedRect(ctx, M, y, CW, nextBoxH, 10);
     ctx.fillStyle = "#171614";
@@ -881,15 +834,14 @@
     let ny = y + 48;
     nextLines.forEach((ln) => {
       ctx.fillText(ln, M + 18, ny);
-      ny += 19;
+      ny += 19.5;
     });
     ctx.restore();
     y += nextBoxH + 16;
 
-    // Owner Notes & Confirmation Box
     ctx.save();
     drawRoundedRect(ctx, M, y, CW, ownerSignBoxH, 10);
-    ctx.fillStyle = isBond ? "rgba(255,255,255,0.82)" : "#faf8f3";
+    ctx.fillStyle = isBond ? "rgba(255,255,255,0.85)" : "#faf8f3";
     ctx.fill();
     ctx.strokeStyle = "#b59562";
     ctx.lineWidth = 1.6;
@@ -897,7 +849,7 @@
 
     ctx.fillStyle = "#8a6d3b";
     ctx.font = "700 12.5px 'Plus Jakarta Sans', Arial, sans-serif";
-    ctx.fillText("OWNER CUSTOM REQUIREMENTS / SPECIAL NOTES", M + 18, y + 26);
+    ctx.fillText("OWNER CUSTOM REQUIREMENTS / ADDITIONAL NOTES", M + 18, y + 26);
 
     const ownerNotesText = (prop.ownerCustomNotes || "").trim();
     if (ownerNotesText) {
@@ -920,46 +872,42 @@
       ctx.setLineDash([]);
     }
 
-    // Divider inside confirmation box
     ctx.strokeStyle = "#dfd2bc";
     ctx.lineWidth = 1;
     ctx.beginPath();
-    ctx.moveTo(M + 18, y + 132);
-    ctx.lineTo(W - M - 18, y + 132);
+    ctx.moveTo(M + 18, y + 130);
+    ctx.lineTo(W - M - 18, y + 130);
     ctx.stroke();
 
-    // Left: Owner Sign-off  |  Right: MILA Consultant Sign-off
     const halfW = (CW - 56) / 2;
     const lx = M + 18;
     const rx = M + 38 + halfW;
 
     ctx.fillStyle = "#181613";
     ctx.font = "700 13px 'Plus Jakarta Sans', Arial, sans-serif";
-    ctx.fillText("CLIENT / OWNER CONFIRMATION", lx, y + 156);
-    ctx.fillText("PREPARED BY MILA HOSPITALITY CONSULTANT", rx, y + 156);
+    ctx.fillText("CLIENT / OWNER CONFIRMATION", lx, y + 154);
+    ctx.fillText("PREPARED BY MILA HOSPITALITY CONSULTANT", rx, y + 154);
 
     ctx.fillStyle = "#524a3f";
     ctx.font = "500 12.5px 'Plus Jakarta Sans', Arial, sans-serif";
-    ctx.fillText(`Owner Name: ${prop.ownerName || "_______________________________"}`, lx, y + 182);
-    ctx.fillText(`Venture / City: ${[prop.propertyName, prop.city].filter(Boolean).join(", ") || "____________________________"}`, lx, y + 206);
-    ctx.fillText("Signature & Date: __________________________", lx, y + 236);
+    ctx.fillText(`Owner Name: ${prop.ownerName || "_______________________________"}`, lx, y + 180);
+    ctx.fillText(`Venture / City: ${[prop.propertyName, prop.city].filter(Boolean).join(", ") || "____________________________"}`, lx, y + 204);
+    ctx.fillText("Signature & Date: __________________________", lx, y + 234);
 
-    if (sigImg) {
-      ctx.drawImage(sigImg, rx, y + 162, 145, 50);
-    }
+    if (sigImg) ctx.drawImage(sigImg, rx, y + 160, 145, 50);
     ctx.fillStyle = "#181613";
     ctx.font = "700 13px 'Plus Jakarta Sans', Arial, sans-serif";
-    ctx.fillText(biz.signatoryName || "Authorized Signatory", rx, y + 224);
+    ctx.fillText(biz.signatoryName || "Authorized Signatory", rx, y + 222);
     ctx.fillStyle = "#6e5c42";
     ctx.font = "500 12px 'Plus Jakarta Sans', Arial, sans-serif";
-    ctx.fillText(`${biz.phone || "+91 91879 42421"}  •  ${biz.email || "info@milahospitalityconsultant.in"}`, rx, y + 242);
+    ctx.fillText(`${biz.phone || "+91 91879 42421"}  •  ${biz.email || "info@milahospitalityconsultant.in"}`, rx, y + 240);
     ctx.restore();
 
-    // ---- PAGE NUMBERS & FOOTER ON EVERY PAGE ----
+    // ---- PAGE NUMBERS & FOOTER ----
     const totalPages = canvases.length;
     canvases.forEach((pgCanvas, idx) => {
       const pctx = pgCanvas.getContext("2d");
-      const fy = H - (isBond ? 66 : 52);
+      const fy = H - (isBond ? 64 : 50);
       pctx.save();
       pctx.strokeStyle = "#d5be93";
       pctx.lineWidth = 1;
@@ -998,8 +946,8 @@
     return (
       `${greet}\n\n` +
       `Greetings from *${biz.name || "MILA Hospitality Consultant"}*.\n\n` +
-      `Please find attached our *Hospitality Service Selection Proposal (${prop.proposalNumber})*${venue} covering *${stats.includedCategories} service divisions (${stats.totalItems} consultancy & staffing services)*.\n\n` +
-      `Kindly review the checklist and tick the services you require (or reply with the section numbers). Based on your selection, we will prepare a customised commercial quotation tailored specifically to your project.\n\n` +
+      `Please find attached our *Detailed Service Selection Proposal (${prop.proposalNumber})*${venue} covering *${stats.includedCategories} service division(s) — ${stats.totalWorks} numbered scope sections* with full deliverables.\n\n` +
+      `Kindly review the work list and tick the numbered sections you require (or reply with the section numbers). Based on your exact selection, we will prepare a customised commercial quotation.\n\n` +
       `Warm regards,\n*${biz.name || "MILA Hospitality Consultant"}*\n` +
       `WhatsApp / Call: ${biz.phone || "+91 91879 42421"}\n` +
       `Email: ${biz.email || "info@milahospitalityconsultant.in"}\n` +
@@ -1027,13 +975,13 @@
       return `MILA-PROP-${yr}-${String(state.seq).padStart(4, "0")}`;
     }
 
-    function createBlankDraft(presetKeys) {
+    function createBlankDraft(enabledKeys, customTitle, customSub) {
       return {
         id: null,
         proposalNumber: nextProposalNumber(),
         date: todayIso(),
-        documentTitle: "HOSPITALITY CONSULTANCY SERVICE SELECTION PROPOSAL",
-        subtitle: "Select the services required for your venture — we will prepare a tailored quotation accordingly",
+        documentTitle: customTitle || "HOSPITALITY CONSULTANCY SERVICE SELECTION PROPOSAL",
+        subtitle: customSub || "Detailed Scope of Work — Choose the numbered services you require for a tailored quotation",
         ownerName: "",
         propertyName: "",
         venueType: "",
@@ -1045,7 +993,7 @@
         introNote: DEFAULT_INTRO_NOTE,
         nextStepsNote: DEFAULT_NEXT_STEPS,
         ownerCustomNotes: "",
-        categories: cloneCategories(presetKeys)
+        categories: buildCategoriesFromTemplates(enabledKeys)
       };
     }
 
@@ -1095,6 +1043,41 @@
       render();
     }
 
+    function selectSingleDivision(catKey) {
+      const meta = CATEGORY_META.find((m) => m.key === catKey);
+      if (!state.draft) state.draft = createBlankDraft([catKey]);
+      else {
+        state.draft.categories.forEach((c) => { c.included = c.key === catKey; });
+        if (meta) {
+          state.draft.documentTitle = `${meta.title} — SERVICE SELECTION PROPOSAL`;
+          state.draft.subtitle = `${meta.subtitle} — Tick required work sections to receive your tailored quotation`;
+        }
+      }
+      persistDraft();
+      render();
+      notify(`Loaded ${meta ? meta.title : "service list"} with full bullet deliverables!`);
+    }
+
+    function selectAllDivisions() {
+      if (!state.draft) state.draft = createBlankDraft();
+      state.draft.categories.forEach((c) => { c.included = true; });
+      state.draft.documentTitle = "HOSPITALITY CONSULTANCY SERVICE SELECTION PROPOSAL";
+      state.draft.subtitle = "Complete Master Service List (All 6 Divisions) — Tick required sections to receive your tailored quotation";
+      persistDraft();
+      render();
+      notify("Loaded all 6 MILA Consultancy Divisions (68 numbered work sections)!");
+    }
+
+    function clearAllTicks() {
+      if (!state.draft) return;
+      state.draft.categories.forEach((cat) => {
+        (cat.items || []).forEach((it) => { it.selected = false; });
+      });
+      persistDraft();
+      render();
+      notify("Cleared all ticks — checkboxes are now blank for the owner to choose.");
+    }
+
     function convertSelectedToQuotation() {
       const d = state.draft;
       if (!d) return;
@@ -1105,9 +1088,9 @@
           if (it.selected) {
             selectedItems.push({
               id: "item_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 6),
-              title: `${it.code ? it.code + " " : ""}${it.title} (${cat.title})`,
-              description: it.summary || "",
-              sac: cat.key === "recruitment_talent" ? "998511" : (cat.key === "hospitality_training" ? "999293" : "998311"),
+              title: it.title || "Consultancy Work",
+              description: it.description || "",
+              sac: cat.sac || "998311",
               qty: 1,
               rate: 0
             });
@@ -1116,7 +1099,7 @@
       });
 
       if (!selectedItems.length) {
-        notify("First tick at least one service checkbox that the owner selected, then tap Create Quotation.");
+        notify("Tick at least one numbered work section that the owner chose, then tap Create Quotation.");
         return;
       }
 
@@ -1136,20 +1119,18 @@
         clientEmail: d.ownerEmail || existingQuoteDraft.clientEmail || "",
         clientAddress: d.city || existingQuoteDraft.clientAddress || "",
         projectTitle: `CUSTOM HOSPITALITY CONSULTANCY QUOTATION — ${d.propertyName || d.venueType || "Selected Scope"}`,
-        notes: `Prepared based on owner service selection from Proposal ${d.proposalNumber} (${selectedItems.length} selected services).`,
+        notes: `Prepared strictly for the ${selectedItems.length} work section(s) selected by the owner from Proposal ${d.proposalNumber}.`,
         items: selectedItems
       });
 
       saveJson(STORAGE_KEYS.ACTIVE_QUOTE_DRAFT, nextQuoteDraft);
-      notify(`Created Quotation draft with ${selectedItems.length} selected services!`);
-      if (typeof opts.onOpenQuotation === "function") {
-        opts.onOpenQuotation();
-      }
+      notify(`Created Quotation draft with ${selectedItems.length} selected work sections & full bullet points!`);
+      if (typeof opts.onOpenQuotation === "function") opts.onOpenQuotation();
     }
 
     async function downloadPdf(prop) {
       try {
-        notify("Generating Service Selection Proposal A4 PDF...");
+        notify("Generating Detailed Service Proposal A4 PDF...");
         const blob = await generateProposalPdfBlob(prop, state.business, defaultLogoPath);
         const fileName = safePdfFileName(prop);
         triggerBlobDownload(blob, fileName);
@@ -1161,7 +1142,7 @@
 
     async function sharePdfWithClient(prop) {
       try {
-        notify("Preparing Service Selection Proposal PDF to share...");
+        notify("Preparing Detailed Service Proposal PDF to share...");
         const blob = await generateProposalPdfBlob(prop, state.business, defaultLogoPath);
         const fileName = safePdfFileName(prop);
         const file = new File([blob], fileName, { type: "application/pdf" });
@@ -1199,30 +1180,9 @@
     }
 
     function shareEmail(prop) {
-      const subject = `Hospitality Service Selection Proposal (${prop.proposalNumber}) — ${state.business.name}`;
+      const subject = `Detailed Hospitality Service Selection Proposal (${prop.proposalNumber}) — ${state.business.name}`;
       const body = buildShareMessage(prop, state.business).replace(/\*/g, "");
       window.location.href = `mailto:${encodeURIComponent((prop.ownerEmail || "").trim())}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
-    }
-
-    function applyPreset(preset) {
-      if (!state.draft) state.draft = createBlankDraft();
-      const set = new Set(preset.keys);
-      state.draft.categories.forEach((cat) => {
-        cat.included = set.has(cat.key);
-      });
-      persistDraft();
-      render();
-      notify(`Loaded: ${preset.label}`);
-    }
-
-    function clearAllTicks() {
-      if (!state.draft) return;
-      state.draft.categories.forEach((cat) => {
-        (cat.items || []).forEach((it) => { it.selected = false; });
-      });
-      persistDraft();
-      render();
-      notify("Cleared all ticks — checkboxes are now blank for the owner to mark.");
     }
 
     function render() {
@@ -1274,7 +1234,7 @@
               el("button", {
                 type: "button",
                 className: "mila-inv-btn mila-inv-btn-gold",
-                text: stats.selectedItems > 0 ? `Create Quotation (${stats.selectedItems} Selected) →` : "Create Quotation from Selected →",
+                text: stats.selectedWorks > 0 ? `Create Quotation (${stats.selectedWorks} Selected) →` : "Create Quotation from Selected →",
                 onClick: convertSelectedToQuotation
               }),
               el("button", {
@@ -1354,36 +1314,44 @@
         wrap.appendChild(
           el("div", { className: "mila-inv-hint" }, [
             el("span", {
-              text: "No prices shown — send this clean Service Selection PDF to any hotel, bar, restaurant, or café owner so they can tick what they want. Once they reply, tick their choices here and tap 'Create Quotation from Selected'."
+              text: "Exact detailed bullet-point work list (No prices, no GST, no invoice totals). Pick 1 division or combine all 6, send PDF to the owner, then tick their chosen work numbers to build a Quotation in 1 click."
             }),
             el("strong", {
-              text: `${stats.includedCategories}/${stats.totalCategories} Divisions  •  ${stats.totalItems} Services  •  ${stats.selectedItems} Ticked`
+              text: `${stats.includedCategories}/${stats.totalCategories} Divisions  •  ${stats.totalWorks} Numbered Works  •  ${stats.selectedWorks} Ticked`
             })
           ])
         );
 
-        // Quick Preset Strip
+        // Quick 1-Division or All-6 Loader Strip
         wrap.appendChild(
           el("div", {
             className: "mila-inv-hint",
             style: "margin-top:8px;border:1px solid rgba(212,175,122,0.55);background:rgba(212,175,122,0.08);flex-wrap:wrap;gap:8px;"
           }, [
-            el("span", { style: "font-weight:700;color:#d6bd96;", text: "QUICK OWNER PROPOSAL PACKS:" }),
-            el("div", { style: "display:flex;flex-wrap:wrap;gap:8px;" }, PRESETS.map((p) =>
+            el("span", { style: "font-weight:700;color:#d6bd96;", text: "LOAD PROPOSAL SCOPE:" }),
+            el("div", { style: "display:flex;flex-wrap:wrap;gap:8px;" }, [
               el("button", {
                 type: "button",
-                className: "btn btn-gold btn-sm",
-                text: p.label,
-                onClick: () => applyPreset(p)
-              })
-            ))
+                className: "mila-inv-btn mila-inv-btn-emerald",
+                text: "All 6 Divisions Combined (68 Works)",
+                onClick: selectAllDivisions
+              }),
+              ...CATEGORY_META.map((m) =>
+                el("button", {
+                  type: "button",
+                  className: "btn btn-gold btn-sm",
+                  text: m.shortLabel,
+                  onClick: () => selectSingleDivision(m.key)
+                })
+              )
+            ])
           ])
         );
 
-        // Per-Category Toggle Pills
+        // Mix-and-Match Category Toggle Pills
         wrap.appendChild(
           el("div", { className: "mila-prop-catbar" }, [
-            el("span", { className: "mila-prop-catbar-lbl", text: "INCLUDE IN PDF:" }),
+            el("span", { className: "mila-prop-catbar-lbl", text: "MIX & MATCH DIVISIONS IN PDF:" }),
             ...(d.categories || []).map((cat) =>
               el("button", {
                 type: "button",
@@ -1480,10 +1448,10 @@
         ])
       );
 
-      // Owner & Venture Details Box
+      // Owner & Venture Details
       inner.appendChild(
         el("div", { className: "mila-prop-brief" }, [
-          el("div", { className: "mila-prop-brief-head", text: "OWNER & VENTURE DETAILS (Optional — leave blank for a reusable master proposal PDF)" }),
+          el("div", { className: "mila-prop-brief-head", text: "OWNER & VENTURE DETAILS (Optional — leave blank for a general master proposal PDF)" }),
           el("div", { className: "mila-prop-brief-grid" }, [
             briefField("Owner / Decision Maker", d.ownerName, "e.g., Mr. Arjun Mehta (or leave blank)", (v) => { d.ownerName = v; persistDraft(); }),
             briefField("Venture / Property Name", d.propertyName, "e.g., Velvet Lounge & Kitchen", (v) => { d.propertyName = v; persistDraft(); }),
@@ -1503,7 +1471,7 @@
         ])
       );
 
-      // Introductory Owner Note
+      // Intro Note
       inner.appendChild(
         el("div", { className: "mila-prop-intro" }, [
           el("textarea", {
@@ -1516,13 +1484,13 @@
         ])
       );
 
-      // Service Categories & Checklists
+      // Detailed Numbered Work Sections (Exact Match to Screenshot Layout!)
       const visibleCategories = (d.categories || []).filter((c) => c.included !== false);
       if (!visibleCategories.length) {
         inner.appendChild(
           el("div", { className: "mila-inv-empty" }, [
-            el("strong", { text: "No service divisions selected." }),
-            el("p", { text: "Turn on at least one service division above using the category pills or Quick Owner Proposal Packs." })
+            el("strong", { text: "No service divisions enabled." }),
+            el("p", { text: "Tap any button under LOAD PROPOSAL SCOPE or toggle divisions above." })
           ])
         );
       } else {
@@ -1544,60 +1512,75 @@
                   onInput: (e) => { cat.subtitle = e.target.value; persistDraft(); }
                 })
               ]),
-              el("span", { className: "mila-prop-cat-count", text: `${(cat.items || []).length} ITEMS • TICK [ ]` })
+              el("span", { className: "mila-prop-cat-count", text: `${(cat.items || []).length} WORKS` })
+            ]),
+            // Table Header Strip matching PDF
+            el("div", { className: "mila-prop-tblhead" }, [
+              el("span", { className: "mila-prop-th-num", text: "#" }),
+              el("span", { className: "mila-prop-th-work", text: "HEADLINE & DETAILED SCOPE OF WORK" }),
+              el("span", { className: "mila-prop-th-sel", text: "SELECT [✓]" })
             ])
           ]);
 
           const listWrap = el("div", { className: "mila-prop-items" });
 
           (cat.items || []).forEach((it, idx) => {
-            const row = el("div", { className: "mila-prop-item" + (it.selected ? " is-selected" : "") }, [
-              el("label", { className: "mila-prop-checkwrap", title: "Tick to mark owner selection" }, [
+            const descTa = el("textarea", {
+              className: "mila-p-textarea mila-prop-work-desc",
+              rows: Math.max(3, String(it.description || "").split("\n").length),
+              value: it.description || "",
+              placeholder: "• Enter bullet points of work...",
+              onInput: (e) => {
+                it.description = e.target.value;
+                autoSizeTextarea(e.target);
+                persistDraft();
+              }
+            });
+
+            const row = el("div", {
+              className: "mila-prop-workrow" + (idx % 2 === 1 ? " is-alt" : "") + (it.selected ? " is-selected" : "")
+            }, [
+              el("div", { className: "mila-prop-worknum", text: String(idx + 1) }),
+              el("div", { className: "mila-prop-workbody" }, [
                 el("input", {
-                  type: "checkbox",
-                  checked: Boolean(it.selected),
-                  onChange: (e) => {
-                    it.selected = e.target.checked;
-                    persistDraft();
-                    render();
-                  }
-                }),
-                el("span", { className: "mila-prop-checkbox" })
-              ]),
-              el("div", { className: "mila-prop-item-body" }, [
-                el("div", { className: "mila-prop-item-top" }, [
-                  el("span", { className: "mila-prop-code", text: it.code || "" }),
-                  el("input", {
-                    className: "mila-p-input mila-prop-item-title",
-                    type: "text",
-                    value: it.title || "",
-                    placeholder: "Service name",
-                    onInput: (e) => { it.title = e.target.value; persistDraft(); }
-                  })
-                ]),
-                el("input", {
-                  className: "mila-p-input mila-prop-item-sum",
+                  className: "mila-p-input mila-prop-work-title",
                   type: "text",
-                  value: it.summary || "",
-                  placeholder: "Short description of what this includes...",
-                  onInput: (e) => { it.summary = e.target.value; persistDraft(); }
-                })
+                  value: it.title || "",
+                  placeholder: `${idx + 1}. WORK SECTION HEADLINE`,
+                  onInput: (e) => { it.title = e.target.value; persistDraft(); }
+                }),
+                descTa
               ]),
-              !state.cleanPreview
-                ? el("button", {
-                    type: "button",
-                    className: "mila-prop-delbtn editor-only",
-                    title: "Remove service item",
-                    text: "×",
-                    onClick: () => {
-                      cat.items.splice(idx, 1);
+              el("div", { className: "mila-prop-workright" }, [
+                el("label", { className: "mila-prop-checkwrap", title: "Tick to mark owner selection" }, [
+                  el("input", {
+                    type: "checkbox",
+                    checked: Boolean(it.selected),
+                    onChange: (e) => {
+                      it.selected = e.target.checked;
                       persistDraft();
                       render();
                     }
-                  })
-                : null
+                  }),
+                  el("span", { className: "mila-prop-checkbox" })
+                ]),
+                !state.cleanPreview
+                  ? el("button", {
+                      type: "button",
+                      className: "mila-prop-delbtn editor-only",
+                      title: "Remove work section",
+                      text: "×",
+                      onClick: () => {
+                        cat.items.splice(idx, 1);
+                        persistDraft();
+                        render();
+                      }
+                    })
+                  : null
+              ])
             ]);
             listWrap.appendChild(row);
+            requestAnimationFrame(() => autoSizeTextarea(descTa));
           });
 
           if (!state.cleanPreview) {
@@ -1605,15 +1588,14 @@
               el("button", {
                 type: "button",
                 className: "mila-prop-addbtn editor-only",
-                text: `+ Add Custom Service under ${cat.title}`,
+                text: `+ Add New Work Section under ${cat.title}`,
                 onClick: () => {
                   const nextNum = (cat.items || []).length + 1;
-                  const prefix = parseInt(cat.code, 10) || 1;
                   cat.items.push({
                     id: uid(),
-                    code: `${prefix}.${nextNum}`,
-                    title: "Custom Hospitality Service",
-                    summary: "Describe deliverable scope...",
+                    num: nextNum,
+                    title: `${nextNum}. CUSTOM WORK SECTION`,
+                    description: "• Deliverable item 1.\n• Deliverable item 2.",
                     selected: false
                   });
                   persistDraft();
@@ -1711,7 +1693,7 @@
           listHost.appendChild(
             el("div", { className: "mila-inv-empty" }, [
               el("strong", { text: "No saved service proposals yet" }),
-              el("p", { text: "Open the Proposal Checklist PDF tab, customize for an owner (or keep blank as a master pack), and tap Save Proposal." }),
+              el("p", { text: "Open the Proposal Checklist PDF tab, choose your divisions, and tap Save Proposal." }),
               el("button", {
                 type: "button",
                 className: "mila-inv-btn mila-inv-btn-gold",
@@ -1730,10 +1712,10 @@
               el("div", { className: "mila-inv-card-top" }, [
                 el("div", {}, [
                   el("div", { className: "mila-inv-num", text: `${rec.proposalNumber}  •  ${formatDisplayDate(rec.date)}` }),
-                  el("div", { className: "mila-inv-client", text: rec.propertyName || rec.ownerName || "General Owner Service Checklist" }),
+                  el("div", { className: "mila-inv-client", text: rec.propertyName || rec.ownerName || "Detailed Service Selection Proposal" }),
                   el("div", {
                     className: "mila-inv-sub",
-                    text: [rec.ownerName, rec.venueType, rec.city, `${st.includedCategories} Divisions • ${st.totalItems} Services • ${st.selectedItems} Selected`].filter(Boolean).join(" • ")
+                    text: [rec.ownerName, rec.venueType, rec.city, `${st.includedCategories} Division(s) • ${st.totalWorks} Works • ${st.selectedWorks} Selected`].filter(Boolean).join(" • ")
                   })
                 ]),
                 el("div", { style: "display:flex;flex-wrap:wrap;gap:6px;" }, [
@@ -1777,7 +1759,8 @@
     }
 
     const active = loadJson(STORAGE_KEYS.ACTIVE_DRAFT, null);
-    state.draft = active && Array.isArray(active.categories) && active.categories.length ? active : createBlankDraft();
+    const hasDetailedItems = active && Array.isArray(active.categories) && active.categories.some((c) => Array.isArray(c.items) && c.items.length > 0 && typeof c.items[0].description === "string");
+    state.draft = hasDetailedItems ? active : createBlankDraft();
     render();
   }
 

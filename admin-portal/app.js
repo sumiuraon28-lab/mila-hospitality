@@ -8704,7 +8704,8 @@
         defaultLogoPath: "./icon-192.png",
         adminClients: state.data.clients || [],
         adminEnquiries: state.data.enquiries || [],
-        onOpenInvoice: () => setModule("invoices")
+        onOpenInvoice: () => setModule("invoices"),
+        onOpenProposal: () => setModule("service_proposal")
       });
       return;
     }

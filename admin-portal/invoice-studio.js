@@ -3584,7 +3584,15 @@
                   className: "btn btn-gold btn-sm",
                   text: "Recruitment & Talent Acquisition (7 Sections)",
                   onClick: loadRecruitmentTalentTemplate
-                })
+                }),
+                typeof opts.onOpenProposal === "function"
+                  ? el("button", {
+                      type: "button",
+                      className: "mila-inv-btn mila-inv-btn-emerald",
+                      text: "Owner Service Selection Proposal (No-Price Checklist PDF) →",
+                      onClick: () => opts.onOpenProposal()
+                    })
+                  : null
               ])
             ])
           );
@@ -4609,6 +4617,14 @@
     render: createStudioController,
     generateInvoicePdfBlob,
     safePdfFileName,
-    triggerBlobDownload
+    triggerBlobDownload,
+    CONSULTANCY_TEMPLATES: {
+      bar_preopening: COMPLETE_BAR_PREOPENING_TEMPLATE,
+      restaurant_cafe: RESTAURANT_CAFE_DEVELOPMENT_TEMPLATE,
+      bar_beverage: BAR_BEVERAGE_CONSULTANCY_TEMPLATE,
+      hospitality_training: HOSPITALITY_TRAINING_TEMPLATE,
+      operations_management: OPERATIONS_MANAGEMENT_TEMPLATE,
+      recruitment_talent: RECRUITMENT_TALENT_TEMPLATE
+    }
   };
 })();
