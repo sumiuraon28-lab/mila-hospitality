@@ -75,7 +75,9 @@ jobs:
             cp -r whatsapp-catalog _pages_dist/whatsapp-catalog
             mkdir -p _pages_dist/whatsapp-catalog/images
             if [ -d src/assets/images ]; then
-              cp src/assets/images/mila_*.jpg _pages_dist/whatsapp-catalog/images/ || true
+              cp src/assets/images/mila_*.jpg _pages_dist/whatsapp-catalog/images/ 2>/dev/null || true
+              cp src/assets/images/*.mp4 _pages_dist/whatsapp-catalog/images/ 2>/dev/null || true
+              cp src/assets/images/*.pdf _pages_dist/whatsapp-catalog/images/ 2>/dev/null || true
             fi
           fi
           cp app/src/main/res/drawable/ic_launcher_crest_1795637231719.jpg _pages_dist/assets/mila-crest.jpg
