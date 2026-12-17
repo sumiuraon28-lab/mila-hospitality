@@ -32,6 +32,7 @@ copyRecursive(path.join(root, "profile"), path.join(outDir, "profile"));
 copyRecursive(path.join(root, "whatsapp-catalog"), path.join(outDir, "whatsapp-catalog"));
 copyRecursive(path.join(root, "src/assets/images"), path.join(outDir, "whatsapp-catalog/images"));
 copyFileSafe("index.html", "index.html");
+copyFileSafe("website/app-download.html", "app/index.html");
 copyFileSafe("robots.txt", "robots.txt");
 copyFileSafe("sitemap.xml", "sitemap.xml");
 copyFileSafe("sitemap.html", "sitemap.html");
