@@ -132,6 +132,7 @@ import com.example.notifications.PushTokenManager
 import com.example.ui.MandatesViewModel
 import com.example.ui.ServiceCatalogViewModel
 import com.example.ui.UiState
+import com.example.ui.components.ApplicationSubmittedGrowthDialog
 import com.example.ui.components.ConsultationRequestSheet
 import com.example.ui.components.DrawerNavEntry
 import com.example.ui.components.JobApplicationSheet
@@ -139,6 +140,9 @@ import com.example.ui.components.MILA_PRIVACY_POLICY_URL
 import com.example.ui.components.MilaBrandHeader
 import com.example.ui.components.MilaDrawerSheetContent
 import com.example.ui.components.openMilaLegalUrl
+import com.example.ui.components.openMilaPlayStoreReview
+import com.example.ui.components.shareMilaApp
+import com.example.ui.components.shareMilaJob
 import com.example.ui.screens.AboutUsScreen
 import com.example.ui.screens.AdvisoryScreen
 import com.example.ui.screens.AtelierScreen
@@ -653,6 +657,7 @@ private fun MilaAppShell(
 
     var consultationSheetType by remember { mutableStateOf<ConsultationServiceType?>(null) }
     var applyingRole by remember { mutableStateOf<HospitalityRole?>(null) }
+    var submittedApplicationRole by remember { mutableStateOf<HospitalityRole?>(null) }
 
     val feedbackMessage = mandatesViewModel?.feedbackMessage?.collectAsStateWithLifecycle()?.value
     LaunchedEffect(feedbackMessage) {
@@ -879,6 +884,14 @@ private fun MilaAppShell(
                 onSelectRoute = { route ->
                     scope.launch { drawerState.close() }
                     navigateToRoute(route)
+                },
+                onRateOnPlayStore = {
+                    scope.launch { drawerState.close() }
+                    openMilaPlayStoreReview(context)
+                },
+                onShareApp = {
+                    scope.launch { drawerState.close() }
+                    shareMilaApp(context)
                 },
                 onOpenPrivacyPolicy = {
                     scope.launch { drawerState.close() }
@@ -1217,6 +1230,7 @@ private fun MilaAppShell(
                                     onOpenJobSeekerPortal = { navigateToRoute(ROUTE_JOB_SEEKER_LOGIN) },
                                     jobAlertsEnabled = (candidateProfile ?: supabaseCandidateSession?.profile)?.jobAlertsEnabled == true,
                                     roles = vacancies,
+                                    testimonials = testimonials,
                                     isRefreshing = isRefreshingVacancies,
                                     onRefreshRoles = onRefreshVacancies,
                                     pageConfig = innerPages.careers
@@ -1421,10 +1435,21 @@ private fun MilaAppShell(
         EnquiryConfirmationDialog(
             confirmation = confirmation,
             onExploreServices = { navigateToRoute(ROUTE_SERVICES) },
+            onRatePlayStore = { openMilaPlayStoreReview(context) },
             onDismiss = {
                 mandatesViewModel?.dismissEnquiryConfirmation()
                 supabaseEnquiryConfirmation = null
             }
+        )
+    }
+
+    submittedApplicationRole?.let { submittedRole ->
+        ApplicationSubmittedGrowthDialog(
+            role = submittedRole,
+            onRatePlayStore = { openMilaPlayStoreReview(context) },
+            onShareJob = { shareMilaJob(context, submittedRole) },
+            onViewApplications = { navigateToRoute(ROUTE_JOB_SEEKER_LOGIN) },
+            onDismiss = { submittedApplicationRole = null }
         )
     }
 
@@ -1452,7 +1477,7 @@ private fun MilaAppShell(
                         }
                         mandatesViewModel.submitApplication(application) {
                             applyingRole = null
-                            navigateToRoute(ROUTE_JOB_SEEKER_LOGIN)
+                            submittedApplicationRole = role
                         }
                     } else if (supabaseCandidateSession != null || supabaseSession != null) {
                         scope.launch {
@@ -1465,8 +1490,7 @@ private fun MilaAppShell(
                             res.fold(
                                 onSuccess = {
                                     applyingRole = null
-                                    snackbarHostState.showSnackbar("Application submitted to MILA Talent.")
-                                    navigateToRoute(ROUTE_JOB_SEEKER_LOGIN)
+                                    submittedApplicationRole = role
                                 },
                                 onFailure = { err ->
                                     snackbarHostState.showSnackbar(err.localizedMessage ?: "Failed to submit application.")

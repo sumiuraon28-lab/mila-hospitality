@@ -2,7 +2,9 @@ package com.example.ui.components
 
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -11,13 +13,17 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Bolt
 import androidx.compose.material.icons.rounded.Description
+import androidx.compose.material.icons.rounded.ExpandLess
+import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilterChip
@@ -27,7 +33,9 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -38,6 +46,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -356,6 +365,7 @@ fun JobApplicationSheet(
     var validationError by remember { mutableStateOf<String?>(null) }
     var isUploadingCv by remember { mutableStateOf(false) }
     var uploadedCvNameOverride by remember { mutableStateOf<String?>(null) }
+    var showOptionalDetails by remember { mutableStateOf(false) }
 
     val attachedCvName = uploadedCvNameOverride ?: activeProfile?.cvFileName?.takeIf { it.isNotBlank() }
 
@@ -415,13 +425,32 @@ fun JobApplicationSheet(
             .padding(bottom = 32.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Text(
-            text = "QUICK JOB APPLICATION",
-            style = MaterialTheme.typography.labelMedium.copy(
-                color = MilaChampagneGold,
-                letterSpacing = 1.6.sp
-            )
-        )
+        Surface(
+            shape = MaterialTheme.shapes.small,
+            color = MilaEmerald.copy(alpha = 0.16f),
+            border = BorderStroke(1.dp, MilaEmerald.copy(alpha = 0.5f))
+        ) {
+            Row(
+                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.Bolt,
+                    contentDescription = null,
+                    tint = MilaChampagneGold,
+                    modifier = Modifier.size(15.dp)
+                )
+                Text(
+                    text = "15-SEC QUICK APPLY • ZERO CANDIDATE FEE",
+                    style = MaterialTheme.typography.labelSmall.copy(
+                        color = MilaChampagneGold,
+                        letterSpacing = 1.2.sp,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                )
+            }
+        }
         Text(
             text = role.title,
             style = MaterialTheme.typography.headlineSmall.copy(color = MilaIvory)
@@ -439,58 +468,24 @@ fun JobApplicationSheet(
                 onAuthError = onAuthError
             )
         } else {
-            Card(
-                colors = CardDefaults.cardColors(containerColor = MilaCharcoalDeep),
-                border = BorderStroke(1.dp, if (attachedCvName != null) MilaEmerald else MilaCharcoalBorder),
-                shape = MaterialTheme.shapes.small,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Column(
-                    modifier = Modifier.padding(12.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.Description,
-                            contentDescription = null,
-                            tint = if (attachedCvName != null) MilaEmerald else MilaChampagneGold,
-                            modifier = Modifier.size(18.dp)
-                        )
-                        Text(
-                            text = if (attachedCvName != null) {
-                                "CV attached: $attachedCvName"
-                            } else {
-                                "Attach your CV (PDF, DOC, or DOCX) — optional"
-                            },
-                            style = MaterialTheme.typography.bodySmall.copy(
-                                color = if (attachedCvName != null) MilaIvory else MilaWarmStone
-                            )
-                        )
-                    }
-                    if (supabaseTalentClient != null) {
-                        GoldOutlineButton(
-                            text = when {
-                                isUploadingCv -> "Uploading CV..."
-                                attachedCvName != null -> "Update CV"
-                                else -> "Upload CV"
-                            },
-                            onClick = {
-                                if (!isUploadingCv) {
-                                    cvPicker.launch(CandidateValidator.ALLOWED_CV_MIME_TYPES.toTypedArray())
-                                }
-                            },
-                            testTag = "apply_upload_cv_button",
-                            modifier = Modifier.fillMaxWidth()
-                        )
-                    }
-                }
-            }
+            MilaFormField(
+                value = candidateName,
+                onValueChange = { if (it.length <= 100) candidateName = it },
+                label = "Full Name *",
+                placeholder = "Your full name",
+                testTag = "apply_input_name"
+            )
+            MilaFormField(
+                value = candidatePhone,
+                onValueChange = { if (it.length <= 25) candidatePhone = it },
+                label = "WhatsApp / Mobile Number *",
+                placeholder = "+91 98111 00000",
+                keyboardType = KeyboardType.Phone,
+                testTag = "apply_input_phone"
+            )
 
             Text(
-                text = "SELECT YOUR DEPARTMENT / ROLE (TAP TO CHOOSE)",
+                text = "TAP YOUR DEPARTMENT / ROLE",
                 style = MaterialTheme.typography.labelSmall.copy(color = MilaChampagneGold)
             )
             FlowRow(
@@ -541,68 +536,155 @@ fun JobApplicationSheet(
                 )
             }
 
-            MilaFormField(
-                value = customDepartmentRole,
-                onValueChange = { if (it.length <= 100) customDepartmentRole = it },
-                label = if (isCustomDepartment) {
-                    "Write Your Department / Role *"
-                } else {
-                    "Or Write Your Own Department / Role (Optional)"
-                },
-                placeholder = "e.g., CDP, Commi 1, Sous Chef, Captain, Steward",
-                testTag = "apply_input_custom_department"
-            )
+            AnimatedVisibility(visible = isCustomDepartment || showOptionalDetails) {
+                MilaFormField(
+                    value = customDepartmentRole,
+                    onValueChange = { if (it.length <= 100) customDepartmentRole = it },
+                    label = if (isCustomDepartment) {
+                        "Write Your Department / Role *"
+                    } else {
+                        "Specific Role / Designation (Optional)"
+                    },
+                    placeholder = "e.g., CDP, Commi 1, Sous Chef, Captain, Steward",
+                    testTag = "apply_input_custom_department"
+                )
+            }
 
-            MilaFormField(
-                value = candidateName,
-                onValueChange = { if (it.length <= 100) candidateName = it },
-                label = "Full Name *",
-                placeholder = "Your full name",
-                testTag = "apply_input_name"
-            )
-            MilaFormField(
-                value = candidatePhone,
-                onValueChange = { if (it.length <= 25) candidatePhone = it },
-                label = "Mobile Number *",
-                placeholder = "+91 98111 00000",
-                keyboardType = KeyboardType.Phone,
-                testTag = "apply_input_phone"
-            )
-            MilaFormField(
-                value = yearsExpText,
-                onValueChange = { input ->
-                    if (input.length <= 2 && input.all { it.isDigit() }) {
-                        yearsExpText = input
+            Card(
+                colors = CardDefaults.cardColors(containerColor = MilaCharcoalDeep),
+                border = BorderStroke(1.dp, if (attachedCvName != null) MilaEmerald else MilaCharcoalBorder),
+                shape = MaterialTheme.shapes.small,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(
+                    modifier = Modifier.padding(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Description,
+                            contentDescription = null,
+                            tint = if (attachedCvName != null) MilaEmerald else MilaChampagneGold,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Text(
+                            text = if (attachedCvName != null) {
+                                "CV attached: $attachedCvName"
+                            } else {
+                                "CV / Resume (Optional — Apply even without CV)"
+                            },
+                            style = MaterialTheme.typography.bodySmall.copy(
+                                color = if (attachedCvName != null) MilaIvory else MilaWarmStone
+                            )
+                        )
                     }
-                },
-                label = "Years of Experience *",
-                placeholder = "e.g., 5",
-                keyboardType = KeyboardType.Number,
-                testTag = "apply_input_experience"
-            )
-            MilaFormField(
-                value = currentProperty,
-                onValueChange = { if (it.length <= 120) currentProperty = it },
-                label = "Current / Recent Hotel or Restaurant (Optional)",
-                placeholder = "e.g., Taj, Oberoi, or Restaurant Name",
-                testTag = "apply_input_property"
-            )
-            MilaFormField(
-                value = candidateEmail,
-                onValueChange = { if (it.length <= 120) candidateEmail = it },
-                label = "Email Address (Optional)",
-                placeholder = "you@example.com",
-                keyboardType = KeyboardType.Email,
-                testTag = "apply_input_email"
-            )
-            MilaFormField(
-                value = coverNote,
-                onValueChange = { if (it.length <= 1000) coverNote = it },
-                label = "Short Note (Optional)",
-                placeholder = "Brief highlights or availability...",
-                minLines = 2,
-                testTag = "apply_input_note"
-            )
+                    if (supabaseTalentClient != null) {
+                        GoldOutlineButton(
+                            text = when {
+                                isUploadingCv -> "Uploading CV..."
+                                attachedCvName != null -> "Update CV"
+                                else -> "Upload CV (Optional)"
+                            },
+                            onClick = {
+                                if (!isUploadingCv) {
+                                    cvPicker.launch(CandidateValidator.ALLOWED_CV_MIME_TYPES.toTypedArray())
+                                }
+                            },
+                            testTag = "apply_upload_cv_button",
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
+                }
+            }
+
+            Card(
+                colors = CardDefaults.cardColors(containerColor = MilaCharcoalDeep),
+                border = BorderStroke(1.dp, MilaGoldSubtle),
+                shape = MaterialTheme.shapes.small,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .minimumInteractiveComponentSize()
+                            .heightIn(min = 48.dp)
+                            .clickable { showOptionalDetails = !showOptionalDetails }
+                            .padding(horizontal = 14.dp, vertical = 12.dp)
+                            .testTag("apply_toggle_optional_details"),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = if (showOptionalDetails) "Hide Optional Details" else "Add More Details (Optional)",
+                                style = MaterialTheme.typography.labelLarge.copy(
+                                    color = MilaChampagneGold,
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                            )
+                            Text(
+                                text = "Experience years, current hotel, email & short note",
+                                style = MaterialTheme.typography.labelSmall.copy(color = MilaWarmStone)
+                            )
+                        }
+                        Icon(
+                            imageVector = if (showOptionalDetails) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
+                            contentDescription = if (showOptionalDetails) "Collapse optional details" else "Expand optional details",
+                            tint = MilaChampagneGold
+                        )
+                    }
+
+                    AnimatedVisibility(visible = showOptionalDetails) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(start = 12.dp, end = 12.dp, bottom = 14.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            HorizontalDivider(color = MilaGoldSubtle)
+                            MilaFormField(
+                                value = yearsExpText,
+                                onValueChange = { input ->
+                                    if (input.length <= 2 && input.all { it.isDigit() }) {
+                                        yearsExpText = input
+                                    }
+                                },
+                                label = "Years of Experience (Optional — 0 for Fresher)",
+                                placeholder = "e.g., 0, 2, 5",
+                                keyboardType = KeyboardType.Number,
+                                testTag = "apply_input_experience"
+                            )
+                            MilaFormField(
+                                value = currentProperty,
+                                onValueChange = { if (it.length <= 120) currentProperty = it },
+                                label = "Current / Recent Hotel or Restaurant (Optional)",
+                                placeholder = "e.g., Taj, Oberoi, or Restaurant Name",
+                                testTag = "apply_input_property"
+                            )
+                            MilaFormField(
+                                value = candidateEmail,
+                                onValueChange = { if (it.length <= 120) candidateEmail = it },
+                                label = "Email Address (Optional)",
+                                placeholder = "you@example.com",
+                                keyboardType = KeyboardType.Email,
+                                testTag = "apply_input_email"
+                            )
+                            MilaFormField(
+                                value = coverNote,
+                                onValueChange = { if (it.length <= 1000) coverNote = it },
+                                label = "Short Note (Optional)",
+                                placeholder = "Brief highlights or availability...",
+                                minLines = 2,
+                                testTag = "apply_input_note"
+                            )
+                        }
+                    }
+                }
+            }
 
             validationError?.let { error ->
                 Text(
@@ -613,12 +695,12 @@ fun JobApplicationSheet(
 
             Spacer(modifier = Modifier.height(4.dp))
             GoldFilledButton(
-                text = if (isSubmitting) "Submitting Application..." else "Submit Application",
+                text = if (isSubmitting) "Submitting Application..." else "Quick Apply Now",
                 enabled = !isSubmitting && !isUploadingCv,
                 testTag = "submit_application_button",
                 modifier = Modifier.fillMaxWidth(),
                 onClick = {
-                    val years = yearsExpText.toLongOrNull()
+                    val years = if (yearsExpText.isBlank()) 0L else yearsExpText.toLongOrNull()
                     val trimmedCustomDept = customDepartmentRole.trim()
                     validationError = when {
                         isCustomDepartment && trimmedCustomDept.length < 2 ->

@@ -16,6 +16,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.LockReset
 import androidx.compose.material.icons.rounded.PersonOutline
+import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material3.AlertDialog
@@ -611,6 +612,7 @@ fun ClientProfileEditorCard(
 fun EnquiryConfirmationDialog(
     confirmation: EnquiryConfirmation,
     onExploreServices: () -> Unit,
+    onRatePlayStore: (() -> Unit)? = null,
     onDismiss: () -> Unit
 ) {
     AlertDialog(
@@ -655,6 +657,37 @@ fun EnquiryConfirmationDialog(
                     text = "Confirmation recorded for ${confirmation.contactName} (${confirmation.contactEmail}). A senior MILA partner will respond within 1 business day.",
                     style = MaterialTheme.typography.bodySmall.copy(color = MilaWarmStone)
                 )
+                if (onRatePlayStore != null) {
+                    Spacer(modifier = Modifier.height(4.dp))
+                    HorizontalDivider(color = MilaGoldSubtle)
+                    Spacer(modifier = Modifier.height(2.dp))
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(3.dp)
+                    ) {
+                        repeat(5) {
+                            Icon(
+                                imageVector = Icons.Rounded.Star,
+                                contentDescription = null,
+                                tint = MilaChampagneGold,
+                                modifier = Modifier.size(15.dp)
+                            )
+                        }
+                        Text(
+                            text = "  Enjoying MILA Hospitality?",
+                            style = MaterialTheme.typography.labelSmall.copy(color = MilaIvoryMuted)
+                        )
+                    }
+                    GoldOutlineButton(
+                        text = "Rate MILA on Google Play",
+                        onClick = {
+                            onDismiss()
+                            onRatePlayStore()
+                        },
+                        testTag = "enquiry_confirmation_rate_play_store",
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
             }
         },
         confirmButton = {

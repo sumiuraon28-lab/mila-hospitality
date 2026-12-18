@@ -36,6 +36,7 @@ import androidx.compose.material.icons.rounded.LocationOn
 import androidx.compose.material.icons.rounded.NotificationsActive
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.WorkOutline
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -66,6 +67,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
@@ -77,6 +79,7 @@ import com.example.data.ExperienceFilter
 import com.example.data.HospitalityRole
 import com.example.data.MilaCatalog
 import com.example.data.RoleCategory
+import com.example.data.Testimonial
 import com.example.ui.components.GoldFilledButton
 import com.example.ui.components.GoldOutlineButton
 import com.example.ui.components.MilaRetentionRewardBanner
@@ -84,6 +87,10 @@ import com.example.ui.components.MilaRetentionTermsSheetContent
 import com.example.ui.components.SectionHeading
 import com.example.ui.components.StatusPill
 import com.example.ui.components.StatusTone
+import com.example.ui.components.VerifiedPlacementsRewardWall
+import com.example.ui.components.openMilaPlayStoreReview
+import com.example.ui.components.shareMilaApp
+import com.example.ui.components.shareMilaJob
 import com.example.ui.theme.MilaChampagneGold
 import com.example.ui.theme.MilaCharcoalBorder
 import com.example.ui.theme.MilaCharcoalElevated
@@ -115,11 +122,13 @@ fun TalentScreen(
     onOpenJobSeekerPortal: () -> Unit,
     jobAlertsEnabled: Boolean = false,
     roles: List<HospitalityRole> = MilaCatalog.openRoles,
+    testimonials: List<Testimonial> = MilaCatalog.testimonials,
     isRefreshing: Boolean = false,
     onRefreshRoles: () -> Unit = {},
     pageConfig: CareersPageConfig = CareersPageConfig(),
     modifier: Modifier = Modifier
 ) {
+    val context = LocalContext.current
     val listState = rememberLazyListState()
     val scope = rememberCoroutineScope()
     var searchQuery by remember { mutableStateOf("") }
@@ -417,10 +426,20 @@ fun TalentScreen(
                     isSaved = isSaved,
                     isApplied = isApplied,
                     onToggleSave = { onToggleSaveRole(role, isSaved) },
+                    onShare = { shareMilaJob(context, role) },
                     onInspect = { inspectingRole = role },
                     onApply = { onApplyRole(role) }
                 )
             }
+        }
+
+        item {
+            VerifiedPlacementsRewardWall(
+                testimonials = testimonials,
+                onRatePlayStore = { openMilaPlayStoreReview(context) },
+                onShareApp = { shareMilaApp(context) },
+                testTagPrefix = "careers_reward_wall"
+            )
         }
     }
 
@@ -437,6 +456,7 @@ fun TalentScreen(
                 isSaved = isSaved,
                 isApplied = role.id in appliedRoleIds,
                 onToggleSave = { onToggleSaveRole(role, isSaved) },
+                onShare = { shareMilaJob(context, role) },
                 onApply = {
                     inspectingRole = null
                     onApplyRole(role)
@@ -549,6 +569,7 @@ private fun RoleMandateCard(
     isSaved: Boolean,
     isApplied: Boolean,
     onToggleSave: () -> Unit,
+    onShare: () -> Unit,
     onInspect: () -> Unit,
     onApply: () -> Unit
 ) {
@@ -607,22 +628,46 @@ private fun RoleMandateCard(
                                 StatusPill(label = "Applied", tone = StatusTone.EMERALD)
                             }
                         }
-                        Surface(
-                            shape = CircleShape,
-                            color = Color(0xB80E1412),
-                            border = BorderStroke(1.dp, MilaChampagneGold.copy(alpha = 0.45f))
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
-                            IconButton(
-                                onClick = onToggleSave,
-                                modifier = Modifier
-                                    .minimumInteractiveComponentSize()
-                                    .testTag("bookmark_${role.id}")
+                            Surface(
+                                shape = CircleShape,
+                                color = Color(0xB80E1412),
+                                border = BorderStroke(1.dp, MilaChampagneGold.copy(alpha = 0.45f))
                             ) {
-                                Icon(
-                                    imageVector = if (isSaved) Icons.Rounded.Bookmark else Icons.Rounded.BookmarkBorder,
-                                    contentDescription = if (isSaved) "Remove from shortlist" else "Shortlist role",
-                                    tint = if (isSaved) MilaChampagneGold else MilaIvory
-                                )
+                                IconButton(
+                                    onClick = onShare,
+                                    modifier = Modifier
+                                        .minimumInteractiveComponentSize()
+                                        .testTag("share_role_${role.id}")
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Share,
+                                        contentDescription = "Share job opening",
+                                        tint = MilaChampagneGold,
+                                        modifier = Modifier.size(20.dp)
+                                    )
+                                }
+                            }
+                            Surface(
+                                shape = CircleShape,
+                                color = Color(0xB80E1412),
+                                border = BorderStroke(1.dp, MilaChampagneGold.copy(alpha = 0.45f))
+                            ) {
+                                IconButton(
+                                    onClick = onToggleSave,
+                                    modifier = Modifier
+                                        .minimumInteractiveComponentSize()
+                                        .testTag("bookmark_${role.id}")
+                                ) {
+                                    Icon(
+                                        imageVector = if (isSaved) Icons.Rounded.Bookmark else Icons.Rounded.BookmarkBorder,
+                                        contentDescription = if (isSaved) "Remove from shortlist" else "Shortlist role",
+                                        tint = if (isSaved) MilaChampagneGold else MilaIvory
+                                    )
+                                }
                             }
                         }
                     }
@@ -741,17 +786,35 @@ private fun RoleMandateCard(
                                 StatusPill(label = "Applied", tone = StatusTone.EMERALD)
                             }
                         }
-                        IconButton(
-                            onClick = onToggleSave,
-                            modifier = Modifier
-                                .minimumInteractiveComponentSize()
-                                .testTag("bookmark_${role.id}")
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Icon(
-                                imageVector = if (isSaved) Icons.Rounded.Bookmark else Icons.Rounded.BookmarkBorder,
-                                contentDescription = if (isSaved) "Remove from shortlist" else "Shortlist role",
-                                tint = if (isSaved) MilaChampagneGold else MilaIvory
-                            )
+                            IconButton(
+                                onClick = onShare,
+                                modifier = Modifier
+                                    .minimumInteractiveComponentSize()
+                                    .testTag("share_role_${role.id}")
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Share,
+                                    contentDescription = "Share job opening",
+                                    tint = MilaChampagneGold,
+                                    modifier = Modifier.size(20.dp)
+                                )
+                            }
+                            IconButton(
+                                onClick = onToggleSave,
+                                modifier = Modifier
+                                    .minimumInteractiveComponentSize()
+                                    .testTag("bookmark_${role.id}")
+                            ) {
+                                Icon(
+                                    imageVector = if (isSaved) Icons.Rounded.Bookmark else Icons.Rounded.BookmarkBorder,
+                                    contentDescription = if (isSaved) "Remove from shortlist" else "Shortlist role",
+                                    tint = if (isSaved) MilaChampagneGold else MilaIvory
+                                )
+                            }
                         }
                     }
 
@@ -826,6 +889,7 @@ private fun RoleDetailSheet(
     isSaved: Boolean,
     isApplied: Boolean,
     onToggleSave: () -> Unit,
+    onShare: () -> Unit,
     onApply: () -> Unit
 ) {
     val customBannerBitmap = rememberRemoteOrDataBitmap(role.bannerImageUrl)
@@ -993,6 +1057,12 @@ private fun RoleDetailSheet(
                 modifier = Modifier.weight(1.3f)
             )
         }
+        GoldOutlineButton(
+            text = "Share Job on WhatsApp / Apps",
+            onClick = onShare,
+            testTag = "sheet_share_${role.id}",
+            modifier = Modifier.fillMaxWidth()
+        )
     }
 }
 
