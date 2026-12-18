@@ -734,8 +734,7 @@
       const metaRow = el("div", { className: "job-meta-row" }, [
         job.location
           ? el("span", {
-              className: "meta-chip",
-              style: "color:#f3d8a8;border-color:rgba(212,175,122,0.48);background:rgba(212,175,122,0.14);font-weight:600;",
+              className: "meta-chip job-location-chip",
               text: "📍 " + job.location
             })
           : null,
@@ -745,16 +744,37 @@
           : null
       ]);
 
+      const shareMsg = [
+        "MILA Hospitality Consultant — Hiring Now!",
+        "Role: " + (job.title || "Hospitality Vacancy"),
+        job.location ? "Location: " + job.location : "",
+        job.compensation ? "Compensation: " + job.compensation : "",
+        "Zero Candidate Fee + Rs. 3,000 Retention Reward (after 60 days).",
+        "Apply directly: https://milahospitalityconsultant.in/app"
+      ]
+        .filter(Boolean)
+        .join("\n");
+
       const footer = el("div", { className: "card-footer" }, [
         el("span", {
-          style: "font-size:0.82rem;color:#c8bfb2;",
-          text: job.compensation || "Confidential Executive Band"
+          className: "job-comp",
+          text: job.compensation || "Competitive Hospitality Band"
         }),
-        el("a", {
-          href: "./app",
-          className: "btn btn-gold btn-sm",
-          text: "Apply Now"
-        })
+        el("div", { className: "job-footer-actions" }, [
+          el("a", {
+            href: "https://wa.me/?text=" + encodeURIComponent(shareMsg),
+            target: "_blank",
+            rel: "noopener noreferrer",
+            className: "btn-share-mini",
+            "aria-label": "Share " + (job.title || "job") + " on WhatsApp",
+            text: "Share"
+          }),
+          el("a", {
+            href: "./app/",
+            className: "btn btn-gold btn-sm",
+            text: "Apply Now"
+          })
+        ])
       ]);
 
       const body = el("div", { className: "card-body" }, [
@@ -762,33 +782,38 @@
         el("h3", { className: "card-title", text: job.title || "Hospitality Leadership Role" }),
         tagline
           ? el("div", {
-              style:
-                "background:rgba(212,175,122,0.14);border:1px solid rgba(212,175,122,0.34);border-radius:10px;padding:6px 10px;color:#f1d9ae;font-size:0.86rem;font-weight:600;margin-bottom:10px;",
+              className: "job-tagline-strip",
               text: "✨ " + tagline
             })
           : null,
         !bannerUrl
           ? el("p", {
               className: "card-text",
-              text: job.summary || "Submit your CV and department profile via the MILA Talent portal."
+              text: job.summary || "Submit your CV and department profile via the MILA Talent app."
             })
           : null,
         footer
       ]);
 
-      const cardStyle = bannerUrl
-        ? "overflow:hidden;border-color:rgba(212,175,122,0.36);"
-        : "background-image:linear-gradient(180deg, rgba(13,20,17,0.72) 0%, rgba(13,20,17,0.92) 55%, rgba(13,20,17,0.98) 100%), url('./assets/retention-hospitality-team.jpg');background-size:cover;background-position:center top;border-color:rgba(212,175,122,0.32);";
+      const cardAttrs = bannerUrl
+        ? { className: "job-card job-card--poster" }
+        : {
+            className: "job-card job-card--backdrop",
+            style:
+              "background-image:linear-gradient(180deg, rgba(12,18,15,0.72) 0%, rgba(12,18,15,0.92) 55%, rgba(12,18,15,0.98) 100%), url('./assets/retention-hospitality-team.jpg');"
+          };
 
       grid.appendChild(
-        el("article", { className: "job-card", style: cardStyle }, [
+        el("article", cardAttrs, [
           bannerUrl
-            ? el("img", {
-                src: bannerUrl,
-                alt: job.title || "Hospitality Requirement Poster",
-                style:
-                  "width:100%;max-height:320px;object-fit:contain;background:#0b110e;border-bottom:1px solid rgba(212,175,122,0.22);display:block;"
-              })
+            ? el("div", { className: "job-banner-wrap" }, [
+                el("img", {
+                  src: bannerUrl,
+                  alt: job.title || "Hospitality Requirement Poster",
+                  className: "job-banner-img",
+                  loading: "lazy"
+                })
+              ])
             : null,
           body
         ])

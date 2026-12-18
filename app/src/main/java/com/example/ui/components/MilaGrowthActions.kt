@@ -96,7 +96,7 @@ fun shareMilaJob(context: Context, role: HospitalityRole) {
             appendLine("Highlight: ${role.tagline}")
         }
         appendLine()
-        appendLine("Zero Candidate Fees + Rs. 3,000 Loyalty Retention Reward (after 6 months).")
+        appendLine("Zero Candidate Fees + Rs. 3,000 Retention Reward (after 60 days).")
         appendLine()
         appendLine("Apply directly on the MILA Hospitality App:")
         appendLine(MILA_SMART_APP_URL)
@@ -119,7 +119,7 @@ fun shareMilaApp(context: Context) {
         appendLine()
         appendLine("Looking for hospitality jobs in Bengaluru & across India, or hiring trained hotel, bar & restaurant staff?")
         appendLine("- 100% Zero Candidate Fee")
-        appendLine("- Rs. 3,000 Loyalty Retention Reward after 6 months")
+        appendLine("- Rs. 3,000 Retention Reward after 60 days")
         appendLine("- Pre-Opening, Turnkey & Staffing Solutions")
         appendLine()
         appendLine("Download now:")
@@ -172,7 +172,7 @@ fun ApplicationSubmittedGrowthDialog(
                     )
                 )
                 Text(
-                    text = "Our MILA Talent desk has received your candidacy. Remember: MILA charges zero candidate fees and rewards placed staff with Rs. 3,000 after 6 months of retention.",
+                    text = "Our MILA Talent desk has received your candidacy. Remember: MILA charges zero candidate fees and rewards placed staff with Rs. 3,000 after 60 days of retention.",
                     style = MaterialTheme.typography.bodySmall.copy(color = MilaIvoryMuted)
                 )
                 HorizontalDivider(color = MilaGoldSubtle)
@@ -346,7 +346,7 @@ fun VerifiedPlacementsRewardWall(
                     )
                     RewardGuaranteeTile(
                         headline = "₹3,000",
-                        caption = "6-Mo Reward",
+                        caption = "60-Day Reward",
                         modifier = Modifier.weight(1f)
                     )
                     RewardGuaranteeTile(
@@ -410,7 +410,7 @@ fun VerifiedPlacementsRewardWall(
                             modifier = Modifier.size(18.dp)
                         )
                         Text(
-                            text = "Every MILA candidate joins with zero consultancy charges and qualifies for our Rs. 3,000 loyalty retention reward upon completing 6 months.",
+                            text = "Every MILA candidate joins with zero consultancy charges and qualifies for our Rs. 3,000 retention reward upon completing 60 continuous working days.",
                             style = MaterialTheme.typography.bodySmall.copy(color = MilaIvoryMuted)
                         )
                     }
