@@ -8,9 +8,11 @@
     name="description"
     content="Download the official MILA Hospitality Consultant app on Google Play or iPhone — verified hospitality jobs with ₹3,000 Retention Reward (Zero Candidate Fee) and vetted Pan-India staffing."
   />
+  <meta name="robots" content="index, follow" />
   <link rel="canonical" href="https://milahospitalityconsultant.in/app/" />
+  <link rel="alternate" href="android-app://com.aistudio.milahospitality.krmxqv/https/milahospitalityconsultant.in/app/" />
   <meta property="og:type" content="website" />
-  <meta property="og:title" content="MILA Hospitality App — Download Now" />
+  <meta property="og:title" content="MILA Hospitality App — Download on Google Play" />
   <meta
     property="og:description"
     content="Official MILA Hospitality Consultant app on Google Play &amp; iPhone. Verified hospitality jobs, ₹3,000 Retention Reward (Zero Fee) &amp; Pan-India staffing."
@@ -19,6 +21,30 @@
   <meta property="og:image" content="https://milahospitalityconsultant.in/assets/mila-crest.jpg" />
   <meta name="twitter:card" content="summary_large_image" />
   <link rel="icon" type="image/jpeg" href="../assets/mila-crest.jpg" />
+  <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "MobileApplication",
+      "name": "MILA Hospitality",
+      "alternateName": "MILA Hospitality Consultant App",
+      "operatingSystem": "ANDROID",
+      "applicationCategory": "BusinessApplication",
+      "url": "https://milahospitalityconsultant.in/app/",
+      "downloadUrl": "https://play.google.com/store/apps/details?id=com.aistudio.milahospitality.krmxqv",
+      "installUrl": "https://play.google.com/store/apps/details?id=com.aistudio.milahospitality.krmxqv",
+      "image": "https://milahospitalityconsultant.in/assets/mila-crest.jpg",
+      "offers": {
+        "@type": "Offer",
+        "price": "0",
+        "priceCurrency": "INR"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "MILA Hospitality Consultant",
+        "url": "https://milahospitalityconsultant.in/"
+      }
+    }
+  </script>
   <style>
     :root {
       --bg: #080d0b;
@@ -189,16 +215,17 @@
   <script>
     (function () {
       var ua = navigator.userAgent || "";
+      var isBot = /bot|crawl|spider|slurp|googlebot|bingbot|facebookexternalhit|whatsapp/i.test(ua);
       var playUrl = "https://play.google.com/store/apps/details?id=com.aistudio.milahospitality.krmxqv";
       var iosUrl = "https://milahospitalityconsultant.in/ios-app/";
       var statusEl = document.getElementById("redirect-status");
 
-      if (/Android/i.test(ua)) {
+      if (!isBot && /Android/i.test(ua)) {
         statusEl.textContent = "Opening Google Play Store...";
         setTimeout(function () {
           window.location.replace(playUrl);
         }, 250);
-      } else if (/iPhone|iPad|iPod/i.test(ua)) {
+      } else if (!isBot && /iPhone|iPad|iPod/i.test(ua)) {
         statusEl.textContent = "Opening MILA iPhone App...";
         setTimeout(function () {
           window.location.replace(iosUrl);
