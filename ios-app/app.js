@@ -2199,15 +2199,55 @@
     }
 
     roles.forEach((job) => {
+      const rawMandates = Array.isArray(job.key_mandates) ? job.key_mandates : [];
+      const bannerEntry = rawMandates.find((m) => String(m || "").startsWith("__MILA_BANNER__:"));
+      const taglineEntry = rawMandates.find((m) => String(m || "").startsWith("__MILA_TAGLINE__:"));
+      const bannerUrl = bannerEntry ? String(bannerEntry).slice("__MILA_BANNER__:".length).trim() : "";
+      const tagline = taglineEntry ? String(taglineEntry).slice("__MILA_TAGLINE__:".length).trim() : "";
+
+      const cardStyle = bannerUrl
+        ? "border-color:rgba(212,175,122,0.38);"
+        : "background-image:linear-gradient(180deg, rgba(13,20,17,0.70) 0%, rgba(13,20,17,0.92) 56%, rgba(13,20,17,0.98) 100%), url('./retention-hospitality-team.jpg');background-size:cover;background-position:center top;border-color:rgba(212,175,122,0.34);";
+
       root.appendChild(
-        el("div", { className: "card career-job-card" }, [
-          el("div", { style: "display:flex;gap:6px;flex-wrap:wrap;" }, [
+        el("div", { className: "card career-job-card", style: cardStyle }, [
+          bannerUrl
+            ? el("img", {
+                src: bannerUrl,
+                alt: job.title || "Requirement Poster",
+                style:
+                  "width:100%;max-height:360px;object-fit:contain;border-radius:14px;background:#0b110e;border:1px solid rgba(212,175,122,0.3);margin-bottom:4px;"
+              })
+            : null,
+          el("div", { style: "display:flex;gap:6px;flex-wrap:wrap;align-items:center;" }, [
             job.is_urgent ? el("span", { className: "pill pill-emerald", text: "URGENT HIRING" }) : null,
-            job.category ? el("span", { className: "pill pill-gold", text: job.category }) : null
+            job.category ? el("span", { className: "pill pill-gold", text: String(job.category).replace(/_/g, " ") }) : null,
+            bannerUrl ? el("span", { className: "pill pill-gold", text: "POSTER" }) : null
           ]),
-          el("div", { className: "serif", style: "font-size:19px;", text: job.title || "" }),
-          el("div", { style: "color:#d4af7a;font-size:13px;", text: [job.property_tier, job.location, job.compensation].filter(Boolean).join(" • ") }),
-          job.summary ? el("p", { className: "muted-copy", text: job.summary }) : null,
+          el("div", { className: "serif", style: "font-size:20px;line-height:1.25;", text: job.title || "" }),
+          tagline
+            ? el("div", {
+                style:
+                  "background:rgba(212,175,122,0.14);border:1px solid rgba(212,175,122,0.36);border-radius:10px;padding:7px 10px;color:#f1d9ae;font-size:13px;font-weight:600;",
+                text: "✨ " + tagline
+              })
+            : null,
+          el("div", { style: "display:flex;gap:8px;flex-wrap:wrap;align-items:center;" }, [
+            job.location
+              ? el("span", {
+                  style:
+                    "display:inline-flex;align-items:center;gap:4px;background:rgba(212,175,122,0.16);border:1px solid rgba(212,175,122,0.44);color:#f3d8a8;border-radius:999px;padding:4px 10px;font-size:12px;font-weight:600;",
+                  text: "📍 " + job.location
+                })
+              : null,
+            job.property_tier || job.compensation
+              ? el("span", {
+                  style: "color:#d4af7a;font-size:13px;",
+                  text: [job.property_tier, job.compensation].filter(Boolean).join(" • ")
+                })
+              : null
+          ]),
+          job.summary && !bannerUrl ? el("p", { className: "muted-copy", text: job.summary }) : null,
           el("button", { className: "btn btn-gold btn-full", type: "button", text: "Apply Now", onClick: () => openApplyJobSheet(job) })
         ])
       );

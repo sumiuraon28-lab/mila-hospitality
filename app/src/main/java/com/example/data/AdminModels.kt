@@ -232,26 +232,35 @@ data class JobVacancyRecord(
     val desiredSkills: List<String> = emptyList(),
     val urgent: Boolean = false,
     val published: Boolean = true,
+    val bannerImageUrl: String? = null,
+    val tagline: String = "",
     val updatedAt: Timestamp? = null
 ) {
     val resolvedCategory: RoleCategory
         get() = RoleCategory.entries.firstOrNull { it.name == category } ?: RoleCategory.PRE_OPENING
 
-    fun toHospitalityRole(): HospitalityRole = HospitalityRole(
-        id = id,
-        title = title,
-        propertyTier = propertyTier,
-        location = location,
-        cityRegion = cityRegion,
-        compensation = compensation,
-        experienceRequired = experienceRequired,
-        minExperienceYears = minExperienceYears.toInt(),
-        category = resolvedCategory,
-        summary = summary,
-        keyMandates = keyMandates,
-        desiredSkills = desiredSkills,
-        isUrgent = urgent
-    )
+    fun toHospitalityRole(): HospitalityRole {
+        val resolvedBanner = bannerImageUrl?.trim()?.takeIf { it.isNotBlank() }
+            ?: extractVacancyBanner(keyMandates)
+        val resolvedTagline = tagline.trim().ifBlank { extractVacancyTagline(keyMandates) }
+        return HospitalityRole(
+            id = id,
+            title = title,
+            propertyTier = propertyTier,
+            location = location,
+            cityRegion = cityRegion,
+            compensation = compensation,
+            experienceRequired = experienceRequired,
+            minExperienceYears = minExperienceYears.toInt(),
+            category = resolvedCategory,
+            summary = summary,
+            keyMandates = stripVacancyMetaMandates(keyMandates),
+            desiredSkills = desiredSkills,
+            isUrgent = urgent,
+            bannerImageUrl = resolvedBanner,
+            tagline = resolvedTagline
+        )
+    }
 
     fun toAdminMap(): Map<String, Any> = mapOf(
         "title" to title.trim(),
@@ -263,7 +272,7 @@ data class JobVacancyRecord(
         "minExperienceYears" to minExperienceYears,
         "category" to resolvedCategory.name,
         "summary" to summary.trim(),
-        "keyMandates" to keyMandates.filter { it.isNotBlank() },
+        "keyMandates" to packVacancyMandates(keyMandates, bannerImageUrl, tagline),
         "desiredSkills" to desiredSkills.filter { it.isNotBlank() },
         "urgent" to urgent,
         "published" to published,
@@ -285,7 +294,9 @@ data class JobVacancyRecord(
             keyMandates = role.keyMandates,
             desiredSkills = role.desiredSkills,
             urgent = role.isUrgent,
-            published = published
+            published = published,
+            bannerImageUrl = role.bannerImageUrl,
+            tagline = role.tagline
         )
     }
 }

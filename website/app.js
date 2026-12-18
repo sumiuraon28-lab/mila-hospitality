@@ -725,8 +725,20 @@
         ];
 
     list.forEach((job) => {
+      const rawMandates = Array.isArray(job.key_mandates) ? job.key_mandates : [];
+      const bannerEntry = rawMandates.find((m) => String(m || "").startsWith("__MILA_BANNER__:"));
+      const taglineEntry = rawMandates.find((m) => String(m || "").startsWith("__MILA_TAGLINE__:"));
+      const bannerUrl = bannerEntry ? String(bannerEntry).slice("__MILA_BANNER__:".length).trim() : "";
+      const tagline = taglineEntry ? String(taglineEntry).slice("__MILA_TAGLINE__:".length).trim() : "";
+
       const metaRow = el("div", { className: "job-meta-row" }, [
-        job.location ? el("span", { className: "meta-chip", text: job.location }) : null,
+        job.location
+          ? el("span", {
+              className: "meta-chip",
+              style: "color:#f3d8a8;border-color:rgba(212,175,122,0.48);background:rgba(212,175,122,0.14);font-weight:600;",
+              text: "📍 " + job.location
+            })
+          : null,
         job.property_tier ? el("span", { className: "meta-chip", text: job.property_tier }) : null,
         job.experience_required
           ? el("span", { className: "meta-chip", text: job.experience_required })
@@ -739,7 +751,7 @@
           text: job.compensation || "Confidential Executive Band"
         }),
         el("a", {
-          href: "./ios-app/",
+          href: "./app",
           className: "btn btn-gold btn-sm",
           text: "Apply Now"
         })
@@ -748,14 +760,39 @@
       const body = el("div", { className: "card-body" }, [
         metaRow,
         el("h3", { className: "card-title", text: job.title || "Hospitality Leadership Role" }),
-        el("p", {
-          className: "card-text",
-          text: job.summary || "Submit your CV and department profile via the MILA Talent portal."
-        }),
+        tagline
+          ? el("div", {
+              style:
+                "background:rgba(212,175,122,0.14);border:1px solid rgba(212,175,122,0.34);border-radius:10px;padding:6px 10px;color:#f1d9ae;font-size:0.86rem;font-weight:600;margin-bottom:10px;",
+              text: "✨ " + tagline
+            })
+          : null,
+        !bannerUrl
+          ? el("p", {
+              className: "card-text",
+              text: job.summary || "Submit your CV and department profile via the MILA Talent portal."
+            })
+          : null,
         footer
       ]);
 
-      grid.appendChild(el("article", { className: "job-card" }, [body]));
+      const cardStyle = bannerUrl
+        ? "overflow:hidden;border-color:rgba(212,175,122,0.36);"
+        : "background-image:linear-gradient(180deg, rgba(13,20,17,0.72) 0%, rgba(13,20,17,0.92) 55%, rgba(13,20,17,0.98) 100%), url('./assets/retention-hospitality-team.jpg');background-size:cover;background-position:center top;border-color:rgba(212,175,122,0.32);";
+
+      grid.appendChild(
+        el("article", { className: "job-card", style: cardStyle }, [
+          bannerUrl
+            ? el("img", {
+                src: bannerUrl,
+                alt: job.title || "Hospitality Requirement Poster",
+                style:
+                  "width:100%;max-height:320px;object-fit:contain;background:#0b110e;border-bottom:1px solid rgba(212,175,122,0.22);display:block;"
+              })
+            : null,
+          body
+        ])
+      );
     });
   }
 

@@ -453,6 +453,7 @@ class SupabaseDatabaseClient(
             .map { arr ->
                 List(arr.length()) { idx ->
                     val o = arr.getJSONObject(idx)
+                    val rawMandates = o.optStringArray("key_mandates")
                     JobVacancyRecord(
                         id = o.optString("slug").ifBlank { o.optString("id") },
                         title = o.optString("title"),
@@ -464,10 +465,12 @@ class SupabaseDatabaseClient(
                         minExperienceYears = o.optLong("min_experience_years", 0L),
                         category = o.optString("category", RoleCategory.PRE_OPENING.name),
                         summary = o.optString("summary"),
-                        keyMandates = o.optStringArray("key_mandates"),
+                        keyMandates = stripVacancyMetaMandates(rawMandates),
                         desiredSkills = o.optStringArray("desired_skills"),
                         urgent = o.optBoolean("is_urgent", false),
-                        published = o.optBoolean("published", true)
+                        published = o.optBoolean("published", true),
+                        bannerImageUrl = extractVacancyBanner(rawMandates),
+                        tagline = extractVacancyTagline(rawMandates)
                     ).toHospitalityRole()
                 }
             }

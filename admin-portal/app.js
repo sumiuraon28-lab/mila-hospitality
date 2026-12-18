@@ -3179,7 +3179,45 @@
     );
   }
 
+  const VACANCY_BANNER_PREFIX = "__MILA_BANNER__:";
+  const VACANCY_TAGLINE_PREFIX = "__MILA_TAGLINE__:";
+
+  function parseVacancyMeta(job) {
+    const rawList = Array.isArray(job && job.key_mandates) ? job.key_mandates : [];
+    let bannerUrl = "";
+    let tagline = "";
+    const cleanMandates = [];
+    rawList.forEach((entry) => {
+      const s = String(entry || "").trim();
+      if (!s) return;
+      if (s.startsWith(VACANCY_BANNER_PREFIX)) {
+        bannerUrl = s.slice(VACANCY_BANNER_PREFIX.length).trim();
+      } else if (s.startsWith(VACANCY_TAGLINE_PREFIX)) {
+        tagline = s.slice(VACANCY_TAGLINE_PREFIX.length).trim();
+      } else {
+        cleanMandates.push(s);
+      }
+    });
+    return { bannerUrl, tagline, cleanMandates };
+  }
+
+  function packVacancyMandates(cleanMandates, bannerUrl, tagline) {
+    const out = [];
+    const cleanBanner = String(bannerUrl || "").trim();
+    const cleanTagline = String(tagline || "").trim();
+    if (cleanBanner) out.push(VACANCY_BANNER_PREFIX + cleanBanner);
+    if (cleanTagline) out.push(VACANCY_TAGLINE_PREFIX + cleanTagline);
+    (cleanMandates || []).forEach((m) => {
+      const s = String(m || "").trim();
+      if (s && !s.startsWith(VACANCY_BANNER_PREFIX) && !s.startsWith(VACANCY_TAGLINE_PREFIX)) {
+        out.push(s);
+      }
+    });
+    return out;
+  }
+
   function buildVacancyCard(job, writable) {
+    const meta = parseVacancyMeta(job);
     const actions = [];
     const hub = window.MilaAdminIntegrations;
     if (writable) {
@@ -3247,13 +3285,31 @@
         el("div", { style: "display:flex;gap:8px;align-items:center;flex-wrap:wrap;" }, [
           pill(job.published ? "Published Live" : "Draft", job.published ? "emerald" : "muted"),
           pill((job.category || "PRE_OPENING").replace(/_/g, " "), "gold"),
+          meta.bannerUrl ? pill("Poster Banner", "gold") : null,
           job.is_urgent ? pill("Urgent Mandate", "alert") : null
         ]),
         when ? el("span", { className: "record-small", text: when }) : null
       ]),
+      meta.bannerUrl
+        ? el("img", {
+            src: meta.bannerUrl,
+            alt: job.title || "Requirement Banner",
+            style:
+              "width:100%;max-height:220px;object-fit:contain;border-radius:12px;background:#0e1411;border:1px solid rgba(212,175,122,0.28);margin:6px 0;"
+          })
+        : null,
       el("div", { className: "record-title", text: job.title || "" }),
-      el("div", { className: "record-sub", text: (job.property_tier || "") + " • " + (job.location || "") }),
-      el("div", { className: "record-meta", text: (job.compensation || "") + " • " + (job.experience_required || "") }),
+      meta.tagline
+        ? el("div", {
+            style: "color:#d4af7a;font-size:13px;font-weight:600;margin-top:2px;",
+            text: "✨ " + meta.tagline
+          })
+        : null,
+      el("div", {
+        className: "record-sub",
+        text: "📍 " + (job.location || "India") + (job.property_tier ? " • " + job.property_tier : "")
+      }),
+      el("div", { className: "record-meta", text: [job.compensation, job.experience_required].filter(Boolean).join(" • ") }),
       job.summary ? el("div", { className: "record-small", text: job.summary }) : null,
       actions.length ? el("div", { className: "record-actions" }, actions) : null
     ]);
@@ -3323,21 +3379,111 @@
 
   function openVacancyModal(job) {
     const isEdit = Boolean(job && job.id);
-    const fTitle = el("input", { value: (job && job.title) || "", placeholder: "e.g., Executive Chef — Luxury Resort" });
-    const fTier = el("input", { value: (job && job.property_tier) || "5-Star Luxury Hotel", placeholder: "e.g., 5-Star Luxury Hotel / Heritage Palace" });
-    const fLocation = el("input", { value: (job && job.location) || "Mumbai, Maharashtra", placeholder: "e.g., Mumbai, Maharashtra" });
-    const currentRegion = (job && job.city_region) || "Mumbai";
+    const meta = parseVacancyMeta(job);
+    let bannerUrl = meta.bannerUrl || "";
+
+    const bannerPreviewImg = el("img", {
+      alt: "Requirement Poster Preview",
+      style:
+        "width:100%;max-height:240px;object-fit:contain;border-radius:12px;background:#0e1411;border:1px solid rgba(212,175,122,0.35);display:" +
+        (bannerUrl ? "block" : "none") +
+        ";"
+    });
+    if (bannerUrl) bannerPreviewImg.src = bannerUrl;
+
+    const removeBannerBtn = el("button", {
+      className: "btn btn-ghost btn-sm",
+      type: "button",
+      text: "Remove Banner",
+      style: "display:" + (bannerUrl ? "inline-flex" : "none") + ";",
+      onClick: () => {
+        bannerUrl = "";
+        bannerPreviewImg.src = "";
+        bannerPreviewImg.style.display = "none";
+        removeBannerBtn.style.display = "none";
+      }
+    });
+
+    const bannerFileInput = el("input", {
+      type: "file",
+      accept: "image/*",
+      style: "display:none;"
+    });
+    bannerFileInput.addEventListener("change", async () => {
+      const file = bannerFileInput.files && bannerFileInput.files[0];
+      if (!file) return;
+      try {
+        showToast("Optimizing poster image...");
+        const dataUrl = await compressBannerImageFile(file);
+        bannerUrl = dataUrl;
+        bannerPreviewImg.src = dataUrl;
+        bannerPreviewImg.style.display = "block";
+        removeBannerBtn.style.display = "inline-flex";
+        showToast("Requirement banner attached!");
+      } catch (err) {
+        showToast(err.message || "Could not load image from gallery.");
+      } finally {
+        bannerFileInput.value = "";
+      }
+    });
+
+    const bannerUploadBox = el(
+      "div",
+      {
+        style:
+          "background:rgba(212,175,122,0.08);border:1px dashed rgba(212,175,122,0.45);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:10px;margin-bottom:4px;"
+      },
+      [
+        el("div", {
+          style: "font-weight:700;font-size:13px;color:#e7c896;letter-spacing:0.04em;text-transform:uppercase;",
+          text: "Quick Requirement Poster / Banner (From Gallery)"
+        }),
+        el("div", {
+          style: "font-size:12px;color:#b8c2bc;line-height:1.4;",
+          text: "Upload any job poster or banner photo from your phone or PC — no need to type every field below. Add a Tagline and 📍 Location mark if you like."
+        }),
+        bannerPreviewImg,
+        bannerFileInput,
+        el("div", { style: "display:flex;gap:8px;flex-wrap:wrap;align-items:center;" }, [
+          el("button", {
+            className: "btn btn-gold btn-sm",
+            type: "button",
+            text: bannerUrl ? "Change Poster / Photo" : "Upload Banner / Pic from Gallery",
+            onClick: () => bannerFileInput.click()
+          }),
+          removeBannerBtn
+        ])
+      ]
+    );
+
+    const fTagline = el("input", {
+      value: meta.tagline || "",
+      placeholder: "e.g., Walk-in Interviews Tomorrow • Immediate Joining"
+    });
+    const fLocation = el("input", {
+      value: (job && job.location) || "Bengaluru, Karnataka",
+      placeholder: "e.g., Indiranagar, Bengaluru"
+    });
+    const fTitle = el("input", {
+      value: (job && job.title) || "",
+      placeholder: "e.g., Bartender • Steward • Hostess (Optional if poster uploaded)"
+    });
+    const fTier = el("input", {
+      value: (job && job.property_tier) || "Standalone Hospitality Property",
+      placeholder: "e.g., Standalone Restaurant / Luxury Hotel / Lounge"
+    });
+    const currentRegion = (job && job.city_region) || "Bengaluru";
     const regionOptions = CITY_REGIONS.includes(currentRegion) ? CITY_REGIONS : [currentRegion, ...CITY_REGIONS];
     const fRegion = buildSelect(regionOptions, currentRegion);
-    const fComp = el("input", { value: (job && job.compensation) || "Executive Package", placeholder: "e.g., ₹24–32 LPA + Benefits" });
-    const fExp = el("input", { value: (job && job.experience_required) || "5+ Years", placeholder: "e.g., 5–10 Years" });
-    const fMinYrs = el("input", { type: "number", value: String((job && job.min_experience_years) ?? 5) });
+    const fComp = el("input", { value: (job && job.compensation) || "Industry Standard", placeholder: "e.g., ₹24–32 LPA + Benefits" });
+    const fExp = el("input", { value: (job && job.experience_required) || "1+ Years", placeholder: "e.g., 1–5 Years / Freshers" });
+    const fMinYrs = el("input", { type: "number", value: String((job && job.min_experience_years) ?? 1) });
     const fCat = buildSelect(ROLE_CATEGORIES, (job && job.category) || "PRE_OPENING");
     const fSummary = el("textarea", {
       value: (job && job.summary) || "",
-      placeholder: "Brief overview of the hospitality role, property, and leadership scope..."
+      placeholder: "Optional brief overview (leave blank when posting a banner poster)..."
     });
-    const existingMandates = Array.isArray(job && job.key_mandates) ? job.key_mandates.join("\n") : "";
+    const existingMandates = meta.cleanMandates.join("\n");
     const existingSkills = Array.isArray(job && job.desired_skills) ? job.desired_skills.join(", ") : "";
     const fMandates = el("textarea", {
       value: existingMandates,
@@ -3345,45 +3491,49 @@
     });
     const fSkills = el("input", {
       value: existingSkills,
-      placeholder: "Comma-separated skills, e.g., Pre-Opening, Luxury F&B, P&L"
+      placeholder: "Comma-separated skills, e.g., Pre-Opening, Luxury F&B, Bar"
     });
     const fUrgent = el("input", { type: "checkbox", checked: Boolean(job && job.is_urgent) });
     const fPublished = el("input", { type: "checkbox", checked: job ? Boolean(job.published) : true });
 
     openModal(
-      isEdit ? "Edit Job Vacancy" : "Post New Job (MILA Admin)",
+      isEdit ? "Edit Job Vacancy" : "Post New Job / Requirement Banner",
       [
-        buildFormField("Job Title *", fTitle),
+        bannerUploadBox,
+        buildFormField("Tagline / Highlight Line (Optional)", fTagline),
+        buildFormField("📍 Location Mark *", fLocation),
+        buildFormField("Job Title (Optional if Poster Uploaded)", fTitle),
         buildFormField("Property Tier / Brand", fTier),
-        buildFormField("Location (City, State) *", fLocation),
         buildFormField("City Region Filter", fRegion),
         buildFormField("Department / Category", fCat),
         buildFormField("Compensation / Salary", fComp),
         buildFormField("Experience Required", fExp),
         buildFormField("Minimum Years Experience", fMinYrs),
-        buildFormField("Job Summary", fSummary),
-        buildFormField("Key Responsibilities (1 per line)", fMandates),
-        buildFormField("Desired Skills (comma separated)", fSkills),
+        buildFormField("Job Summary (Optional)", fSummary),
+        buildFormField("Key Responsibilities (1 per line, Optional)", fMandates),
+        buildFormField("Desired Skills (comma separated, Optional)", fSkills),
         el("label", { className: "checkbox-row" }, [fUrgent, "Mark as Priority / Urgent Search"]),
-        el("label", { className: "checkbox-row" }, [fPublished, "Publish live to MILA App immediately"])
+        el("label", { className: "checkbox-row" }, [fPublished, "Publish live to MILA App & Website immediately"])
       ],
       [
         el("button", { className: "btn btn-ghost", type: "button", text: "Cancel", onClick: closeModal }),
         el("button", {
           className: "btn btn-gold",
           type: "button",
-          text: isEdit ? "Save Changes" : "Post Job Now",
+          text: isEdit ? "Save Changes" : "Post Live Now",
           onClick: async () => {
-            const title = fTitle.value.trim();
+            const rawTitle = fTitle.value.trim();
+            const tagline = fTagline.value.trim();
             const location = fLocation.value.trim();
-            if (!title) {
-              showToast("Job title is required.");
+            if (!rawTitle && !bannerUrl && !tagline) {
+              showToast("Please upload a poster/banner or enter a job title.");
               return;
             }
             if (!location) {
-              showToast("Location is required.");
+              showToast("Location mark is required.");
               return;
             }
+            const title = rawTitle || tagline || "Urgent Hospitality Requirement";
             const slug = title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") + "-" + (Date.now() % 10000);
             const mandates = fMandates.value
               .split("\n")
@@ -3393,18 +3543,27 @@
               .split(",")
               .map((s) => s.trim())
               .filter(Boolean);
+            const packedMandates = packVacancyMandates(
+              mandates.length ? mandates : (bannerUrl ? [] : ["Operational leadership & luxury guest service excellence"]),
+              bannerUrl,
+              tagline
+            );
             const payload = {
               title,
-              property_tier: fTier.value.trim() || "Luxury Hospitality Property",
+              property_tier: fTier.value.trim() || "Standalone Hospitality Property",
               location,
               city_region: fRegion.value,
-              compensation: fComp.value.trim() || "Competitive Package",
-              experience_required: fExp.value.trim() || "3+ Years",
+              compensation: fComp.value.trim() || "Industry Standard",
+              experience_required: fExp.value.trim() || "1+ Years",
               min_experience_years: Math.max(0, Math.min(50, parseInt(fMinYrs.value, 10) || 0)),
               category: fCat.value,
-              summary: fSummary.value.trim() || "Hospitality role posted and managed exclusively by MILA Hospitality.",
-              key_mandates: mandates.length ? mandates : ["Operational leadership & luxury guest service excellence"],
-              desired_skills: skills.length ? skills : ["Luxury Hospitality"],
+              summary:
+                fSummary.value.trim() ||
+                (bannerUrl
+                  ? tagline || "View requirement banner above and tap Apply Now to connect with MILA Hospitality."
+                  : "Hospitality role posted and managed exclusively by MILA Hospitality."),
+              key_mandates: packedMandates,
+              desired_skills: skills.length ? skills : ["Hospitality"],
               is_urgent: fUrgent.checked,
               published: fPublished.checked
             };

@@ -1,7 +1,11 @@
 package com.example.ui.screens
 
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -11,6 +15,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -18,7 +23,12 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Bookmark
 import androidx.compose.material.icons.rounded.BookmarkBorder
 import androidx.compose.material.icons.rounded.CheckCircle
@@ -39,6 +49,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -51,10 +62,16 @@ import androidx.compose.runtime.setValue
 import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.R
 import com.example.data.CareersPageConfig
 import com.example.data.ExperienceFilter
 import com.example.data.HospitalityRole
@@ -125,6 +142,7 @@ fun TalentScreen(
                 role.location.lowercase().contains(q) ||
                 role.cityRegion.lowercase().contains(q) ||
                 role.propertyTier.lowercase().contains(q) ||
+                role.tagline.lowercase().contains(q) ||
                 role.desiredSkills.any { it.lowercase().contains(q) }
             matchesLocation && matchesCategory && matchesExperience && matchesQuery
         }
@@ -451,6 +469,80 @@ fun TalentScreen(
     }
 }
 
+@DrawableRes
+private fun resolveRoleBackdropDrawable(role: HospitalityRole): Int = when (role.category) {
+    RoleCategory.BARTENDER, RoleCategory.MIXOLOGY -> R.drawable.img_mixology_bar_1795637233060
+    RoleCategory.CULINARY -> R.drawable.img_fine_dining_1795637233362
+    RoleCategory.EXECUTIVE -> R.drawable.img_executive_recruitment_1795638556883
+    else -> R.drawable.img_retention_hospitality_team
+}
+
+@Composable
+private fun RoleLocationBadge(
+    locationText: String,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        shape = RoundedCornerShape(50),
+        color = Color(0xCC111916),
+        border = BorderStroke(1.dp, MilaChampagneGold.copy(alpha = 0.45f)),
+        modifier = modifier
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(5.dp)
+        ) {
+            Icon(
+                imageVector = Icons.Rounded.LocationOn,
+                contentDescription = "Job location",
+                tint = MilaChampagneGold,
+                modifier = Modifier.size(15.dp)
+            )
+            Text(
+                text = locationText,
+                style = MaterialTheme.typography.labelMedium.copy(
+                    color = MilaIvory,
+                    fontWeight = FontWeight.Medium
+                )
+            )
+        }
+    }
+}
+
+@Composable
+private fun RoleTaglineStrip(
+    tagline: String,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        shape = RoundedCornerShape(10.dp),
+        color = MilaChampagneGold.copy(alpha = 0.14f),
+        border = BorderStroke(1.dp, MilaChampagneGold.copy(alpha = 0.45f)),
+        modifier = modifier.fillMaxWidth()
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(7.dp)
+        ) {
+            Icon(
+                imageVector = Icons.Rounded.AutoAwesome,
+                contentDescription = null,
+                tint = MilaChampagneGold,
+                modifier = Modifier.size(15.dp)
+            )
+            Text(
+                text = tagline,
+                style = MaterialTheme.typography.bodySmall.copy(
+                    color = MilaChampagneGold,
+                    fontWeight = FontWeight.SemiBold
+                )
+            )
+        }
+    }
+}
+
 @Composable
 private fun RoleMandateCard(
     role: HospitalityRole,
@@ -460,105 +552,268 @@ private fun RoleMandateCard(
     onInspect: () -> Unit,
     onApply: () -> Unit
 ) {
+    val customBannerBitmap = rememberRemoteOrDataBitmap(role.bannerImageUrl)
+    val backdropDrawable = remember(role.category) { resolveRoleBackdropDrawable(role) }
+
     Card(
         onClick = onInspect,
         modifier = Modifier
             .fillMaxWidth()
             .testTag("role_card_${role.id}"),
         colors = CardDefaults.cardColors(containerColor = MilaCharcoalSurface),
-        border = BorderStroke(1.dp, MilaGoldSubtle),
+        border = BorderStroke(1.dp, MilaGoldMuted.copy(alpha = 0.85f)),
         shape = MaterialTheme.shapes.large
     ) {
-        Column(
-            modifier = Modifier.padding(18.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    StatusPill(label = role.category.displayLabel, tone = StatusTone.GOLD)
-                    if (role.isUrgent) {
-                        StatusPill(label = "Priority Search", tone = StatusTone.EMERALD)
-                    }
-                    if (isApplied) {
-                        StatusPill(label = "Applied", tone = StatusTone.EMERALD)
+        if (customBannerBitmap != null) {
+            Column(modifier = Modifier.fillMaxWidth()) {
+                Box(modifier = Modifier.fillMaxWidth()) {
+                    Image(
+                        bitmap = customBannerBitmap,
+                        contentDescription = role.title.ifBlank { "MILA requirement banner" },
+                        contentScale = ContentScale.FillWidth,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 180.dp, max = 420.dp)
+                    )
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(78.dp)
+                            .background(
+                                Brush.verticalGradient(
+                                    colors = listOf(
+                                        Color(0xC80B100E),
+                                        Color.Transparent
+                                    )
+                                )
+                            )
+                    )
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 12.dp, vertical = 10.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            StatusPill(label = role.category.displayLabel, tone = StatusTone.GOLD)
+                            if (role.isUrgent) {
+                                StatusPill(label = "Urgent", tone = StatusTone.EMERALD)
+                            }
+                            if (isApplied) {
+                                StatusPill(label = "Applied", tone = StatusTone.EMERALD)
+                            }
+                        }
+                        Surface(
+                            shape = CircleShape,
+                            color = Color(0xB80E1412),
+                            border = BorderStroke(1.dp, MilaChampagneGold.copy(alpha = 0.45f))
+                        ) {
+                            IconButton(
+                                onClick = onToggleSave,
+                                modifier = Modifier
+                                    .minimumInteractiveComponentSize()
+                                    .testTag("bookmark_${role.id}")
+                            ) {
+                                Icon(
+                                    imageVector = if (isSaved) Icons.Rounded.Bookmark else Icons.Rounded.BookmarkBorder,
+                                    contentDescription = if (isSaved) "Remove from shortlist" else "Shortlist role",
+                                    tint = if (isSaved) MilaChampagneGold else MilaIvory
+                                )
+                            }
+                        }
                     }
                 }
-                IconButton(
-                    onClick = onToggleSave,
+
+                Column(
                     modifier = Modifier
-                        .minimumInteractiveComponentSize()
-                        .testTag("bookmark_${role.id}")
-                ) {
-                    Icon(
-                        imageVector = if (isSaved) Icons.Rounded.Bookmark else Icons.Rounded.BookmarkBorder,
-                        contentDescription = if (isSaved) "Remove from shortlist" else "Shortlist role",
-                        tint = if (isSaved) MilaChampagneGold else MilaWarmStone
-                    )
-                }
-            }
-
-            Text(
-                text = role.title,
-                style = MaterialTheme.typography.headlineSmall.copy(color = MilaIvory)
-            )
-            Text(
-                text = role.propertyTier,
-                style = MaterialTheme.typography.bodyMedium.copy(color = MilaChampagneGold)
-            )
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-                Icon(
-                    imageVector = Icons.Rounded.LocationOn,
-                    contentDescription = null,
-                    tint = MilaWarmStone,
-                    modifier = Modifier.size(16.dp)
-                )
-                Text(
-                    text = "${role.location} • ${role.experienceRequired}",
-                    style = MaterialTheme.typography.bodySmall.copy(color = MilaWarmStone)
-                )
-            }
-            Text(
-                text = role.summary,
-                style = MaterialTheme.typography.bodyMedium.copy(color = MilaIvoryMuted),
-                maxLines = 2
-            )
-
-            HorizontalDivider(color = MilaGoldSubtle)
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Column {
-                    Text(
-                        text = "COMPENSATION",
-                        style = MaterialTheme.typography.labelSmall.copy(color = MilaWarmStone)
-                    )
-                    Text(
-                        text = role.compensation,
-                        style = MaterialTheme.typography.titleMedium.copy(
-                            color = MilaIvory,
-                            fontWeight = FontWeight.SemiBold
+                        .fillMaxWidth()
+                        .background(
+                            Brush.verticalGradient(
+                                colors = listOf(Color(0xFF141C19), MilaCharcoalSurface)
+                            )
                         )
+                        .padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    if (role.tagline.isNotBlank()) {
+                        RoleTaglineStrip(tagline = role.tagline)
+                    }
+                    if (role.title.isNotBlank()) {
+                        Text(
+                            text = role.title,
+                            style = MaterialTheme.typography.titleLarge.copy(
+                                color = MilaIvory,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        )
+                    }
+                    RoleLocationBadge(
+                        locationText = listOf(role.location, role.experienceRequired)
+                            .filter { it.isNotBlank() }
+                            .joinToString(" • ")
+                            .ifBlank { role.cityRegion.ifBlank { "India" } }
                     )
+                    HorizontalDivider(color = MilaGoldSubtle)
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "COMPENSATION",
+                                style = MaterialTheme.typography.labelSmall.copy(color = MilaWarmStone)
+                            )
+                            Text(
+                                text = role.compensation.ifBlank { "Industry Standard" },
+                                style = MaterialTheme.typography.titleMedium.copy(
+                                    color = MilaIvory,
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                            )
+                        }
+                        Spacer(modifier = Modifier.width(12.dp))
+                        GoldFilledButton(
+                            text = if (isApplied) "Applied" else "Apply Now",
+                            onClick = onApply,
+                            enabled = !isApplied,
+                            testTag = "apply_${role.id}"
+                        )
+                    }
                 }
-                GoldFilledButton(
-                    text = if (isApplied) "Applied" else "Apply Now",
-                    onClick = onApply,
-                    enabled = !isApplied,
-                    testTag = "apply_${role.id}"
+            }
+        } else {
+            Box(modifier = Modifier.fillMaxWidth()) {
+                Image(
+                    painter = painterResource(id = backdropDrawable),
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    alignment = Alignment.TopCenter,
+                    alpha = 0.36f,
+                    modifier = Modifier.matchParentSize()
                 )
+                Box(
+                    modifier = Modifier
+                        .matchParentSize()
+                        .background(
+                            Brush.verticalGradient(
+                                0.0f to Color(0xB80E1512),
+                                0.38f to Color(0xCC111815),
+                                0.72f to Color(0xEB111715),
+                                1.0f to Color(0xF7101513)
+                            )
+                        )
+                )
+                Box(
+                    modifier = Modifier
+                        .matchParentSize()
+                        .background(
+                            Brush.horizontalGradient(
+                                0.0f to Color(0xC80E1512),
+                                0.58f to Color(0x700E1512),
+                                1.0f to Color(0x380E1512)
+                            )
+                        )
+                )
+
+                Column(
+                    modifier = Modifier.padding(18.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            StatusPill(label = role.category.displayLabel, tone = StatusTone.GOLD)
+                            if (role.isUrgent) {
+                                StatusPill(label = "Priority Search", tone = StatusTone.EMERALD)
+                            }
+                            if (isApplied) {
+                                StatusPill(label = "Applied", tone = StatusTone.EMERALD)
+                            }
+                        }
+                        IconButton(
+                            onClick = onToggleSave,
+                            modifier = Modifier
+                                .minimumInteractiveComponentSize()
+                                .testTag("bookmark_${role.id}")
+                        ) {
+                            Icon(
+                                imageVector = if (isSaved) Icons.Rounded.Bookmark else Icons.Rounded.BookmarkBorder,
+                                contentDescription = if (isSaved) "Remove from shortlist" else "Shortlist role",
+                                tint = if (isSaved) MilaChampagneGold else MilaIvory
+                            )
+                        }
+                    }
+
+                    if (role.tagline.isNotBlank()) {
+                        RoleTaglineStrip(tagline = role.tagline)
+                    }
+
+                    Text(
+                        text = role.title,
+                        style = MaterialTheme.typography.headlineSmall.copy(color = MilaIvory)
+                    )
+                    if (role.propertyTier.isNotBlank()) {
+                        Text(
+                            text = role.propertyTier,
+                            style = MaterialTheme.typography.bodyMedium.copy(
+                                color = MilaChampagneGold,
+                                fontWeight = FontWeight.Medium
+                            )
+                        )
+                    }
+                    RoleLocationBadge(
+                        locationText = listOf(role.location, role.experienceRequired)
+                            .filter { it.isNotBlank() }
+                            .joinToString(" • ")
+                    )
+                    if (role.summary.isNotBlank()) {
+                        Text(
+                            text = role.summary,
+                            style = MaterialTheme.typography.bodyMedium.copy(color = MilaIvoryMuted),
+                            maxLines = 2
+                        )
+                    }
+
+                    HorizontalDivider(color = MilaGoldSubtle)
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "COMPENSATION",
+                                style = MaterialTheme.typography.labelSmall.copy(color = MilaWarmStone)
+                            )
+                            Text(
+                                text = role.compensation.ifBlank { "Industry Standard" },
+                                style = MaterialTheme.typography.titleMedium.copy(
+                                    color = MilaIvory,
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                            )
+                        }
+                        Spacer(modifier = Modifier.width(12.dp))
+                        GoldFilledButton(
+                            text = if (isApplied) "Applied" else "Apply Now",
+                            onClick = onApply,
+                            enabled = !isApplied,
+                            testTag = "apply_${role.id}"
+                        )
+                    }
+                }
             }
         }
     }
@@ -573,21 +828,80 @@ private fun RoleDetailSheet(
     onToggleSave: () -> Unit,
     onApply: () -> Unit
 ) {
+    val customBannerBitmap = rememberRemoteOrDataBitmap(role.bannerImageUrl)
+    val backdropDrawable = remember(role.category) { resolveRoleBackdropDrawable(role) }
+
     Column(
         modifier = Modifier
             .fillMaxWidth()
+            .verticalScroll(rememberScrollState())
             .padding(horizontal = 20.dp)
             .padding(bottom = 32.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        StatusPill(label = role.category.displayLabel, tone = StatusTone.GOLD)
+        if (customBannerBitmap != null) {
+            Surface(
+                shape = RoundedCornerShape(16.dp),
+                border = BorderStroke(1.dp, MilaGoldMuted),
+                color = MilaCharcoalElevated,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Image(
+                    bitmap = customBannerBitmap,
+                    contentDescription = role.title.ifBlank { "MILA requirement poster" },
+                    contentScale = ContentScale.FillWidth,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(16.dp))
+                )
+            }
+        } else {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(140.dp)
+                    .clip(RoundedCornerShape(16.dp))
+            ) {
+                Image(
+                    painter = painterResource(id = backdropDrawable),
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    alignment = Alignment.TopCenter,
+                    modifier = Modifier.fillMaxSize()
+                )
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(
+                            Brush.verticalGradient(
+                                colors = listOf(Color(0x330D1411), Color(0xCC0D1411))
+                            )
+                        )
+                )
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.BottomStart)
+                        .padding(12.dp)
+                ) {
+                    StatusPill(label = role.category.displayLabel, tone = StatusTone.GOLD)
+                }
+            }
+        }
+
+        if (customBannerBitmap != null) {
+            StatusPill(label = role.category.displayLabel, tone = StatusTone.GOLD)
+        }
+        if (role.tagline.isNotBlank()) {
+            RoleTaglineStrip(tagline = role.tagline)
+        }
         Text(
             text = role.title,
             style = MaterialTheme.typography.headlineMedium.copy(color = MilaIvory)
         )
-        Text(
-            text = "${role.propertyTier} • ${role.location}",
-            style = MaterialTheme.typography.titleSmall.copy(color = MilaChampagneGold)
+        RoleLocationBadge(
+            locationText = listOf(role.propertyTier, role.location)
+                .filter { it.isNotBlank() }
+                .joinToString(" • ")
         )
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -595,18 +909,26 @@ private fun RoleDetailSheet(
         ) {
             Column(modifier = Modifier.weight(1f)) {
                 Text("COMPENSATION", style = MaterialTheme.typography.labelSmall.copy(color = MilaWarmStone))
-                Text(role.compensation, style = MaterialTheme.typography.titleMedium.copy(color = MilaIvory))
+                Text(
+                    role.compensation.ifBlank { "Industry Standard" },
+                    style = MaterialTheme.typography.titleMedium.copy(color = MilaIvory)
+                )
             }
             Column(modifier = Modifier.weight(1f)) {
                 Text("EXPERIENCE", style = MaterialTheme.typography.labelSmall.copy(color = MilaWarmStone))
-                Text(role.experienceRequired, style = MaterialTheme.typography.titleMedium.copy(color = MilaIvory))
+                Text(
+                    role.experienceRequired.ifBlank { "Freshers & Experienced" },
+                    style = MaterialTheme.typography.titleMedium.copy(color = MilaIvory)
+                )
             }
         }
-        HorizontalDivider(color = MilaGoldSubtle)
-        Text(
-            text = role.summary,
-            style = MaterialTheme.typography.bodyLarge.copy(color = MilaIvoryMuted)
-        )
+        if (role.summary.isNotBlank()) {
+            HorizontalDivider(color = MilaGoldSubtle)
+            Text(
+                text = role.summary,
+                style = MaterialTheme.typography.bodyLarge.copy(color = MilaIvoryMuted)
+            )
+        }
         if (role.desiredSkills.isNotEmpty()) {
             Text(
                 text = "DESIRED COMPETENCIES",
@@ -624,30 +946,32 @@ private fun RoleDetailSheet(
                 }
             }
         }
-        Text(
-            text = "PRIMARY MANDATES",
-            style = MaterialTheme.typography.labelMedium.copy(
-                color = MilaChampagneGold,
-                letterSpacing = 1.4.sp
+        if (role.keyMandates.isNotEmpty()) {
+            Text(
+                text = "PRIMARY MANDATES",
+                style = MaterialTheme.typography.labelMedium.copy(
+                    color = MilaChampagneGold,
+                    letterSpacing = 1.4.sp
+                )
             )
-        )
-        role.keyMandates.forEach { mandate ->
-            Row(
-                verticalAlignment = Alignment.Top,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                Icon(
-                    imageVector = Icons.Rounded.CheckCircle,
-                    contentDescription = null,
-                    tint = MilaChampagneGold,
-                    modifier = Modifier
-                        .padding(top = 2.dp)
-                        .size(16.dp)
-                )
-                Text(
-                    text = mandate,
-                    style = MaterialTheme.typography.bodyMedium.copy(color = MilaIvory)
-                )
+            role.keyMandates.forEach { mandate ->
+                Row(
+                    verticalAlignment = Alignment.Top,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.CheckCircle,
+                        contentDescription = null,
+                        tint = MilaChampagneGold,
+                        modifier = Modifier
+                            .padding(top = 2.dp)
+                            .size(16.dp)
+                    )
+                    Text(
+                        text = mandate,
+                        style = MaterialTheme.typography.bodyMedium.copy(color = MilaIvory)
+                    )
+                }
             }
         }
         Spacer(modifier = Modifier.height(6.dp))
@@ -671,3 +995,4 @@ private fun RoleDetailSheet(
         }
     }
 }
+

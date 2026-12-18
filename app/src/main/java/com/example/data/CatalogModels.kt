@@ -135,6 +135,45 @@ data class HospitalityRole(
     val summary: String,
     val keyMandates: List<String>,
     val desiredSkills: List<String> = emptyList(),
-    val isUrgent: Boolean = false
+    val isUrgent: Boolean = false,
+    val bannerImageUrl: String? = null,
+    val tagline: String = ""
 )
+
+const val VACANCY_BANNER_PREFIX = "__MILA_BANNER__:"
+const val VACANCY_TAGLINE_PREFIX = "__MILA_TAGLINE__:"
+
+fun extractVacancyBanner(rawMandates: List<String>): String? =
+    rawMandates.firstOrNull { it.startsWith(VACANCY_BANNER_PREFIX) }
+        ?.removePrefix(VACANCY_BANNER_PREFIX)
+        ?.trim()
+        ?.takeIf { it.isNotBlank() }
+
+fun extractVacancyTagline(rawMandates: List<String>): String =
+    rawMandates.firstOrNull { it.startsWith(VACANCY_TAGLINE_PREFIX) }
+        ?.removePrefix(VACANCY_TAGLINE_PREFIX)
+        ?.trim()
+        .orEmpty()
+
+fun stripVacancyMetaMandates(rawMandates: List<String>): List<String> =
+    rawMandates.filterNot {
+        it.startsWith(VACANCY_BANNER_PREFIX) || it.startsWith(VACANCY_TAGLINE_PREFIX)
+    }
+
+fun packVacancyMandates(
+    cleanMandates: List<String>,
+    bannerImageUrl: String?,
+    tagline: String
+): List<String> = buildList {
+    addAll(stripVacancyMetaMandates(cleanMandates).map { it.trim() }.filter { it.isNotBlank() })
+    val cleanTagline = tagline.trim()
+    if (cleanTagline.isNotBlank()) {
+        add("$VACANCY_TAGLINE_PREFIX$cleanTagline")
+    }
+    val cleanBanner = bannerImageUrl?.trim().orEmpty()
+    if (cleanBanner.isNotBlank()) {
+        add("$VACANCY_BANNER_PREFIX$cleanBanner")
+    }
+}
+
 

@@ -112,6 +112,7 @@ class SupabaseAdminRepository(
 
     suspend fun fetchVacancies(token: String): Result<List<JobVacancyRecord>> =
         getList("/rest/v1/job_vacancies?order=created_at.desc", token) { o ->
+            val rawMandates = o.optStringArray("key_mandates")
             JobVacancyRecord(
                 id = o.optString("id"),
                 title = o.optString("title"),
@@ -123,10 +124,12 @@ class SupabaseAdminRepository(
                 minExperienceYears = o.optLong("min_experience_years", 0L),
                 category = o.optString("category", RoleCategory.PRE_OPENING.name),
                 summary = o.optString("summary"),
-                keyMandates = o.optStringArray("key_mandates"),
+                keyMandates = stripVacancyMetaMandates(rawMandates),
                 desiredSkills = o.optStringArray("desired_skills"),
                 urgent = o.optBoolean("is_urgent", false),
-                published = o.optBoolean("published", true)
+                published = o.optBoolean("published", true),
+                bannerImageUrl = extractVacancyBanner(rawMandates),
+                tagline = extractVacancyTagline(rawMandates)
             )
         }
 
@@ -498,7 +501,7 @@ class SupabaseAdminRepository(
             put("min_experience_years", vacancy.minExperienceYears.coerceIn(0L, 50L))
             put("category", vacancy.resolvedCategory.name)
             put("summary", vacancy.summary.trim())
-            put("key_mandates", JSONArray(vacancy.keyMandates.filter { it.isNotBlank() }))
+            put("key_mandates", JSONArray(packVacancyMandates(vacancy.keyMandates, vacancy.bannerImageUrl, vacancy.tagline)))
             put("desired_skills", JSONArray(vacancy.desiredSkills.filter { it.isNotBlank() }))
             put("is_urgent", vacancy.urgent)
             put("published", vacancy.published)

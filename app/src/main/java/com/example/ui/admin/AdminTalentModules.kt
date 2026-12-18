@@ -1,6 +1,15 @@
 package com.example.ui.admin
 
+import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.net.Uri
+import android.util.Base64
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -10,16 +19,20 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.AddPhotoAlternate
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.LocationOn
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -36,9 +49,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.AdminModule
@@ -55,6 +72,7 @@ import com.example.ui.components.GoldFilledButton
 import com.example.ui.components.GoldOutlineButton
 import com.example.ui.components.StatusPill
 import com.example.ui.components.StatusTone
+import com.example.ui.screens.rememberRemoteOrDataBitmap
 import com.example.ui.theme.MilaChampagneGold
 import com.example.ui.theme.MilaCharcoalBorder
 import com.example.ui.theme.MilaCharcoalDeep
@@ -64,6 +82,44 @@ import com.example.ui.theme.MilaIvory
 import com.example.ui.theme.MilaIvoryMuted
 import com.example.ui.theme.MilaTerracotta
 import com.example.ui.theme.MilaWarmStone
+import java.io.ByteArrayOutputStream
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+private suspend fun compressVacancyGalleryImage(context: Context, uri: Uri): String? = withContext(Dispatchers.IO) {
+    runCatching {
+        val boundsOpts = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        context.contentResolver.openInputStream(uri)?.use { stream ->
+            BitmapFactory.decodeStream(stream, null, boundsOpts)
+        }
+        val srcW = boundsOpts.outWidth.coerceAtLeast(1)
+        val maxDim = 960
+        var sample = 1
+        while (srcW / (sample * 2) >= maxDim) {
+            sample *= 2
+        }
+        val decodeOpts = BitmapFactory.Options().apply { inSampleSize = sample }
+        val decoded = context.contentResolver.openInputStream(uri)?.use { stream ->
+            BitmapFactory.decodeStream(stream, null, decodeOpts)
+        } ?: return@runCatching null
+
+        val targetBitmap = if (decoded.width > maxDim) {
+            val scale = maxDim.toFloat() / decoded.width.toFloat()
+            val targetH = (decoded.height * scale).toInt().coerceAtLeast(1)
+            Bitmap.createScaledBitmap(decoded, maxDim, targetH, true).also {
+                if (it !== decoded) decoded.recycle()
+            }
+        } else {
+            decoded
+        }
+        val out = ByteArrayOutputStream()
+        targetBitmap.compress(Bitmap.CompressFormat.JPEG, 78, out)
+        targetBitmap.recycle()
+        val encoded = Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP)
+        "data:image/jpeg;base64,$encoded"
+    }.getOrNull()
+}
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -113,15 +169,43 @@ fun AdminVacanciesModule(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                            StatusPill(
-                                label = if (job.published) "Published" else "Unpublished",
-                                tone = if (job.published) StatusTone.EMERALD else StatusTone.MUTED
+                        val cardBanner = rememberRemoteOrDataBitmap(job.bannerImageUrl)
+                        if (cardBanner != null) {
+                            Image(
+                                bitmap = cardBanner,
+                                contentDescription = "Requirement banner preview",
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(140.dp)
+                                    .clip(RoundedCornerShape(10.dp))
                             )
+                        }
+                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                StatusPill(
+                                    label = if (job.published) "Published" else "Unpublished",
+                                    tone = if (job.published) StatusTone.EMERALD else StatusTone.MUTED
+                                )
+                                if (!job.bannerImageUrl.isNullOrBlank()) {
+                                    StatusPill(label = "Banner Attached", tone = StatusTone.GOLD)
+                                }
+                            }
                             if (job.urgent) StatusPill(label = "Urgent Mandate", tone = StatusTone.GOLD)
                         }
                         Text(job.title, style = MaterialTheme.typography.titleMedium.copy(color = MilaIvory))
-                        Text("${job.propertyTier} • ${job.location}", style = MaterialTheme.typography.bodySmall.copy(color = MilaChampagneGold))
+                        if (job.tagline.isNotBlank()) {
+                            Text(job.tagline, style = MaterialTheme.typography.bodySmall.copy(color = MilaChampagneGold))
+                        }
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Icon(
+                                imageVector = Icons.Rounded.LocationOn,
+                                contentDescription = null,
+                                tint = MilaChampagneGold,
+                                modifier = Modifier.size(14.dp)
+                            )
+                            Text("${job.location} • ${job.propertyTier}", style = MaterialTheme.typography.bodySmall.copy(color = MilaChampagneGold))
+                        }
                         Text("${job.compensation} • ${job.experienceRequired}", style = MaterialTheme.typography.bodySmall.copy(color = MilaWarmStone))
                         if (canWrite) {
                             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -150,12 +234,17 @@ fun AdminVacanciesModule(
     }
 
     editing?.let { job ->
+        val context = LocalContext.current
+        val scope = rememberCoroutineScope()
+        var bannerImageUrl by remember(job) { mutableStateOf(job.bannerImageUrl.orEmpty()) }
+        var isProcessingBanner by remember(job) { mutableStateOf(false) }
+        var tagline by remember(job) { mutableStateOf(job.tagline) }
         var title by remember(job) { mutableStateOf(job.title) }
-        var tier by remember(job) { mutableStateOf(job.propertyTier.ifBlank { "5-Star Urban Hotel" }) }
-        var location by remember(job) { mutableStateOf(job.location.ifBlank { "Mumbai, Maharashtra" }) }
-        var region by remember(job) { mutableStateOf(job.cityRegion.ifBlank { "Mumbai" }) }
-        var comp by remember(job) { mutableStateOf(job.compensation.ifBlank { "Executive Package" }) }
-        var expLabel by remember(job) { mutableStateOf(job.experienceRequired.ifBlank { "8+ Years" }) }
+        var tier by remember(job) { mutableStateOf(job.propertyTier.ifBlank { "Standalone Hospitality Property" }) }
+        var location by remember(job) { mutableStateOf(job.location.ifBlank { "Bengaluru, Karnataka" }) }
+        var region by remember(job) { mutableStateOf(job.cityRegion.ifBlank { "Bengaluru" }) }
+        var comp by remember(job) { mutableStateOf(job.compensation.ifBlank { "Industry Standard" }) }
+        var expLabel by remember(job) { mutableStateOf(job.experienceRequired.ifBlank { "Freshers & Experienced" }) }
         var minYears by remember(job) { mutableStateOf(job.minExperienceYears.toString()) }
         var summary by remember(job) { mutableStateOf(job.summary) }
         var mandatesText by remember(job) { mutableStateOf(job.keyMandates.joinToString("\n")) }
@@ -163,22 +252,90 @@ fun AdminVacanciesModule(
         var category by remember(job) { mutableStateOf(job.resolvedCategory) }
         var urgent by remember(job) { mutableStateOf(job.urgent) }
 
+        val bannerPickerLauncher = rememberLauncherForActivityResult(
+            contract = ActivityResultContracts.PickVisualMedia()
+        ) { uri ->
+            if (uri != null) {
+                scope.launch {
+                    isProcessingBanner = true
+                    val encoded = compressVacancyGalleryImage(context, uri)
+                    if (!encoded.isNullOrBlank()) {
+                        bannerImageUrl = encoded
+                    }
+                    isProcessingBanner = false
+                }
+            }
+        }
+        val previewBannerBitmap = rememberRemoteOrDataBitmap(bannerImageUrl.takeIf { it.isNotBlank() })
+
         AlertDialog(
             onDismissRequest = { editing = null },
             containerColor = MilaCharcoalSurface,
-            title = { Text(if (job.id.isBlank()) "Create Vacancy" else "Edit Vacancy", color = MilaIvory) },
+            title = { Text(if (job.id.isBlank()) "Post Job or Requirement Banner" else "Edit Vacancy", color = MilaIvory) },
             text = {
                 LazyColumn(
-                    modifier = Modifier.heightIn(max = 420.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                    modifier = Modifier.heightIn(max = 460.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    item { AdminInputField("Role Title", title, { title = it }) }
-                    item { AdminInputField("Property Tier", tier, { tier = it }) }
-                    item { AdminInputField("Location", location, { location = it }) }
-                    item { AdminInputField("City Region Filter", region, { region = it }) }
-                    item { AdminInputField("Compensation", comp, { comp = it }) }
-                    item { AdminInputField("Experience Label", expLabel, { expLabel = it }) }
-                    item { AdminInputField("Min Years Experience", minYears, { minYears = it }) }
+                    item {
+                        Card(
+                            colors = CardDefaults.cardColors(containerColor = MilaCharcoalDeep),
+                            border = BorderStroke(1.dp, MilaGoldSubtle),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Column(
+                                modifier = Modifier.padding(12.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Text(
+                                    text = "QUICK POSTER / BANNER UPLOAD (OPTIONAL)",
+                                    style = MaterialTheme.typography.labelSmall.copy(
+                                        color = MilaChampagneGold,
+                                        letterSpacing = 1.sp
+                                    )
+                                )
+                                Text(
+                                    text = "Upload any hiring poster or photo from gallery — just add a Tagline & Location below without typing every field.",
+                                    style = MaterialTheme.typography.bodySmall.copy(color = MilaWarmStone)
+                                )
+                                if (previewBannerBitmap != null) {
+                                    Image(
+                                        bitmap = previewBannerBitmap,
+                                        contentDescription = "Selected requirement banner",
+                                        contentScale = ContentScale.FillWidth,
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .heightIn(max = 180.dp)
+                                            .clip(RoundedCornerShape(10.dp))
+                                    )
+                                }
+                                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    GoldFilledButton(
+                                        text = when {
+                                            isProcessingBanner -> "Optimizing..."
+                                            bannerImageUrl.isNotBlank() -> "Change Banner / Pic"
+                                            else -> "Upload from Gallery"
+                                        },
+                                        enabled = !isProcessingBanner,
+                                        onClick = {
+                                            bannerPickerLauncher.launch(
+                                                PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+                                            )
+                                        },
+                                        testTag = "admin_pick_vacancy_banner"
+                                    )
+                                    if (bannerImageUrl.isNotBlank()) {
+                                        TextButton(onClick = { bannerImageUrl = "" }) {
+                                            Text("Remove Banner", color = MilaTerracotta)
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    item { AdminInputField("Tagline (e.g. Urgent Hiring • ₹3,000 Reward)", tagline, { tagline = it }) }
+                    item { AdminInputField("Location Mark (e.g. Koramangala, Bengaluru) *", location, { location = it }) }
+                    item { AdminInputField("Role Title (optional if banner uploaded)", title, { title = it }) }
                     item {
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             RoleCategory.entries.filter { it != RoleCategory.ALL }.forEach { cat ->
@@ -186,9 +343,14 @@ fun AdminVacanciesModule(
                             }
                         }
                     }
-                    item { AdminInputField("Summary", summary, { summary = it }, minLines = 2) }
-                    item { AdminInputField("Key Mandates (1 per line)", mandatesText, { mandatesText = it }, minLines = 2) }
-                    item { AdminInputField("Desired Skills (comma separated)", skillsText, { skillsText = it }) }
+                    item { AdminInputField("City Region Filter", region, { region = it }) }
+                    item { AdminInputField("Property Tier / Type", tier, { tier = it }) }
+                    item { AdminInputField("Compensation / Salary", comp, { comp = it }) }
+                    item { AdminInputField("Experience Label", expLabel, { expLabel = it }) }
+                    item { AdminInputField("Min Years Experience", minYears, { minYears = it }) }
+                    item { AdminInputField("Summary (optional)", summary, { summary = it }, minLines = 2) }
+                    item { AdminInputField("Key Mandates (1 per line, optional)", mandatesText, { mandatesText = it }, minLines = 2) }
+                    item { AdminInputField("Desired Skills (comma separated, optional)", skillsText, { skillsText = it }) }
                     item {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Checkbox(
@@ -202,25 +364,35 @@ fun AdminVacanciesModule(
                 }
             },
             confirmButton = {
+                val canSave = !isProcessingBanner && (title.trim().isNotEmpty() || bannerImageUrl.isNotBlank() || tagline.trim().isNotEmpty())
                 GoldFilledButton(
-                    text = if (job.id.isBlank()) "Post Job" else "Save Job",
-                    enabled = title.trim().isNotEmpty(),
+                    text = if (job.id.isBlank()) "Post Now" else "Save Job",
+                    enabled = canSave,
                     onClick = {
-                        if (title.trim().isEmpty()) return@GoldFilledButton
+                        if (!canSave) return@GoldFilledButton
+                        val hasBanner = bannerImageUrl.isNotBlank()
+                        val resolvedTitle = title.trim().ifBlank {
+                            tagline.trim().ifBlank { "Urgent Hospitality Requirement" }
+                        }
+                        val resolvedLocation = location.trim().ifBlank { region.trim().ifBlank { "Bengaluru, Karnataka" } }
                         onSaveVacancy(
                             job.copy(
-                                title = title.trim(),
-                                propertyTier = tier.trim(),
-                                location = location.trim(),
-                                cityRegion = region.trim(),
-                                compensation = comp.trim(),
-                                experienceRequired = expLabel.trim(),
-                                minExperienceYears = (minYears.toLongOrNull() ?: 5L).coerceIn(0L, 60L),
+                                title = resolvedTitle,
+                                propertyTier = tier.trim().ifBlank { "Standalone Hospitality Property" },
+                                location = resolvedLocation,
+                                cityRegion = region.trim().ifBlank { "Bengaluru" },
+                                compensation = comp.trim().ifBlank { "Industry Standard" },
+                                experienceRequired = expLabel.trim().ifBlank { "Freshers & Experienced" },
+                                minExperienceYears = (minYears.toLongOrNull() ?: 0L).coerceIn(0L, 60L),
                                 category = category.name,
-                                summary = summary.ifBlank { "Hospitality leadership mandate managed via MILA Talent." },
-                                keyMandates = mandatesText.lines().map { it.trim() }.filter { it.isNotEmpty() }.ifEmpty { listOf("Departmental P&L and service excellence") },
-                                desiredSkills = skillsText.split(",").map { it.trim() }.filter { it.isNotEmpty() }.ifEmpty { listOf("Luxury Hospitality") },
-                                urgent = urgent
+                                summary = summary.trim().ifBlank {
+                                    if (hasBanner) tagline.trim() else "Hospitality role posted and managed exclusively by MILA Hospitality."
+                                },
+                                keyMandates = mandatesText.lines().map { it.trim() }.filter { it.isNotEmpty() },
+                                desiredSkills = skillsText.split(",").map { it.trim() }.filter { it.isNotEmpty() },
+                                urgent = urgent,
+                                bannerImageUrl = bannerImageUrl.takeIf { it.isNotBlank() },
+                                tagline = tagline.trim()
                             )
                         )
                         editing = null
