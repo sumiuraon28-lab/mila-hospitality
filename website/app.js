@@ -728,7 +728,8 @@
       const rawMandates = Array.isArray(job.key_mandates) ? job.key_mandates : [];
       const bannerEntry = rawMandates.find((m) => String(m || "").startsWith("__MILA_BANNER__:"));
       const taglineEntry = rawMandates.find((m) => String(m || "").startsWith("__MILA_TAGLINE__:"));
-      const bannerUrl = bannerEntry ? String(bannerEntry).slice("__MILA_BANNER__:".length).trim() : "";
+      const rawBannerUrl = bannerEntry ? String(bannerEntry).slice("__MILA_BANNER__:".length).trim() : "";
+      const bannerUrl = isSafeImage(rawBannerUrl) ? rawBannerUrl : "";
       const tagline = taglineEntry ? String(taglineEntry).slice("__MILA_TAGLINE__:".length).trim() : "";
 
       const metaRow = el("div", { className: "job-meta-row" }, [

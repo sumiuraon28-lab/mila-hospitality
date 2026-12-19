@@ -138,7 +138,7 @@
   function isSafeImageSrc(raw) {
     const val = String(raw || "").trim();
     if (!val) return false;
-    if (val.startsWith("data:image/")) return true;
+    if (/^data:image\/(png|jpeg|jpg|webp|gif);base64,/i.test(val)) return true;
     return isValidHttpsUrl(val);
   }
 
@@ -2202,7 +2202,8 @@
       const rawMandates = Array.isArray(job.key_mandates) ? job.key_mandates : [];
       const bannerEntry = rawMandates.find((m) => String(m || "").startsWith("__MILA_BANNER__:"));
       const taglineEntry = rawMandates.find((m) => String(m || "").startsWith("__MILA_TAGLINE__:"));
-      const bannerUrl = bannerEntry ? String(bannerEntry).slice("__MILA_BANNER__:".length).trim() : "";
+      const rawBannerUrl = bannerEntry ? String(bannerEntry).slice("__MILA_BANNER__:".length).trim() : "";
+      const bannerUrl = isSafeImageSrc(rawBannerUrl) ? rawBannerUrl : "";
       const tagline = taglineEntry ? String(taglineEntry).slice("__MILA_TAGLINE__:".length).trim() : "";
 
       const cardStyle = bannerUrl

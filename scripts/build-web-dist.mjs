@@ -77,4 +77,20 @@ writeCfg("website/config.js", "MILA_SITE_CONFIG");
 writeCfg("admin-portal/config.js", "MILA_ADMIN_CONFIG");
 writeCfg("ios-app/config.js", "MILA_IOS_CONFIG");
 
+const securityHeadersFile = [
+  "/*",
+  "  X-Content-Type-Options: nosniff",
+  "  X-Frame-Options: SAMEORIGIN",
+  "  Referrer-Policy: strict-origin-when-cross-origin",
+  "  Permissions-Policy: camera=(), microphone=(), geolocation=()",
+  "  Strict-Transport-Security: max-age=31536000; includeSubDomains",
+  "",
+  "/admin-portal/*",
+  "  X-Frame-Options: DENY",
+  "  Referrer-Policy: no-referrer",
+  "  X-Robots-Tag: noindex, nofollow, noarchive",
+  ""
+].join("\n");
+fs.writeFileSync(path.join(outDir, "_headers"), securityHeadersFile);
+
 console.log("Built MILA web bundle at _pages_dist");

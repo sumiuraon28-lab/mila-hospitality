@@ -14,11 +14,51 @@
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
-  "Access-Control-Allow-Methods": "POST, OPTIONS",
-};
+const ALLOWED_ORIGINS = new Set([
+  "https://milahospitalityconsultant.in",
+  "https://www.milahospitalityconsultant.in",
+  "http://localhost:3000",
+  "http://localhost:5173",
+  "http://127.0.0.1:3000",
+  "http://127.0.0.1:5173",
+]);
+
+function getCorsHeaders(req: Request): Record<string, string> {
+  const origin = (req.headers.get("origin") ?? "").trim();
+  const allowedOrigin = ALLOWED_ORIGINS.has(origin)
+    ? origin
+    : "https://milahospitalityconsultant.in";
+  return {
+    "Access-Control-Allow-Origin": allowedOrigin,
+    "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+    "Access-Control-Allow-Methods": "POST, OPTIONS",
+    "Vary": "Origin",
+  };
+}
+
+// Per-IP sliding-window rate limiter to protect Gemini API quota from automated spam
+const RATE_WINDOW_MS = 60_000;
+const MAX_REQUESTS_PER_WINDOW = 20;
+const ipRequestLog = new Map<string, number[]>();
+
+function isRateLimitedIp(req: Request): boolean {
+  const forwarded = (req.headers.get("x-forwarded-for") ?? "").split(",")[0]?.trim();
+  const clientIp = forwarded || (req.headers.get("cf-connecting-ip") ?? "").trim() || "unknown";
+  const now = Date.now();
+  const recent = (ipRequestLog.get(clientIp) ?? []).filter((ts) => now - ts < RATE_WINDOW_MS);
+  if (recent.length >= MAX_REQUESTS_PER_WINDOW) {
+    ipRequestLog.set(clientIp, recent);
+    return true;
+  }
+  recent.push(now);
+  ipRequestLog.set(clientIp, recent);
+  if (ipRequestLog.size > 500) {
+    for (const [k, list] of ipRequestLog.entries()) {
+      if (list.every((ts) => now - ts >= RATE_WINDOW_MS)) ipRequestLog.delete(k);
+    }
+  }
+  return false;
+}
 
 // Ordered by fastest live availability on the Gemini Developer API
 const MODEL_CANDIDATES = [
@@ -60,10 +100,10 @@ function runBackground(promise: Promise<unknown>) {
   }
 }
 
-function jsonResponse(body: Record<string, unknown>, status = 200): Response {
+function jsonResponse(body: Record<string, unknown>, status = 200, cors: Record<string, string> = {}): Response {
   return new Response(JSON.stringify(body), {
     status,
-    headers: { ...corsHeaders, "Content-Type": "application/json; charset=utf-8" },
+    headers: { ...cors, "Content-Type": "application/json; charset=utf-8" },
   });
 }
 
@@ -262,11 +302,19 @@ async function discoverFlashModel(apiKey: string): Promise<string | null> {
 }
 
 Deno.serve(async (req: Request) => {
+  const cors = getCorsHeaders(req);
   if (req.method === "OPTIONS") {
-    return new Response("ok", { headers: corsHeaders });
+    return new Response("ok", { headers: cors });
   }
   if (req.method !== "POST") {
-    return jsonResponse({ error: "Method not allowed" }, 405);
+    return jsonResponse({ error: "Method not allowed" }, 405, cors);
+  }
+  if (isRateLimitedIp(req)) {
+    return jsonResponse(
+      { error: "Too many messages sent too quickly. Please wait a minute and try again." },
+      429,
+      cors,
+    );
   }
 
   const geminiApiKey = (Deno.env.get("GEMINI_API_KEY") ?? "").trim();
@@ -274,9 +322,10 @@ Deno.serve(async (req: Request) => {
     return jsonResponse(
       {
         code: "AI_KEY_MISSING",
-        error: "MILA AI Concierge is almost ready — the administrator needs to add GEMINI_API_KEY in Supabase Edge Function Secrets.",
+        error: "MILA AI Concierge is temporarily unavailable. Please contact our partner desk.",
       },
       503,
+      cors,
     );
   }
 
@@ -284,12 +333,12 @@ Deno.serve(async (req: Request) => {
   try {
     body = (await req.json()) as Record<string, unknown>;
   } catch {
-    return jsonResponse({ error: "Invalid JSON payload." }, 400);
+    return jsonResponse({ error: "Invalid JSON payload." }, 400, cors);
   }
 
   const rawMessage = String(body.message ?? "").trim();
   if (!rawMessage || rawMessage.length > 2000) {
-    return jsonResponse({ error: "Please enter a message (up to 2,000 characters)." }, 400);
+    return jsonResponse({ error: "Please enter a message (up to 2,000 characters)." }, 400, cors);
   }
 
   const sessionId = String(body.session_id ?? `mila-ios-${crypto.randomUUID()}`).trim().slice(0, 120);
@@ -428,18 +477,16 @@ Deno.serve(async (req: Request) => {
 
   if (!finalReply) {
     const isRateLimited = lastStatus === 429 || /quota|rate|resource_exhausted/i.test(lastError);
-    const isInvalidKey = (lastStatus === 400 && /api key/i.test(lastError)) || lastStatus === 403;
     const safeHint = isRateLimited
       ? "MILA AI is handling a lot of requests right now. Please wait a moment and tap Retry."
-      : isInvalidKey
-      ? "MILA AI key check failed (HTTP " + lastStatus + ": " + lastError.slice(0, 90) + ")."
-      : "MILA AI temporarily unavailable (HTTP " + lastStatus + ": " + lastError.slice(0, 110) + ").";
+      : "MILA AI is temporarily unavailable. Please try again in a moment or message our partner desk on WhatsApp.";
     return jsonResponse(
       {
         error: safeHint,
-        status_code: lastStatus,
+        status_code: isRateLimited ? 429 : 502,
       },
       isRateLimited ? 429 : 502,
+      cors,
     );
   }
 
@@ -467,5 +514,5 @@ Deno.serve(async (req: Request) => {
     reply: finalReply,
     session_id: sessionId,
     recommended_service: recommended,
-  });
+  }, 200, cors);
 });

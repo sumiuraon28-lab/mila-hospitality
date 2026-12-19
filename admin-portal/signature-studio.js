@@ -454,12 +454,16 @@
 
     const head = document.createElement("div");
     head.className = "mila-sig-head";
-    head.innerHTML = `
-      <div>
-        <div class="mila-sig-kicker">MILA Digital Signature Studio</div>
-        <h3 class="mila-sig-title">Create &amp; Apply Signature</h3>
-      </div>
-    `;
+    const headTitleWrap = document.createElement("div");
+    const kickerEl = document.createElement("div");
+    kickerEl.className = "mila-sig-kicker";
+    kickerEl.textContent = "MILA Digital Signature Studio";
+    const titleEl = document.createElement("h3");
+    titleEl.className = "mila-sig-title";
+    titleEl.textContent = "Create & Apply Signature";
+    headTitleWrap.appendChild(kickerEl);
+    headTitleWrap.appendChild(titleEl);
+    head.appendChild(headTitleWrap);
     const closeBtn = document.createElement("button");
     closeBtn.type = "button";
     closeBtn.className = "mila-sig-close";

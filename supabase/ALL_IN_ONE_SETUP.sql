@@ -756,7 +756,7 @@ CREATE POLICY service_enquiries_update ON public.service_enquiries
   WITH CHECK (
     (
       user_id = auth.uid()
-      AND status IN ('SUBMITTED', 'UNDER_REVIEW', 'PROPOSAL_SHARED', 'CONVERTED', 'WITHDRAWN')
+      AND status IN ('SUBMITTED', 'WITHDRAWN')
     )
     OR public.is_admin_with_role(ARRAY['SUPER_ADMIN'])
     OR (

@@ -38,6 +38,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -58,26 +59,45 @@ const val MILA_PLAY_STORE_PACKAGE = "com.aistudio.milahospitality.krmxqv"
 const val MILA_PLAY_STORE_URL = "https://play.google.com/store/apps/details?id=$MILA_PLAY_STORE_PACKAGE"
 const val MILA_SMART_APP_URL = "https://milahospitalityconsultant.in/app"
 
+private const val GOOGLE_PLAY_STORE_APP_PACKAGE = "com.android.vending"
+
 fun openMilaPlayStoreReview(context: Context) {
-    val marketIntent = Intent(
+    // Explicitly target Google Play Store (com.android.vending) so OEM app markets
+    // like vivo V-Appstore, Xiaomi GetApps, or Oppo App Market never hijack market:// URIs.
+    val playStoreMarketIntent = Intent(
         Intent.ACTION_VIEW,
         Uri.parse("market://details?id=$MILA_PLAY_STORE_PACKAGE")
     ).apply {
+        setPackage(GOOGLE_PLAY_STORE_APP_PACKAGE)
         addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
     }
-    val openedInStore = runCatching {
-        context.startActivity(marketIntent)
+    val openedInPlayMarket = runCatching {
+        context.startActivity(playStoreMarketIntent)
         true
     }.getOrDefault(false)
 
-    if (!openedInStore) {
-        val webIntent = Intent(
+    if (openedInPlayMarket) return
+
+    val playStoreHttpsIntent = Intent(
+        Intent.ACTION_VIEW,
+        Uri.parse(MILA_PLAY_STORE_URL)
+    ).apply {
+        setPackage(GOOGLE_PLAY_STORE_APP_PACKAGE)
+        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    }
+    val openedInPlayHttps = runCatching {
+        context.startActivity(playStoreHttpsIntent)
+        true
+    }.getOrDefault(false)
+
+    if (!openedInPlayHttps) {
+        val browserIntent = Intent(
             Intent.ACTION_VIEW,
             Uri.parse(MILA_PLAY_STORE_URL)
         ).apply {
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         }
-        runCatching { context.startActivity(webIntent) }
+        runCatching { context.startActivity(browserIntent) }
     }
 }
 
@@ -421,13 +441,13 @@ fun VerifiedPlacementsRewardWall(
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     GoldFilledButton(
-                        text = "Rate on Play Store",
+                        text = "Rate on Play",
                         onClick = onRatePlayStore,
                         testTag = "${testTagPrefix}_rate_play_store",
                         modifier = Modifier.weight(1f)
                     )
                     GoldOutlineButton(
-                        text = "Share MILA App",
+                        text = "Share App",
                         onClick = onShareApp,
                         testTag = "${testTagPrefix}_share_app",
                         modifier = Modifier.weight(1f)
@@ -451,9 +471,9 @@ private fun RewardGuaranteeTile(
         modifier = modifier
     ) {
         Column(
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 10.dp),
+            modifier = Modifier.padding(horizontal = 6.dp, vertical = 10.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(2.dp)
+            verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
             Text(
                 text = headline,
@@ -461,12 +481,18 @@ private fun RewardGuaranteeTile(
                     color = MilaChampagneGold,
                     fontWeight = FontWeight.Bold
                 ),
-                maxLines = 1
+                maxLines = 1,
+                textAlign = TextAlign.Center
             )
             Text(
                 text = caption,
-                style = MaterialTheme.typography.labelSmall.copy(color = MilaWarmStone),
-                maxLines = 1,
+                style = MaterialTheme.typography.labelSmall.copy(
+                    color = MilaWarmStone,
+                    fontSize = 11.sp,
+                    lineHeight = 14.sp
+                ),
+                maxLines = 2,
+                textAlign = TextAlign.Center,
                 overflow = TextOverflow.Ellipsis
             )
         }
