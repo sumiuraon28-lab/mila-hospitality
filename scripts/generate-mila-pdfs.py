@@ -223,21 +223,13 @@ class PageCanvas:
         pdf_y2 = self.h - y
         self.links.append((x, pdf_y1, x + w, pdf_y2, uri))
 
-    def mila_monogram(self, cx, cy, size=24.0):
+    def mila_monogram(self, cx, cy, size=28.0):
         half = size / 2.0
-        self.rect(cx - half - 4, cy - half - 4, size + 8, size + 8, fill=C_BG_DARK, stroke=C_GOLD, lw=1.0, radius=6.0)
-        x0, x1 = cx - half + 3, cx + half - 3
-        y_top, y_bot = cy - half + 4, cy + half - 4
-        self._rgb_stroke(C_GOLD_BRIGHT)
-        self.ops.append("1.65 w 1 J 1 j")
-        self.ops.append(
-            f"{x0:.2f} {self._y(y_bot):.2f} m "
-            f"{x0:.2f} {self._y(y_top):.2f} l "
-            f"{cx:.2f} {self._y(cy + 2):.2f} l "
-            f"{x1:.2f} {self._y(y_top):.2f} l "
-            f"{x1:.2f} {self._y(y_bot):.2f} l S"
-        )
-        self.rect(cx - 1.3, y_top - 0.5, 2.6, 2.6, fill=C_GOLD_BRIGHT, radius=1.3)
+        pad = 3.0
+        box = size + pad * 2.0
+        self.rect(cx - half - pad, cy - half - pad, box, box, fill=C_BG_DARK, stroke=C_GOLD_BRIGHT, lw=1.25, radius=6.0)
+        self.image("LOGO", cx - half, cy - half, size, size, clip_radius=4.0)
+        self.rect(cx - half - pad, cy - half - pad, box, box, stroke=C_GOLD_BRIGHT, lw=1.15, radius=6.0)
 
     def page_chrome(self, page_num=None, total_pages=None):
         self.rect(0, 0, self.w, self.h, fill=C_BG_DEEP)
@@ -366,14 +358,15 @@ class PDFBuilder:
             f.write(out)
 
 
-def build_one_page_pitch(hero_path: str, out_path: str):
+def build_one_page_pitch(hero_path: str, logo_path: str, out_path: str):
     pdf = PDFBuilder("MILA Hospitality Consultant - Owner's Representative Pitch (2026)")
     pdf.add_jpeg("HERO", hero_path)
+    pdf.add_jpeg("LOGO", logo_path)
     c = PageCanvas()
     c.page_chrome()
 
     # Header top strip
-    c.mila_monogram(52, 52, size=22)
+    c.mila_monogram(52, 50, size=32)
     c.text(80, 46, "MILA HOSPITALITY CONSULTANT", font="TB", size=12.8, color=C_GOLD_BRIGHT, char_space=0.4)
     c.text(80, 60, "BENGALURU HQ  |  PAN-INDIA TURNKEY ADVISORY & STAFFING", font="H", size=6.9, color=C_STONE, char_space=0.3)
 
@@ -475,9 +468,10 @@ def build_one_page_pitch(hero_path: str, out_path: str):
     pdf.save(out_path)
 
 
-def build_company_brochure(hero_path: str, out_path: str):
+def build_company_brochure(hero_path: str, logo_path: str, out_path: str):
     pdf = PDFBuilder("MILA Hospitality Consultant - Corporate Company Brochure (2026)")
     pdf.add_jpeg("HERO", hero_path)
+    pdf.add_jpeg("LOGO", logo_path)
 
     # =========================================================================
     # PAGE 1: LUXURY EDITORIAL COVER
@@ -485,7 +479,7 @@ def build_company_brochure(hero_path: str, out_path: str):
     p1 = PageCanvas()
     p1.page_chrome()
 
-    p1.mila_monogram(W / 2.0, 72, size=32)
+    p1.mila_monogram(W / 2.0, 68, size=56)
     p1.text(W / 2.0, 118, "MILA HOSPITALITY CONSULTANT", font="TB", size=13.5, color=C_GOLD_BRIGHT, align="center", char_space=1.6)
     p1.text(W / 2.0, 134, "ELEVATING STANDARDS ACROSS INDIAN HOSPITALITY", font="H", size=7.6, color=C_STONE, align="center", char_space=1.2)
     p1.line(W / 2.0 - 85, 146, W / 2.0 + 85, 146, color=C_GOLD_MUTED, lw=0.8)
@@ -782,9 +776,10 @@ def build_company_brochure(hero_path: str, out_path: str):
 
 if __name__ == "__main__":
     hero = "src/assets/images/mila_brochure_hero_1797680819743.jpg"
+    logo = "_pages_dist/assets/mila-crest.jpg"
     pitch_out = "whatsapp-catalog/images/MILA_Owner_Representative_Pitch_2026.pdf"
     brochure_out = "whatsapp-catalog/images/MILA_Company_Brochure_2026.pdf"
-    build_one_page_pitch(hero, pitch_out)
-    build_company_brochure(hero, brochure_out)
+    build_one_page_pitch(hero, logo, pitch_out)
+    build_company_brochure(hero, logo, brochure_out)
     print("Generated:", pitch_out, os.path.getsize(pitch_out), "bytes")
     print("Generated:", brochure_out, os.path.getsize(brochure_out), "bytes")
