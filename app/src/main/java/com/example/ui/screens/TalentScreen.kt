@@ -87,9 +87,6 @@ import com.example.ui.components.MilaRetentionTermsSheetContent
 import com.example.ui.components.SectionHeading
 import com.example.ui.components.StatusPill
 import com.example.ui.components.StatusTone
-import com.example.ui.components.VerifiedPlacementsRewardWall
-import com.example.ui.components.openMilaPlayStoreReview
-import com.example.ui.components.shareMilaApp
 import com.example.ui.components.shareMilaJob
 import com.example.ui.theme.MilaChampagneGold
 import com.example.ui.theme.MilaCharcoalBorder
@@ -431,15 +428,6 @@ fun TalentScreen(
                     onApply = { onApplyRole(role) }
                 )
             }
-        }
-
-        item {
-            VerifiedPlacementsRewardWall(
-                testimonials = testimonials,
-                onRatePlayStore = { openMilaPlayStoreReview(context) },
-                onShareApp = { shareMilaApp(context) },
-                testTagPrefix = "careers_reward_wall"
-            )
         }
     }
 

@@ -140,7 +140,6 @@ import com.example.ui.components.MILA_PRIVACY_POLICY_URL
 import com.example.ui.components.MilaBrandHeader
 import com.example.ui.components.MilaDrawerSheetContent
 import com.example.ui.components.openMilaLegalUrl
-import com.example.ui.components.openMilaPlayStoreReview
 import com.example.ui.components.shareMilaApp
 import com.example.ui.components.shareMilaJob
 import com.example.ui.screens.AboutUsScreen
@@ -885,10 +884,6 @@ private fun MilaAppShell(
                     scope.launch { drawerState.close() }
                     navigateToRoute(route)
                 },
-                onRateOnPlayStore = {
-                    scope.launch { drawerState.close() }
-                    openMilaPlayStoreReview(context)
-                },
                 onShareApp = {
                     scope.launch { drawerState.close() }
                     shareMilaApp(context)
@@ -1435,7 +1430,6 @@ private fun MilaAppShell(
         EnquiryConfirmationDialog(
             confirmation = confirmation,
             onExploreServices = { navigateToRoute(ROUTE_SERVICES) },
-            onRatePlayStore = { openMilaPlayStoreReview(context) },
             onDismiss = {
                 mandatesViewModel?.dismissEnquiryConfirmation()
                 supabaseEnquiryConfirmation = null
@@ -1446,7 +1440,6 @@ private fun MilaAppShell(
     submittedApplicationRole?.let { submittedRole ->
         ApplicationSubmittedGrowthDialog(
             role = submittedRole,
-            onRatePlayStore = { openMilaPlayStoreReview(context) },
             onShareJob = { shareMilaJob(context, submittedRole) },
             onViewApplications = { navigateToRoute(ROUTE_JOB_SEEKER_LOGIN) },
             onDismiss = { submittedApplicationRole = null }

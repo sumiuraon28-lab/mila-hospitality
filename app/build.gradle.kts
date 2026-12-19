@@ -16,8 +16,8 @@ android {
     applicationId = "com.aistudio.milahospitality.krmxqv"
     minSdk = 24
     targetSdk = 36
-    versionCode = 39
-    versionName = "2.28"
+    versionCode = 42
+    versionName = "2.31"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }

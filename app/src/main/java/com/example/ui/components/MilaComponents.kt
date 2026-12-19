@@ -249,7 +249,6 @@ fun MilaDrawerSheetContent(
     entries: List<DrawerNavEntry>,
     currentRoute: String,
     onSelectRoute: (String) -> Unit,
-    onRateOnPlayStore: (() -> Unit)? = null,
     onShareApp: (() -> Unit)? = null,
     onOpenPrivacyPolicy: (() -> Unit)? = null,
     onSignOut: (() -> Unit)? = null
@@ -342,37 +341,10 @@ fun MilaDrawerSheetContent(
                 Spacer(modifier = Modifier.height(6.dp))
             }
 
-            if (onRateOnPlayStore != null || onShareApp != null || onOpenPrivacyPolicy != null || onSignOut != null) {
+            if (onShareApp != null || onOpenPrivacyPolicy != null || onSignOut != null) {
                 Spacer(modifier = Modifier.height(10.dp))
                 HorizontalDivider(color = MilaGoldSubtle, modifier = Modifier.padding(horizontal = 20.dp))
                 Spacer(modifier = Modifier.height(6.dp))
-                if (onRateOnPlayStore != null) {
-                    NavigationDrawerItem(
-                        label = {
-                            Text(
-                                text = "Rate MILA on Google Play",
-                                style = MaterialTheme.typography.titleSmall
-                            )
-                        },
-                        selected = false,
-                        onClick = onRateOnPlayStore,
-                        icon = {
-                            Icon(
-                                imageVector = Icons.Rounded.StarRate,
-                                contentDescription = "Rate MILA on Google Play",
-                                modifier = Modifier.size(20.dp)
-                            )
-                        },
-                        colors = NavigationDrawerItemDefaults.colors(
-                            unselectedContainerColor = Color.Transparent,
-                            unselectedIconColor = MilaChampagneGold,
-                            unselectedTextColor = MilaChampagneGold
-                        ),
-                        modifier = Modifier
-                            .padding(horizontal = 12.dp, vertical = 2.dp)
-                            .testTag("drawer_rate_play_store")
-                    )
-                }
                 if (onShareApp != null) {
                     NavigationDrawerItem(
                         label = {

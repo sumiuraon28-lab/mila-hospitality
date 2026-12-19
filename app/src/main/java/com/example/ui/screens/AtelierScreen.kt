@@ -34,7 +34,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -54,9 +53,6 @@ import com.example.ui.components.ClientReviewSheet
 import com.example.ui.components.GoldOutlineButton
 import com.example.ui.components.LuxuryMetricTile
 import com.example.ui.components.SectionHeading
-import com.example.ui.components.VerifiedPlacementsRewardWall
-import com.example.ui.components.openMilaPlayStoreReview
-import com.example.ui.components.shareMilaApp
 import com.example.ui.theme.MilaChampagneGold
 import com.example.ui.theme.MilaCharcoalSurface
 import com.example.ui.theme.MilaGoldSubtle
@@ -364,17 +360,6 @@ fun AtelierScreen(
                         )
                     }
                 }
-            }
-
-            item {
-                val context = LocalContext.current
-                VerifiedPlacementsRewardWall(
-                    testimonials = testimonials,
-                    onRatePlayStore = { openMilaPlayStoreReview(context) },
-                    onShareApp = { shareMilaApp(context) },
-                    testTagPrefix = "home_reward_wall",
-                    modifier = Modifier.padding(horizontal = 20.dp)
-                )
             }
 
             if (homeFrontEnd.contactBlock.visible) {
