@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MILA Hotel &amp; Resort Owner Poster — Download Kit</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: #070707;
+      color: #f5f2ea;
+      padding: 20px 16px 48px;
+      display: flex;
+      justify-content: center;
+    }
+    .wrap { width: 100%; max-width: 440px; }
+    h1 {
+      font-size: 20px;
+      color: #e5c678;
+      text-align: center;
+      margin-bottom: 6px;
+    }
+    .sub {
+      text-align: center;
+      font-size: 13px;
+      color: #bdb6a7;
+      margin-bottom: 18px;
+    }
+    .poster-card {
+      background: #111111;
+      border: 1px solid rgba(229, 198, 120, 0.4);
+      border-radius: 16px;
+      padding: 12px;
+      margin-bottom: 16px;
+    }
+    .poster-card img {
+      width: 100%;
+      height: auto;
+      border-radius: 10px;
+      display: block;
+    }
+    .btn {
+      display: block;
+      width: 100%;
+      text-align: center;
+      text-decoration: none;
+      background: linear-gradient(135deg, #e5c678, #b88e36);
+      color: #090909;
+      font-weight: 700;
+      font-size: 15px;
+      padding: 14px 16px;
+      border-radius: 12px;
+      border: none;
+      cursor: pointer;
+      margin-top: 12px;
+    }
+    .caption-box {
+      background: #111111;
+      border: 1px solid rgba(229, 198, 120, 0.35);
+      border-radius: 14px;
+      padding: 14px;
+      margin-top: 18px;
+    }
+    .caption-box h2 {
+      font-size: 14px;
+      color: #e5c678;
+      margin-bottom: 8px;
+    }
+    textarea {
+      width: 100%;
+      min-height: 210px;
+      background: #080808;
+      color: #f5f2ea;
+      border: 1px solid rgba(229, 198, 120, 0.25);
+      border-radius: 10px;
+      padding: 12px;
+      font-size: 13px;
+      line-height: 1.45;
+      font-family: inherit;
+    }
+    .btn-secondary {
+      background: #1b1812;
+      color: #e5c678;
+      border: 1px solid rgba(229, 198, 120, 0.5);
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>MILA Hotel &amp; Resort Owner Poster</h1>
+    <p class="sub">3:4 Luxury HD • WhatsApp, LinkedIn &amp; Instagram</p>
+
+    <div class="poster-card">
+      <img src="./images/mila_hotel_owner_poster.jpg" alt="MILA Hospitality Consultant Hotel and Resort Owner Poster" />
+      <a class="btn" href="./images/mila_hotel_owner_poster.jpg" download="MILA-Hotel-Owner-Poster.jpg">
+        Download HD Poster (JPG)
+      </a>
+    </div>
+
+    <div class="caption-box">
+      <h2>Hotel Owner Caption (1-Tap Copy)</h2>
+      <textarea id="ownerCaption" readonly>Own a Hotel or Resort — or planning a new launch?
+
+Great properties fail silently through weak SOPs, staff churn, and hidden cost leakages.
+
+At *MILA Hospitality Consultant* (Bengaluru HQ | Pan-India), we help Hotel & Resort Owners build properties guests remember — with margins you can measure:
+• Turnkey Hotel & Resort Pre-Opening Setup
+• Complete Department SOPs (Front Office, Housekeeping & F&B)
+• Revenue Optimization & Cost-Leakage Audits
+• Vetted Hotel Leadership & Full-Team Recruitment (₹0 candidate fee)
+
+📞 Book a Confidential Consultation: +91 91879 42421
+🌐 Website: https://milahospitalityconsultant.in
+📱 Official App: https://milahospitalityconsultant.in/app</textarea>
+      <button class="btn btn-secondary" id="copyBtn" onclick="copyCaption()">
+        Copy Hotel Owner Caption
+      </button>
+    </div>
+  </div>
+  <script>
+    function copyCaption() {
+      const el = document.getElementById('ownerCaption');
+      el.select();
+      el.setSelectionRange(0, 99999);
+      navigator.clipboard.writeText(el.value).then(() => {
+        const b = document.getElementById('copyBtn');
+        b.textContent = 'Copied!';
+        setTimeout(() => { b.textContent = 'Copy Hotel Owner Caption'; }, 2000);
+      });
+    }
+  </script>
+</body>
+</html>
