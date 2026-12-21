@@ -4997,9 +4997,67 @@
     });
   }
 
+  let portfolioReordering = false;
+
+  async function reorderPortfolioProject(items, fromIdx, toIdx, onStart) {
+    if (portfolioReordering) return;
+    if (!Array.isArray(items) || fromIdx < 0 || fromIdx >= items.length || toIdx < 0 || toIdx >= items.length || fromIdx === toIdx) {
+      return;
+    }
+    portfolioReordering = true;
+    if (typeof onStart === "function") onStart();
+
+    const reordered = items.slice();
+    const [moved] = reordered.splice(fromIdx, 1);
+    reordered.splice(toIdx, 0, moved);
+
+    try {
+      await ensureFreshTokenIfNeeded();
+      const updates = [];
+      reordered.forEach((item, index) => {
+        const nextOrder = index + 1;
+        if (Number(item.sort_order) !== nextOrder) {
+          updates.push({ id: item.id, sort_order: nextOrder });
+        }
+      });
+
+      if (updates.length) {
+        await Promise.all(
+          updates.map((u) =>
+            mutateTable(
+              "PATCH",
+              "/rest/v1/portfolio_projects?id=eq." + encodeURIComponent(u.id),
+              { sort_order: u.sort_order },
+              null
+            )
+          )
+        );
+        await logAudit(
+          "PORTFOLIO_MANAGEMENT",
+          "UPDATE",
+          moved.id,
+          "Moved '" + (moved.property_name || "Project") + "' from #" + (fromIdx + 1) + " to #" + (toIdx + 1)
+        );
+      }
+
+      showToast("Moved '" + (moved.property_name || "Project") + "' to #" + (toIdx + 1) + " — live on App & Website!");
+      await refreshAllData(false);
+    } catch (err) {
+      showToast("Could not update order: " + (err && err.message ? err.message : "Network error"));
+      renderActiveView();
+    } finally {
+      portfolioReordering = false;
+    }
+  }
+
   function renderPortfolioManager(container) {
     const writable = canWrite("portfolio");
-    const items = (state.data.portfolio || []).slice().sort((a, b) => (a.sort_order || 99) - (b.sort_order || 99));
+    const items = (state.data.portfolio || []).slice().sort((a, b) => {
+      const oa = Number.isFinite(Number(a.sort_order)) && Number(a.sort_order) > 0 ? Number(a.sort_order) : 999;
+      const ob = Number.isFinite(Number(b.sort_order)) && Number(b.sort_order) > 0 ? Number(b.sort_order) : 999;
+      if (oa !== ob) return oa - ob;
+      return String(a.created_at || a.id || "").localeCompare(String(b.created_at || b.id || ""));
+    });
     const addBtn = writable
       ? el("button", { className: "btn btn-gold", type: "button", text: "+ Add Project", onClick: () => openPortfolioEditorModal(null) })
       : null;
@@ -5007,18 +5065,107 @@
     container.appendChild(
       renderModuleHeader(
         "Portfolio Projects",
-        "Manage hotel, restaurant, bar & café case studies — upload custom project photos or brand logos (" + items.length + ").",
+        "Manage & reshuffle hotel, restaurant, bar & café case studies — changes go live on both the Android App & Website (" + items.length + ").",
         addBtn
       )
     );
 
+    if (writable && items.length > 1) {
+      container.appendChild(
+        el("div", {
+          style: "margin-bottom:12px;padding:10px 12px;border-radius:10px;border:1px solid rgba(212,175,122,0.28);background:rgba(212,175,122,0.08);font-size:12.5px;color:#E7D9BE;line-height:1.45;",
+          text: "Reshuffle Live Order: Pick #1, #2, #3... on any project or tap ★ Make #1 / ↑ / ↓. Position #1 appears first on both the Android App and Website."
+        })
+      );
+    }
+
     const list = el("div", { className: "records-list" });
+    const disableAllReorderControls = () => {
+      list.querySelectorAll("[data-portfolio-reorder='1']").forEach((ctrl) => {
+        ctrl.disabled = true;
+      });
+    };
+
     if (!items.length) {
       list.appendChild(el("div", { className: "empty-state", text: "No portfolio projects found. Tap + Add Project to create one." }));
     } else {
       items.forEach((p, idx) => {
         const actions = [];
+        let reorderBar = null;
+
         if (writable) {
+          if (items.length > 1) {
+            const posSelect = el(
+              "select",
+              {
+                "data-portfolio-reorder": "1",
+                "aria-label": "Set display position for " + (p.property_name || "project"),
+                disabled: portfolioReordering,
+                style: "min-height:36px;padding:5px 10px;border-radius:8px;border:1px solid rgba(212,175,122,0.45);background:#121714;color:#F3E5C8;font-size:12.5px;font-weight:600;cursor:pointer;",
+                onChange: (e) => {
+                  const targetIdx = Number(e.target.value);
+                  if (Number.isInteger(targetIdx) && targetIdx !== idx) {
+                    reorderPortfolioProject(items, idx, targetIdx, disableAllReorderControls);
+                  }
+                }
+              },
+              items.map((_, posIdx) =>
+                el("option", {
+                  value: String(posIdx),
+                  text: posIdx === 0 ? "#1 (Top)" : "#" + (posIdx + 1)
+                })
+              )
+            );
+            posSelect.value = String(idx);
+
+            const moveUpBtn = el("button", {
+              className: "btn btn-ghost btn-sm",
+              type: "button",
+              "data-portfolio-reorder": "1",
+              disabled: portfolioReordering || idx === 0,
+              title: "Move up one position",
+              text: "↑ Up",
+              onClick: () => reorderPortfolioProject(items, idx, idx - 1, disableAllReorderControls)
+            });
+
+            const moveDownBtn = el("button", {
+              className: "btn btn-ghost btn-sm",
+              type: "button",
+              "data-portfolio-reorder": "1",
+              disabled: portfolioReordering || idx === items.length - 1,
+              title: "Move down one position",
+              text: "↓ Down",
+              onClick: () => reorderPortfolioProject(items, idx, idx + 1, disableAllReorderControls)
+            });
+
+            const makeTopBtn = idx > 0
+              ? el("button", {
+                  className: "btn btn-outline btn-sm",
+                  type: "button",
+                  "data-portfolio-reorder": "1",
+                  disabled: portfolioReordering,
+                  title: "Pin this project to #1 (Top)",
+                  style: "border-color:rgba(212,175,122,0.55);color:#F3D79B;",
+                  text: "★ Make #1",
+                  onClick: () => reorderPortfolioProject(items, idx, 0, disableAllReorderControls)
+                })
+              : null;
+
+            reorderBar = el(
+              "div",
+              {
+                style: "display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:10px;padding:8px 10px;border-radius:10px;background:rgba(255,255,255,0.03);border:1px solid rgba(212,175,122,0.18);"
+              },
+              [
+                el("span", { style: "font-size:11.5px;color:#B8AF9E;font-weight:600;margin-right:2px;", text: "Order:" }),
+                posSelect,
+                moveUpBtn,
+                moveDownBtn,
+                makeTopBtn
+              ]
+            );
+          }
+
           actions.push(
             el("button", {
               className: "btn btn-outline btn-sm",
@@ -5075,7 +5222,7 @@
             customPhoto,
             el("div", { className: "record-top" }, [
               el("div", { style: "display:flex;gap:6px;flex-wrap:wrap;align-items:center;" }, [
-                pill("#" + String(p.sort_order || idx + 1).padStart(2, "0"), "gold"),
+                pill("#" + String(idx + 1).padStart(2, "0") + (idx === 0 ? " TOP" : ""), "gold"),
                 pill(p.published ? "Published" : "Hidden", p.published ? "emerald" : "muted"),
                 pill(photoBadgeText, customPhoto ? "gold" : "muted")
               ]),
@@ -5084,6 +5231,7 @@
             el("div", { className: "record-title", text: (p.property_name || "Untitled Project") + (p.location ? " — " + p.location : "") }),
             p.scale ? el("div", { className: "record-small", style: "color:#D4AF7A;margin-top:2px;", text: (p.filter_group ? p.filter_group + " • " : "") + p.scale }) : null,
             p.summary ? el("div", { className: "record-meta", style: "margin-top:6px;", text: p.summary }) : null,
+            reorderBar,
             actions.length ? el("div", { className: "record-actions" }, actions) : null
           ])
         );
