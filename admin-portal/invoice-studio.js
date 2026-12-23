@@ -17,12 +17,13 @@
     { id: "PROFORMA", label: "PROFORMA INVOICE" },
     { id: "QUOTATION", label: "SERVICE QUOTATION" },
     { id: "PROPOSAL_QUOTE", label: "PROPOSAL & QUOTATION" },
+    { id: "PROPOSAL_ONLY", label: "PROPOSAL" },
     { id: "ESTIMATE", label: "COST ESTIMATE" },
     { id: "RECEIPT", label: "PAYMENT RECEIPT" }
   ];
 
   const INVOICE_DOC_TYPES = DOC_TYPES.filter((d) => ["TAX_INVOICE", "PROFORMA", "RECEIPT", "QUOTATION"].includes(d.id));
-  const QUOTATION_DOC_TYPES = DOC_TYPES.filter((d) => ["QUOTATION", "PROPOSAL_QUOTE", "ESTIMATE", "PROFORMA"].includes(d.id));
+  const QUOTATION_DOC_TYPES = DOC_TYPES.filter((d) => ["QUOTATION", "PROPOSAL_QUOTE", "PROPOSAL_ONLY", "ESTIMATE", "PROFORMA"].includes(d.id));
 
   const STATUS_OPTIONS = [
     { id: "DRAFT", label: "Draft" },
@@ -1550,13 +1551,46 @@
   const DEFAULT_ACCEPTANCE_NOTE =
     "We hereby accept and confirm the above Proposal & Quotation, Scope of Work, Payment Terms, and Terms & Conditions.";
 
+  const DEFAULT_PROPOSAL_ONLY_ACCEPTANCE_NOTE =
+    "We have reviewed and approved the above Proposal, Scope of Work, and Deliverables. Please proceed to share the commercial quotation.";
+
+  const DEFAULT_PROPOSAL_ONLY_CLAUSES = [
+    {
+      title: "Key Deliverables",
+      body: "MILA Hospitality Consultant will deliver all structured consultancy outputs, blueprints, operational SOP manuals, training guides, and review documentation detailed in the Scope of Work above."
+    },
+    {
+      title: "Execution Approach & Milestones",
+      body: "Project execution follows structured milestone phases with regular leadership check-ins, site or virtual reviews, and clear operational handovers at every stage."
+    },
+    {
+      title: "Client Inputs & Site Readiness",
+      body: "Timely sharing of property details, brand brief, operational access, and stakeholder approvals helps keep every project milestone smoothly on schedule."
+    },
+    {
+      title: "Confidentiality & Next Steps",
+      body: "All concepts, recipes, SOP manuals, and project details shared by both parties remain strictly confidential. Upon approval of this scope, MILA will issue a separate commercial quotation and execution schedule."
+    }
+  ];
+
   function cloneDefaultQuoteClauses() {
     return DEFAULT_QUOTE_CLAUSES.map((c) => ({ id: uid(), title: c.title, body: c.body }));
+  }
+
+  function cloneDefaultProposalOnlyClauses() {
+    return DEFAULT_PROPOSAL_ONLY_CLAUSES.map((c) => ({ id: uid(), title: c.title, body: c.body }));
+  }
+
+  function isProposalOnlyDoc(doc) {
+    return Boolean(doc && doc.docType === "PROPOSAL_ONLY");
   }
 
   function getEffectiveQuoteClauses(doc) {
     if (doc && Array.isArray(doc.termsClauses)) {
       return doc.termsClauses;
+    }
+    if (isProposalOnlyDoc(doc)) {
+      return cloneDefaultProposalOnlyClauses();
     }
     const base = cloneDefaultQuoteClauses();
     const customLegacy = doc && typeof doc.terms === "string" ? doc.terms.trim() : "";
@@ -1579,7 +1613,7 @@
   }
 
   function isQuotationDoc(doc) {
-    return Boolean(doc && (doc.recordKind === "quotation" || ["QUOTATION", "PROPOSAL_QUOTE", "ESTIMATE"].includes(doc.docType)));
+    return Boolean(doc && (doc.recordKind === "quotation" || ["QUOTATION", "PROPOSAL_QUOTE", "PROPOSAL_ONLY", "ESTIMATE"].includes(doc.docType)));
   }
 
   function getStatusLabel(doc) {
@@ -1845,6 +1879,20 @@
   }
 
   function calculateTotals(inv) {
+    if (isProposalOnlyDoc(inv)) {
+      return {
+        subtotal: 0,
+        discountAmount: 0,
+        taxRate: 0,
+        taxAmount: 0,
+        cgstAmount: 0,
+        sgstAmount: 0,
+        igstAmount: 0,
+        grandTotal: 0,
+        amountPaid: 0,
+        balanceDue: 0
+      };
+    }
     const items = Array.isArray(inv.items) ? inv.items : [];
     const subtotal = items.reduce((sum, it) => sum + (Math.max(0, Number(it.qty) || 0) * Math.max(0, Number(it.rate) || 0)), 0);
     const discVal = Math.max(0, Number(inv.discountValue) || 0);
@@ -2066,6 +2114,7 @@
     const CW = W - M * 2;
     const FOOTER_LIMIT = isBond ? (H - 112) : (H - 78);
     const t = calculateTotals(inv);
+    const isProposalOnly = isProposalOnlyDoc(inv);
     const isQuote = isQuotationDoc(inv);
     const docTitleText = getDocLabel(inv.docType);
 
@@ -2301,8 +2350,8 @@
     const cleanPan = String(biz.pan || "").trim();
     const validPan = cleanPan && !/@|\.in\b|\.com\b|http/i.test(cleanPan) ? cleanPan : "";
     const regLine = [
-      validGstin ? `GSTIN: ${validGstin}` : "",
-      validPan ? `PAN: ${validPan}` : "",
+      !isProposalOnly && validGstin ? `GSTIN: ${validGstin}` : "",
+      !isProposalOnly && validPan ? `PAN: ${validPan}` : "",
       biz.website || ""
     ].filter(Boolean).join("   |   ");
     if (regLine) bizMetaLines.push(regLine);
@@ -2337,8 +2386,8 @@
     rightY += 34;
 
     const metaPairs = [
-      [isQuote ? "Quotation No:" : "Invoice No:", inv.invoiceNumber || "—"],
-      [isQuote ? "Quote Date:" : "Issue Date:", formatDisplayDate(inv.issueDate)],
+      [isProposalOnly ? "Proposal No:" : (isQuote ? "Quotation No:" : "Invoice No:"), inv.invoiceNumber || "—"],
+      [isProposalOnly ? "Proposal Date:" : (isQuote ? "Quote Date:" : "Issue Date:"), formatDisplayDate(inv.issueDate)],
       inv.dueDate ? [isQuote ? "Valid Until:" : "Due Date:", formatDisplayDate(inv.dueDate)] : null
     ].filter(Boolean);
 
@@ -2381,7 +2430,7 @@
     if (inv.clientAddress) clientDetails.push(...wrapCanvasText(ctx, inv.clientAddress, 560));
     const cContact = [inv.clientPhone, inv.clientEmail].filter(Boolean).join("   |   ");
     if (cContact) clientDetails.push(cContact);
-    if (inv.clientGstin) clientDetails.push(`GSTIN: ${inv.clientGstin}`);
+    if (!isProposalOnly && inv.clientGstin) clientDetails.push(`GSTIN: ${inv.clientGstin}`);
 
     clientDetails.slice(0, 5).forEach((line) => {
       ctx.fillText(line, M, y);
@@ -2391,7 +2440,7 @@
     // Right Summary Card
     const boxW = 420;
     const boxX = W - M - boxW;
-    const boxH = inv.projectTitle ? 156 : 114;
+    const boxH = isProposalOnly ? 132 : (inv.projectTitle ? 156 : 114);
     drawRoundedRect(ctx, boxX, partyStartY - 12, boxW, boxH, 14);
     ctx.fillStyle = "#faf7f0";
     ctx.fill();
@@ -2399,48 +2448,70 @@
     ctx.lineWidth = 1.8;
     ctx.stroke();
 
-    ctx.fillStyle = "#8f6f39";
-    ctx.font = "bold 15px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
-    const payableTitle = isQuote
-      ? (inv.status === "APPROVED" ? "APPROVED ESTIMATE" : "ESTIMATED TOTAL")
-      : (inv.status === "PAID" ? "AMOUNT PAID" : (t.amountPaid > 0 ? "BALANCE DUE" : "TOTAL PAYABLE"));
-    ctx.fillText(payableTitle, boxX + 22, partyStartY + 18);
+    if (isProposalOnly) {
+      ctx.fillStyle = "#8f6f39";
+      ctx.font = "bold 15px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
+      ctx.fillText("ENGAGEMENT PROPOSAL", boxX + 22, partyStartY + 18);
 
-    ctx.fillStyle = "#171410";
-    ctx.font = "bold 36px Georgia, serif";
-    ctx.fillText(
-      formatMoney(isQuote || inv.status === "PAID" ? t.grandTotal : t.balanceDue, inv.currency),
-      boxX + 22,
-      partyStartY + 62
-    );
-
-    ctx.fillStyle = "#6e6558";
-    ctx.font = "17px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
-    const dueCaption = isQuote
-      ? (inv.status === "APPROVED"
-          ? "Approved by client — Ready to proceed"
-          : (inv.dueDate ? `Valid until ${formatDisplayDate(inv.dueDate)}` : "Subject to MILA consultancy terms"))
-      : (inv.status === "PAID"
-          ? "Settled in full — Thank you"
-          : (inv.dueDate ? `Payable by ${formatDisplayDate(inv.dueDate)}` : "Payable upon receipt"));
-    ctx.fillText(dueCaption, boxX + 22, partyStartY + 88);
-
-    if (inv.projectTitle) {
-      ctx.strokeStyle = "#e7decb";
-      ctx.lineWidth = 1.2;
-      ctx.beginPath();
-      ctx.moveTo(boxX + 20, partyStartY + 104);
-      ctx.lineTo(boxX + boxW - 20, partyStartY + 104);
-      ctx.stroke();
       ctx.fillStyle = "#171410";
-      ctx.font = "bold 17px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
-      const projLine = wrapCanvasText(ctx, `Project: ${inv.projectTitle}`, boxW - 44)[0] || "";
-      ctx.fillText(projLine, boxX + 22, partyStartY + 130);
+      ctx.font = "bold 22px Georgia, serif";
+      const propTitleLines = wrapCanvasText(ctx, inv.projectTitle || "Scope of Work & Deliverables", boxW - 44).slice(0, 2);
+      let pty = partyStartY + 50;
+      propTitleLines.forEach((ln) => {
+        ctx.fillText(ln, boxX + 22, pty);
+        pty += 28;
+      });
+
+      ctx.fillStyle = "#6e6558";
+      ctx.font = "16px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
+      const propCaption = inv.dueDate
+        ? `Scope & Deliverables  •  Valid until ${formatDisplayDate(inv.dueDate)}`
+        : "Scope of Work & Deliverables Only";
+      ctx.fillText(propCaption, boxX + 22, partyStartY + 106);
+    } else {
+      ctx.fillStyle = "#8f6f39";
+      ctx.font = "bold 15px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
+      const payableTitle = isQuote
+        ? (inv.status === "APPROVED" ? "APPROVED ESTIMATE" : "ESTIMATED TOTAL")
+        : (inv.status === "PAID" ? "AMOUNT PAID" : (t.amountPaid > 0 ? "BALANCE DUE" : "TOTAL PAYABLE"));
+      ctx.fillText(payableTitle, boxX + 22, partyStartY + 18);
+
+      ctx.fillStyle = "#171410";
+      ctx.font = "bold 36px Georgia, serif";
+      ctx.fillText(
+        formatMoney(isQuote || inv.status === "PAID" ? t.grandTotal : t.balanceDue, inv.currency),
+        boxX + 22,
+        partyStartY + 62
+      );
+
+      ctx.fillStyle = "#6e6558";
+      ctx.font = "17px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
+      const dueCaption = isQuote
+        ? (inv.status === "APPROVED"
+            ? "Approved by client — Ready to proceed"
+            : (inv.dueDate ? `Valid until ${formatDisplayDate(inv.dueDate)}` : "Subject to MILA consultancy terms"))
+        : (inv.status === "PAID"
+            ? "Settled in full — Thank you"
+            : (inv.dueDate ? `Payable by ${formatDisplayDate(inv.dueDate)}` : "Payable upon receipt"));
+      ctx.fillText(dueCaption, boxX + 22, partyStartY + 88);
+
+      if (inv.projectTitle) {
+        ctx.strokeStyle = "#e7decb";
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(boxX + 20, partyStartY + 104);
+        ctx.lineTo(boxX + boxW - 20, partyStartY + 104);
+        ctx.stroke();
+        ctx.fillStyle = "#171410";
+        ctx.font = "bold 17px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
+        const projLine = wrapCanvasText(ctx, `Project: ${inv.projectTitle}`, boxW - 44)[0] || "";
+        ctx.fillText(projLine, boxX + 22, partyStartY + 130);
+      }
     }
 
     y = Math.max(y, partyStartY + boxH) + 28;
 
-    // ---- LINE ITEMS TABLE ----
+    // ---- LINE ITEMS / SCOPE OF WORK TABLE ----
     const colNumX = M + 24;
     const colDescX = M + 66;
     const colSacX = M + 635;
@@ -2458,24 +2529,27 @@
       ctx.textAlign = "center";
       ctx.fillText("#", colNumX, y + 30);
       ctx.textAlign = "left";
-      ctx.fillText("SERVICE / DESCRIPTION", colDescX, y + 30);
-      ctx.textAlign = "center";
-      ctx.fillText("SAC", colSacX, y + 30);
-      ctx.textAlign = "right";
-      ctx.fillText("QTY", colQtyX, y + 30);
-      ctx.fillText("RATE", colRateX, y + 30);
-      ctx.fillText("AMOUNT", colAmtX, y + 30);
+      ctx.fillText(isProposalOnly ? "SCOPE OF WORK & DELIVERABLES" : "SERVICE / DESCRIPTION", colDescX, y + 30);
+      if (!isProposalOnly) {
+        ctx.textAlign = "center";
+        ctx.fillText("SAC", colSacX, y + 30);
+        ctx.textAlign = "right";
+        ctx.fillText("QTY", colQtyX, y + 30);
+        ctx.fillText("RATE", colRateX, y + 30);
+        ctx.fillText("AMOUNT", colAmtX, y + 30);
+      }
       y += 52;
     }
 
     drawTableHeaderBar();
 
     const items = Array.isArray(inv.items) ? inv.items : [];
+    const descWrapW = isProposalOnly ? (CW - 92) : 510;
     items.forEach((item, idx) => {
       ctx.font = "bold 19px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
-      const titleLines = wrapCanvasText(ctx, item.title || "Consultancy Service", 510);
+      const titleLines = wrapCanvasText(ctx, item.title || (isProposalOnly ? "Scope Deliverable" : "Consultancy Service"), descWrapW);
       ctx.font = "16.5px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
-      const descLines = item.description ? wrapCanvasText(ctx, item.description, 510) : [];
+      const descLines = item.description ? wrapCanvasText(ctx, item.description, descWrapW) : [];
       const rowHeight = Math.max(54, 24 + titleLines.length * 24 + descLines.length * 21 + 12);
 
       if (isQuote && y + rowHeight + 24 > FOOTER_LIMIT) {
@@ -2508,20 +2582,22 @@
         ty += 21;
       });
 
-      ctx.textAlign = "center";
-      ctx.fillStyle = "#5b5449";
-      ctx.font = "17px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
-      ctx.fillText(item.sac || "—", colSacX, y + 32);
+      if (!isProposalOnly) {
+        ctx.textAlign = "center";
+        ctx.fillStyle = "#5b5449";
+        ctx.font = "17px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
+        ctx.fillText(item.sac || "—", colSacX, y + 32);
 
-      const qty = Number(item.qty) || 0;
-      const rate = Number(item.rate) || 0;
-      ctx.textAlign = "right";
-      ctx.fillStyle = "#171410";
-      ctx.font = "600 18px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
-      ctx.fillText(String(qty), colQtyX, y + 32);
-      ctx.fillText(formatMoney(rate, inv.currency), colRateX, y + 32);
-      ctx.font = "bold 18.5px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
-      ctx.fillText(formatMoney(qty * rate, inv.currency), colAmtX, y + 32);
+        const qty = Number(item.qty) || 0;
+        const rate = Number(item.rate) || 0;
+        ctx.textAlign = "right";
+        ctx.fillStyle = "#171410";
+        ctx.font = "600 18px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
+        ctx.fillText(String(qty), colQtyX, y + 32);
+        ctx.fillText(formatMoney(rate, inv.currency), colRateX, y + 32);
+        ctx.font = "bold 18.5px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
+        ctx.fillText(formatMoney(qty * rate, inv.currency), colAmtX, y + 32);
+      }
 
       y += rowHeight;
       ctx.strokeStyle = "#ece5d8";
@@ -2532,12 +2608,17 @@
       ctx.stroke();
     });
 
-    // ---- BOTTOM: WORDS + BANK/UPI (LEFT) & TOTALS (RIGHT) ----
-    y += 28;
-    if (isQuote && y + 260 > FOOTER_LIMIT) {
-      y = createFreshPage(true);
-    }
-    const bottomTopY = y;
+    // ---- BOTTOM: WORDS + BANK/UPI (LEFT) & TOTALS (RIGHT) — OMITTED FOR PROPOSAL ONLY ----
+    let bottomTopY = y;
+    let leftBottomY = y;
+    let totalBoxH = 0;
+
+    if (!isProposalOnly) {
+      y += 28;
+      if (isQuote && y + 260 > FOOTER_LIMIT) {
+        y = createFreshPage(true);
+      }
+      bottomTopY = y;
     const leftColW = 580;
     const rightColW = 460;
     const rightColX = W - M - rightColW;
@@ -2557,7 +2638,7 @@
       ctx.fillText(ln, M + 18, wy);
       wy += 24;
     });
-    let leftBottomY = y + wordsBoxH + 18;
+    leftBottomY = y + wordsBoxH + 18;
 
     // Bank & UPI Card
     const bankRows = [];
@@ -2622,7 +2703,7 @@
     }
 
     let ry = bottomTopY;
-    const totalBoxH = totalRows.reduce((sum, r) => sum + (r.kind === "grand" ? 54 : 42), 0);
+    totalBoxH = totalRows.reduce((sum, r) => sum + (r.kind === "grand" ? 54 : 42), 0);
     ctx.save();
     drawRoundedRect(ctx, rightColX, ry, rightColW, totalBoxH, 12);
     ctx.clip();
@@ -2671,6 +2752,7 @@
     ctx.lineWidth = 1.6;
     drawRoundedRect(ctx, rightColX, bottomTopY, rightColW, totalBoxH, 12);
     ctx.stroke();
+    } // end if (!isProposalOnly)
 
     if (!isQuote) {
       // ---- STANDARD INVOICE FOOTER: NOTES, TERMS & MILA SIGNATURE ----
@@ -2741,9 +2823,9 @@
       // 2. TERMS & CONDITIONS (Full editable clauses flowing cleanly across A4 pages)
       // 3. ACCEPTANCE & CONFIRMATION (At the very last, with MILA Signatory & Seal)
       // =========================================================================
-      y = Math.max(leftBottomY, bottomTopY + totalBoxH) + 24;
+      y = isProposalOnly ? (y + 20) : (Math.max(leftBottomY, bottomTopY + totalBoxH) + 24);
 
-      // Notes directly under Work & Quotation
+      // Notes directly under Work & Quotation / Scope of Work
       if (inv.notes && String(inv.notes).trim()) {
         ctx.font = "16px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
         const noteLines = wrapCanvasText(ctx, String(inv.notes).trim(), CW - 28);
@@ -2765,7 +2847,7 @@
         y += 14;
       }
 
-      // ---- SECTION 2: TERMS & CONDITIONS ----
+      // ---- SECTION 2: TERMS & CONDITIONS / KEY DELIVERABLES & ENGAGEMENT NOTES ----
       const quoteClauses = getEffectiveQuoteClauses(inv).filter((c) => (c.title || c.body || "").trim());
       if (quoteClauses.length) {
         if (y + 150 > FOOTER_LIMIT) {
@@ -2782,12 +2864,12 @@
         ctx.textAlign = "left";
         ctx.fillStyle = "#8f6f39";
         ctx.font = "bold 22px Georgia, serif";
-        ctx.fillText("TERMS & CONDITIONS", M, y);
+        ctx.fillText(isProposalOnly ? "KEY DELIVERABLES & ENGAGEMENT NOTES" : "TERMS & CONDITIONS", M, y);
 
         ctx.textAlign = "right";
         ctx.fillStyle = "#766d5f";
         ctx.font = "600 14.5px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
-        ctx.fillText("Payment Terms & Engagement Conditions", W - M, y - 2);
+        ctx.fillText(isProposalOnly ? "Deliverables, Methodology & Next Steps" : "Payment Terms & Engagement Conditions", W - M, y - 2);
 
         y += 16;
         ctx.strokeStyle = "#f0eadf";
@@ -2811,7 +2893,7 @@
             ctx.textAlign = "left";
             ctx.fillStyle = "#8f6f39";
             ctx.font = "bold 17px Georgia, serif";
-            ctx.fillText("TERMS & CONDITIONS (CONTINUED)", M, y);
+            ctx.fillText(isProposalOnly ? "KEY DELIVERABLES & ENGAGEMENT NOTES (CONTINUED)" : "TERMS & CONDITIONS (CONTINUED)", M, y);
             y += 26;
           }
 
@@ -2906,7 +2988,7 @@
       // Confirmation statement
       ctx.fillStyle = "#413b33";
       ctx.font = "italic 15.5px Georgia, serif";
-      const accStatement = (inv.acceptanceNote || DEFAULT_ACCEPTANCE_NOTE).trim();
+      const accStatement = (inv.acceptanceNote || (isProposalOnly ? DEFAULT_PROPOSAL_ONLY_ACCEPTANCE_NOTE : DEFAULT_ACCEPTANCE_NOTE)).trim();
       const accLines = wrapCanvasText(ctx, accStatement, CW - 44).slice(0, 2);
       let ay = accY + 56;
       accLines.forEach((ln) => {
@@ -3055,20 +3137,23 @@
 
   function buildShareMessage(inv, biz) {
     const t = calculateTotals(inv);
+    const isProposalOnly = isProposalOnlyDoc(inv);
     const isQuote = isQuotationDoc(inv);
     const client = inv.clientCompany || inv.clientName || "Valued Client";
     const lines = [
       `Greetings from *${biz.name}*,`,
       "",
-      isQuote
-        ? `Please find your tailored *${getDocLabel(inv.docType)}* proposal:`
-        : `Please find your *${getDocLabel(inv.docType)}* details:`,
-      `• ${isQuote ? "Quotation No" : "Document No"}: *${inv.invoiceNumber}*`,
+      isProposalOnly
+        ? `Please find your tailored *${getDocLabel(inv.docType)}* (Scope of Work & Deliverables):`
+        : (isQuote
+            ? `Please find your tailored *${getDocLabel(inv.docType)}* proposal:`
+            : `Please find your *${getDocLabel(inv.docType)}* details:`),
+      `• ${isProposalOnly ? "Proposal No" : (isQuote ? "Quotation No" : "Document No")}: *${inv.invoiceNumber}*`,
       `• Client: ${client}`,
       inv.projectTitle ? `• Project: ${inv.projectTitle}` : "",
       `• Date: ${formatDisplayDate(inv.issueDate)}`,
       inv.dueDate ? `• ${isQuote ? "Valid Until" : "Due Date"}: ${formatDisplayDate(inv.dueDate)}` : "",
-      `• ${isQuote ? "Estimated Total" : "Grand Total"}: *${formatMoney(t.grandTotal, inv.currency)}*`,
+      !isProposalOnly ? `• ${isQuote ? "Estimated Total" : "Grand Total"}: *${formatMoney(t.grandTotal, inv.currency)}*` : "",
       !isQuote && t.amountPaid > 0 ? `• Paid / Advance: ${formatMoney(t.amountPaid, inv.currency)}` : "",
       !isQuote ? (t.balanceDue > 0 ? `• Balance Due: *${formatMoney(t.balanceDue, inv.currency)}*` : "• Status: *PAID IN FULL*") : `• Status: *${getStatusLabel(inv).toUpperCase()}*`,
       ""
@@ -3082,7 +3167,9 @@
       if (biz.upiId) lines.push(`UPI ID: ${biz.upiId}`);
       lines.push("");
     }
-    if (isQuote) {
+    if (isProposalOnly) {
+      lines.push("Please review the proposed scope of work and deliverables, and let us know if you would like any adjustments.");
+    } else if (isQuote) {
       lines.push("Let us know if you would like any adjustments to the scope or services.");
     }
     lines.push(`Contact: ${biz.phone || biz.email}`);
@@ -3123,20 +3210,22 @@
       draft: null
     };
 
-    function nextDocNumber() {
+    function nextDocNumber(docType) {
       const prefix = (state.business.invoicePrefix || "MILA").trim().toUpperCase().replace(/[^A-Z0-9/-]/g, "") || "MILA";
-      const mid = isQuoteMode ? "QT-" : "";
+      const mid = docType === "PROPOSAL_ONLY" ? "PR-" : (isQuoteMode ? "QT-" : "");
       return `${prefix}-${mid}${new Date().getFullYear()}-${String(state.seq).padStart(3, "0")}`;
     }
 
     function createBlankDraft(prefill) {
       const p = prefill || {};
       const issue = todayIso();
+      const targetDocType = p.docType || (isQuoteMode ? "PROPOSAL_QUOTE" : "TAX_INVOICE");
+      const isPropOnly = targetDocType === "PROPOSAL_ONLY";
       return {
         id: null,
         recordKind: mode,
-        docType: p.docType || (isQuoteMode ? "PROPOSAL_QUOTE" : "TAX_INVOICE"),
-        invoiceNumber: nextDocNumber(),
+        docType: targetDocType,
+        invoiceNumber: nextDocNumber(targetDocType),
         status: "DRAFT",
         issueDate: issue,
         dueDate: addDaysIso(issue, isQuoteMode ? 15 : 7),
@@ -3148,29 +3237,52 @@
         clientGstin: p.clientGstin || "",
         clientAddress: p.clientAddress || "",
         projectTitle: p.projectTitle || "",
-        items: [
-          {
-            id: uid(),
-            title: "Pre-Opening Hospitality Consultancy",
-            description: "End-to-end hotel / restaurant advisory, concept planning & operational guidance.",
-            sac: "998311",
-            qty: 1,
-            rate: 0
-          }
-        ],
+        items: isPropOnly
+          ? [
+              {
+                id: uid(),
+                title: "Phase 1: Discovery, Concept & Strategic Planning",
+                description: "• Brand & hospitality positioning audit\n• Spatial workflow & guest experience planning\n• Concept blueprint & milestone roadmap",
+                sac: "",
+                qty: 1,
+                rate: 0
+              },
+              {
+                id: uid(),
+                title: "Phase 2: Execution Scope & Key Deliverables",
+                description: "• Departmental SOP manuals & operational checklists\n• Menu / beverage architecture & quality standards\n• Team onboarding, training & pre-launch readiness",
+                sac: "",
+                qty: 1,
+                rate: 0
+              }
+            ]
+          : [
+              {
+                id: uid(),
+                title: "Pre-Opening Hospitality Consultancy",
+                description: "End-to-end hotel / restaurant advisory, concept planning & operational guidance.",
+                sac: "998311",
+                qty: 1,
+                rate: 0
+              }
+            ],
         discountType: "FLAT",
         discountValue: 0,
         taxMode: state.business.defaultTaxMode || "NONE",
         taxRate: Number(state.business.defaultTaxRate) || 18,
         amountPaid: 0,
-        notes: isQuoteMode
-          ? "We look forward to crafting a bespoke hospitality solution tailored to your vision."
-          : "Thank you for partnering with MILA Hospitality Consultant.",
+        notes: isPropOnly
+          ? "This proposal outlines MILA Hospitality Consultant's recommended Scope of Work and Key Deliverables tailored to your property."
+          : (isQuoteMode
+              ? "We look forward to crafting a bespoke hospitality solution tailored to your vision."
+              : "Thank you for partnering with MILA Hospitality Consultant."),
         terms: isQuoteMode
           ? (state.business.defaultQuotationTerms || DEFAULT_QUOTATION_TERMS)
           : (state.business.defaultTerms || DEFAULT_BUSINESS.defaultTerms),
-        termsClauses: isQuoteMode ? cloneDefaultQuoteClauses() : undefined,
-        acceptanceNote: DEFAULT_ACCEPTANCE_NOTE,
+        termsClauses: isPropOnly
+          ? cloneDefaultProposalOnlyClauses()
+          : (isQuoteMode ? cloneDefaultQuoteClauses() : undefined),
+        acceptanceNote: isPropOnly ? DEFAULT_PROPOSAL_ONLY_ACCEPTANCE_NOTE : DEFAULT_ACCEPTANCE_NOTE,
         acceptName: "",
         acceptDesignation: "",
         acceptDate: ""
@@ -3247,7 +3359,7 @@
         return null;
       }
       d.recordKind = mode;
-      if (!String(d.invoiceNumber || "").trim()) d.invoiceNumber = nextDocNumber();
+      if (!String(d.invoiceNumber || "").trim()) d.invoiceNumber = nextDocNumber(d.docType);
 
       if (!isQuoteMode) {
         const t = calculateTotals(d);
@@ -3376,6 +3488,9 @@
       clearNode(container);
       const wrap = el("div", { className: "mila-inv-root" });
 
+      const activeIsProposalOnly = isProposalOnlyDoc(state.draft);
+      const activeDocWord = activeIsProposalOnly ? "Proposal" : SINGULAR;
+
       // Studio Top Controls Bar
       const topBar = el("div", { className: "mila-inv-bar" }, [
         el("div", { className: "mila-inv-bar-top" }, [
@@ -3403,7 +3518,7 @@
               el("button", {
                 type: "button",
                 className: "mila-inv-btn mila-inv-btn-emerald",
-                text: `Save ${SINGULAR}`,
+                text: `Save ${activeDocWord}`,
                 onClick: () => {
                   const saved = saveCurrentRecord(false);
                   if (saved) render();
@@ -3452,7 +3567,7 @@
               }),
               el("button", {
                 type: "button",
-                className: "mila-inv-btn mila-inv-btn-outline",
+                className: "mila-inv-btn mila-inv-btn-outline" + (isQuoteMode && !activeIsProposalOnly ? " is-on" : ""),
                 text: `+ New ${SINGULAR}`,
                 onClick: () => {
                   state.draft = createBlankDraft();
@@ -3462,11 +3577,25 @@
                   notify(`Started new ${SINGULAR.toLowerCase()} ${state.draft.invoiceNumber}`);
                 }
               }),
+              isQuoteMode
+                ? el("button", {
+                    type: "button",
+                    className: "mila-inv-btn mila-inv-btn-outline" + (activeIsProposalOnly ? " is-on" : ""),
+                    text: "+ Only Proposal",
+                    onClick: () => {
+                      state.draft = createBlankDraft({ docType: "PROPOSAL_ONLY" });
+                      persistDraft();
+                      state.cleanPreview = false;
+                      render();
+                      notify(`Started new Only Proposal ${state.draft.invoiceNumber} (Scope & Deliverables — No Pricing)`);
+                    }
+                  })
+                : null,
               state.draft && state.draft.id
                 ? el("button", {
                     type: "button",
                     className: "mila-inv-btn mila-inv-btn-danger",
-                    text: `Delete ${SINGULAR}`,
+                    text: `Delete ${activeDocWord}`,
                     onClick: () => deleteRecordById(state.draft.id, state.draft.invoiceNumber)
                   })
                 : null
@@ -3487,20 +3616,31 @@
       const d = state.draft;
       const b = state.business;
       const isBondPaper = b.paperStyle !== "classic";
+      const isProposalOnly = isProposalOnlyDoc(d);
 
       function loadQuotationTemplate(templateObj, label) {
-        d.docType = templateObj.docType;
+        const keepProposalOnly = isProposalOnlyDoc(d);
+        d.docType = keepProposalOnly ? "PROPOSAL_ONLY" : templateObj.docType;
         d.projectTitle = templateObj.projectTitle;
         d.notes = templateObj.notes;
-        d.items = templateObj.items.map((it) => Object.assign({ id: uid() }, it));
-        d.termsClauses = templateObj.termsClauses.map((cl) => ({
+        d.items = templateObj.items.map((it) =>
+          Object.assign({ id: uid() }, it, keepProposalOnly ? { rate: 0 } : {})
+        );
+        const sourceClauses = keepProposalOnly
+          ? templateObj.termsClauses.filter((cl) => !/commercial\s*terms/i.test(String(cl.title || "")))
+          : templateObj.termsClauses;
+        d.termsClauses = (sourceClauses.length ? sourceClauses : cloneDefaultProposalOnlyClauses()).map((cl) => ({
           id: uid(),
           title: cl.title,
           body: cl.body
         }));
         persistDraft();
         render();
-        notify(`Loaded ${label}! Edit, add, or remove any section freely.`);
+        notify(
+          keepProposalOnly
+            ? `Loaded ${label} Scope & Deliverables into Only Proposal (No Pricing)!`
+            : `Loaded ${label}! Edit, add, or remove any section freely.`
+        );
       }
 
       function loadCompleteBarPreOpeningTemplate() {
@@ -3531,11 +3671,13 @@
         wrap.appendChild(
           el("div", { className: "mila-inv-hint" }, [
             el("span", {
-              text: isQuoteMode
-                ? "Executive Bond Paper Sheet — tap anywhere to edit Work & Quotation, Terms & Conditions, or Acceptance & Confirmation. Save, Edit, Delete, Download PDF, or Share directly!"
-                : "Executive Bond Paper Invoice — tap anywhere to edit text, logo, client, rates, GST, bank/UPI, or signature. Save, Download PDF, or Share directly to WhatsApp!"
+              text: isProposalOnly
+                ? "Only Proposal Mode (No Pricing) — includes MILA Address, Client Details, Scope of Work & Deliverables. Tap anywhere to edit, Save, Download PDF, or Share!"
+                : (isQuoteMode
+                    ? "Executive Bond Paper Sheet — tap anywhere to edit Work & Quotation, Terms & Conditions, or Acceptance & Confirmation. Save, Edit, Delete, Download PDF, or Share directly!"
+                    : "Executive Bond Paper Invoice — tap anywhere to edit text, logo, client, rates, GST, bank/UPI, or signature. Save, Download PDF, or Share directly to WhatsApp!")
             }),
-            el("strong", { text: d.id ? `Editing: ${d.invoiceNumber}` : "Auto-Saved Draft" })
+            el("strong", { text: d.id ? `Editing: ${d.invoiceNumber}` : (isProposalOnly ? "Proposal Draft (No Pricing)" : "Auto-Saved Draft") })
           ])
         );
         if (isQuoteMode) {
@@ -3627,7 +3769,11 @@
 
       function refreshLive() {
         const t = calculateTotals(d);
-        if (isQuoteMode) {
+        if (isProposalOnly) {
+          if (live.summaryLabel) live.summaryLabel.textContent = "Engagement Proposal";
+          if (live.summaryBig) live.summaryBig.textContent = "Scope & Deliverables";
+          if (live.summarySub) live.summarySub.textContent = d.dueDate ? `No pricing included  •  Valid until ${formatDisplayDate(d.dueDate)}` : "Scope of Work & Deliverables Only (No Pricing)";
+        } else if (isQuoteMode) {
           if (live.summaryLabel) live.summaryLabel.textContent = d.status === "APPROVED" ? "Approved Estimate" : "Estimated Total";
           if (live.summaryBig) live.summaryBig.textContent = formatMoney(t.grandTotal, d.currency);
           if (live.summarySub) live.summarySub.textContent = d.status === "APPROVED" ? "Approved by client — Ready to proceed" : (d.dueDate ? `Valid until ${formatDisplayDate(d.dueDate)}` : "Subject to MILA consultancy terms");
@@ -3638,7 +3784,7 @@
         }
         if (live.wordsText) live.wordsText.textContent = numberToWords(t.grandTotal, d.currency);
         if (live.colophon) live.colophon.textContent = [b.name, b.email, b.phone, b.website].filter(Boolean).join("  •  ");
-        renderTotals(t);
+        if (!isProposalOnly) renderTotals(t);
       }
 
       const logoInput = el("input", {
@@ -3686,7 +3832,25 @@
         el("select", {
           className: "mila-p-select mila-p-doctype",
           value: d.docType,
-          onChange: (e) => { d.docType = e.target.value; persistDraft(); render(); }
+          onChange: (e) => {
+            const nextType = e.target.value;
+            const prevType = d.docType;
+            d.docType = nextType;
+            if (!d.id) {
+              if (nextType === "PROPOSAL_ONLY" && /-QT-/i.test(d.invoiceNumber || "")) {
+                d.invoiceNumber = d.invoiceNumber.replace(/-QT-/i, "-PR-");
+              } else if (prevType === "PROPOSAL_ONLY" && nextType !== "PROPOSAL_ONLY" && /-PR-/i.test(d.invoiceNumber || "")) {
+                d.invoiceNumber = d.invoiceNumber.replace(/-PR-/i, "-QT-");
+              }
+            }
+            if (nextType === "PROPOSAL_ONLY" && (!d.acceptanceNote || d.acceptanceNote === DEFAULT_ACCEPTANCE_NOTE)) {
+              d.acceptanceNote = DEFAULT_PROPOSAL_ONLY_ACCEPTANCE_NOTE;
+            } else if (nextType !== "PROPOSAL_ONLY" && d.acceptanceNote === DEFAULT_PROPOSAL_ONLY_ACCEPTANCE_NOTE) {
+              d.acceptanceNote = DEFAULT_ACCEPTANCE_NOTE;
+            }
+            persistDraft();
+            render();
+          }
         }, DOC_LIST.map((dt) => el("option", { value: dt.id, text: dt.label, selected: d.docType === dt.id ? "selected" : null }))),
         el("span", { className: "mila-p-topbanner-rule", "aria-hidden": "true" })
       ]);
@@ -3706,11 +3870,18 @@
           el("div", { className: "mila-p-company" }, [
             pInput({ className: "mila-p-company-name", placeholder: "Business Name" }, b.name, (v) => { b.name = v; persistBusiness(); refreshLive(); }, false),
             pInput({ className: "mila-p-company-tag", placeholder: "Tagline" }, b.tagline, (v) => { b.tagline = v; persistBusiness(); }, true),
-            pTextarea({ className: "mila-p-meta", placeholder: "Office Address" }, b.address, (v) => { b.address = v; persistBusiness(); }, true),
+            pTextarea(
+              { className: "mila-p-meta", placeholder: isProposalOnly ? "MILA Office Address (Bengaluru HQ / Street, City, PIN)" : "Office Address" },
+              b.address,
+              (v) => { b.address = v; persistBusiness(); },
+              !isProposalOnly
+            ),
             el("div", { className: "mila-p-grid2" }, [
               pInput({ className: "mila-p-meta", type: "tel", placeholder: "Phone" }, b.phone, (v) => { b.phone = v; persistBusiness(); refreshLive(); }, true),
               pInput({ className: "mila-p-meta", type: "email", placeholder: "Email" }, b.email, (v) => { b.email = v; persistBusiness(); refreshLive(); }, true),
-              pInput({ className: "mila-p-meta", placeholder: "GSTIN (optional)" }, b.gstin && !/@|\.in\b|\.com\b|http/i.test(b.gstin) ? b.gstin : "", (v) => { b.gstin = v.toUpperCase(); persistBusiness(); }, true),
+              !isProposalOnly
+                ? pInput({ className: "mila-p-meta", placeholder: "GSTIN (optional)" }, b.gstin && !/@|\.in\b|\.com\b|http/i.test(b.gstin) ? b.gstin : "", (v) => { b.gstin = v.toUpperCase(); persistBusiness(); }, true)
+                : null,
               pInput({ className: "mila-p-meta", placeholder: "Website" }, b.website, (v) => { b.website = v.trim(); if (b.pan && /@|\.in\b|\.com\b|http/i.test(b.pan)) b.pan = ""; persistBusiness(); }, true)
             ]),
             pInput({ className: "mila-p-meta", placeholder: "MSME / Udyam Reg. No. (e.g., UDYAM-KA-03-XXXXXXX)" }, b.udyamNumber ? `MSME / Udyam Reg. No: ${b.udyamNumber}` : "", (v) => { b.udyamNumber = v.replace(/^MSME\s*\/\s*Udyam\s*Reg\.?\s*No:?\s*/i, "").trim().toUpperCase(); persistBusiness(); }, true)
@@ -3732,25 +3903,27 @@
           })(),
           el("div", { className: "mila-p-meta-rows" }, [
             el("div", { className: "mila-p-meta-row" }, [
-              el("span", { text: isQuoteMode ? "Quotation No" : "Invoice No" }),
-              pInput({ className: "mila-p-meta-val", placeholder: isQuoteMode ? "MILA-QT-2026-001" : "MILA-2026-001" }, d.invoiceNumber, (v) => { d.invoiceNumber = v; persistDraft(); }, false)
+              el("span", { text: isProposalOnly ? "Proposal No" : (isQuoteMode ? "Quotation No" : "Invoice No") }),
+              pInput({ className: "mila-p-meta-val", placeholder: isProposalOnly ? "MILA-PR-2026-001" : (isQuoteMode ? "MILA-QT-2026-001" : "MILA-2026-001") }, d.invoiceNumber, (v) => { d.invoiceNumber = v; persistDraft(); }, false)
             ]),
             el("div", { className: "mila-p-meta-row" }, [
-              el("span", { text: isQuoteMode ? "Quote Date" : "Issue Date" }),
+              el("span", { text: isProposalOnly ? "Proposal Date" : (isQuoteMode ? "Quote Date" : "Issue Date") }),
               el("input", { type: "date", className: "mila-p-input mila-p-meta-val", value: d.issueDate || "", onChange: (e) => { d.issueDate = e.target.value; persistDraft(); } })
             ]),
             el("div", { className: "mila-p-meta-row" }, [
               el("span", { text: isQuoteMode ? "Valid Until" : "Due Date" }),
               el("input", { type: "date", className: "mila-p-input mila-p-meta-val", value: d.dueDate || "", onChange: (e) => { d.dueDate = e.target.value; persistDraft(); refreshLive(); } })
             ]),
-            el("div", { className: "mila-p-meta-row editor-only" }, [
-              el("span", { text: "Currency" }),
-              el("select", {
-                className: "mila-p-select mila-p-meta-val",
-                value: d.currency,
-                onChange: (e) => { d.currency = e.target.value; b.defaultCurrency = d.currency; persistBusiness(); persistDraft(); render(); }
-              }, CURRENCIES.map((c) => el("option", { value: c.code, text: `${c.code} (${c.symbol.trim()})`, selected: d.currency === c.code ? "selected" : null })))
-            ])
+            !isProposalOnly
+              ? el("div", { className: "mila-p-meta-row editor-only" }, [
+                  el("span", { text: "Currency" }),
+                  el("select", {
+                    className: "mila-p-select mila-p-meta-val",
+                    value: d.currency,
+                    onChange: (e) => { d.currency = e.target.value; b.defaultCurrency = d.currency; persistBusiness(); persistDraft(); render(); }
+                  }, CURRENCIES.map((c) => el("option", { value: c.code, text: `${c.code} (${c.symbol.trim()})`, selected: d.currency === c.code ? "selected" : null })))
+                ])
+              : null
           ])
         ])
       ]);
@@ -3779,8 +3952,11 @@
           ))
         : null;
 
-      live.summaryLabel = el("div", { className: "mila-p-kicker", text: "Total Payable" });
-      live.summaryBig = el("div", { className: "mila-p-bigamt" });
+      live.summaryLabel = el("div", { className: "mila-p-kicker", text: isProposalOnly ? "Engagement Proposal" : "Total Payable" });
+      live.summaryBig = el("div", {
+        className: "mila-p-bigamt",
+        style: isProposalOnly ? "font-size:20px;line-height:1.25;" : null
+      });
       live.summarySub = el("div", { className: "mila-p-subcap" });
 
       const projWrap = el("div", { className: "mila-p-proj hide-empty" }, [
@@ -3799,11 +3975,13 @@
           ]),
           pInput({ className: "mila-p-client-name", placeholder: "Client Hotel / Restaurant / Company Name *" }, d.clientCompany, (v) => { d.clientCompany = v; persistDraft(); }, false),
           pInput({ className: "mila-p-meta", placeholder: "Contact Person Name" }, d.clientName, (v) => { d.clientName = v; persistDraft(); }, true),
-          pTextarea({ className: "mila-p-meta", placeholder: "Client Billing Address" }, d.clientAddress, (v) => { d.clientAddress = v; persistDraft(); }, true),
+          pTextarea({ className: "mila-p-meta", placeholder: isProposalOnly ? "Client / Property Address" : "Client Billing Address" }, d.clientAddress, (v) => { d.clientAddress = v; persistDraft(); }, true),
           el("div", { className: "mila-p-grid2" }, [
             pInput({ className: "mila-p-meta", type: "tel", placeholder: "Client Phone / WhatsApp" }, d.clientPhone, (v) => { d.clientPhone = v; persistDraft(); }, true),
             pInput({ className: "mila-p-meta", type: "email", placeholder: "Client Email" }, d.clientEmail, (v) => { d.clientEmail = v; persistDraft(); }, true),
-            pInput({ className: "mila-p-meta", placeholder: "Client GSTIN (optional)" }, d.clientGstin, (v) => { d.clientGstin = v.toUpperCase(); persistDraft(); }, true)
+            !isProposalOnly
+              ? pInput({ className: "mila-p-meta", placeholder: "Client GSTIN (optional)" }, d.clientGstin, (v) => { d.clientGstin = v.toUpperCase(); persistDraft(); }, true)
+              : null
           ])
         ]),
         el("div", { className: "mila-p-summary" }, [
@@ -3817,6 +3995,26 @@
       function renderRows() {
         clearNode(tbody);
         d.items.forEach((item, idx) => {
+          if (isProposalOnly) {
+            tbody.appendChild(
+              el("tr", {}, [
+                el("td", { className: "center", style: "width:42px;color:#766d5f;font-weight:700;vertical-align:top;padding-top:14px;", text: String(idx + 1) }),
+                el("td", {}, [
+                  pInput({ className: "mila-p-item-title", placeholder: "Scope phase or deliverable heading..." }, item.title, (v) => { item.title = v; persistDraft(); }, false),
+                  pTextarea({ className: "mila-p-item-desc", placeholder: "Detailed scope of work & key deliverables..." }, item.description, (v) => { item.description = v; persistDraft(); }, true)
+                ]),
+                el("td", { className: "center editor-only", style: "width:34px;vertical-align:top;padding-top:12px;" }, [
+                  d.items.length > 1
+                    ? el("button", {
+                        type: "button", className: "mila-p-delrow", text: "×",
+                        onClick: () => { d.items.splice(idx, 1); persistDraft(); renderRows(); refreshLive(); }
+                      })
+                    : null
+                ])
+              ])
+            );
+            return;
+          }
           const lineCell = el("td", {
             className: "num mila-p-linetotal",
             text: formatMoney((Number(item.qty) || 0) * (Number(item.rate) || 0), d.currency)
@@ -3867,15 +4065,25 @@
 
       const table = el("table", { className: "mila-p-table" }, [
         el("thead", {}, [
-          el("tr", {}, [
-            el("th", { className: "center", text: "#" }),
-            el("th", { text: "Service / Description" }),
-            el("th", { className: "center", text: "SAC" }),
-            el("th", { className: "num", text: "Qty" }),
-            el("th", { className: "num", text: `Rate (${getCurrencyMeta(d.currency).symbol.trim()})` }),
-            el("th", { className: "num", text: "Amount" }),
-            el("th", { className: "center editor-only", text: "" })
-          ])
+          el(
+            "tr",
+            {},
+            isProposalOnly
+              ? [
+                  el("th", { className: "center", style: "width:42px;", text: "#" }),
+                  el("th", { text: "Scope of Work & Deliverables" }),
+                  el("th", { className: "center editor-only", style: "width:34px;", text: "" })
+                ]
+              : [
+                  el("th", { className: "center", text: "#" }),
+                  el("th", { text: "Service / Description" }),
+                  el("th", { className: "center", text: "SAC" }),
+                  el("th", { className: "num", text: "Qty" }),
+                  el("th", { className: "num", text: `Rate (${getCurrencyMeta(d.currency).symbol.trim()})` }),
+                  el("th", { className: "num", text: "Amount" }),
+                  el("th", { className: "center editor-only", text: "" })
+                ]
+          )
         ]),
         tbody
       ]);
@@ -3883,8 +4091,8 @@
 
       const presetsBar = el("div", { className: "mila-p-addbar editor-only" }, [
         el("button", {
-          type: "button", className: "mila-p-addbtn", text: "+ Add Service Row",
-          onClick: () => { d.items.push({ id: uid(), title: "", description: "", sac: "998311", qty: 1, rate: 0 }); persistDraft(); renderRows(); }
+          type: "button", className: "mila-p-addbtn", text: isProposalOnly ? "+ Add Scope / Deliverable Row" : "+ Add Service Row",
+          onClick: () => { d.items.push({ id: uid(), title: "", description: "", sac: isProposalOnly ? "" : "998311", qty: 1, rate: 0 }); persistDraft(); renderRows(); }
         }),
         el("div", { className: "mila-p-presets" }, [
           isQuoteMode
@@ -4200,9 +4408,9 @@
         const clauseAddBar = el("div", { className: "mila-p-addbar editor-only" }, [
           el("div", { style: "display:flex;flex-wrap:wrap;gap:8px;align-items:center;" }, [
             el("button", {
-              type: "button", className: "mila-p-addbtn", text: "+ Add Term / Clause",
+              type: "button", className: "mila-p-addbtn", text: isProposalOnly ? "+ Add Deliverable / Note Section" : "+ Add Term / Clause",
               onClick: () => {
-                d.termsClauses.push({ id: uid(), title: "Additional Term", body: "" });
+                d.termsClauses.push({ id: uid(), title: isProposalOnly ? "Additional Deliverable / Note" : "Additional Term", body: "" });
                 persistDraft(); renderQuoteClauses();
               }
             }),
@@ -4317,8 +4525,8 @@
 
         const quoteTermsSection = el("section", { className: "mila-p-terms-section" }, [
           el("div", { className: "mila-p-terms-head" }, [
-            el("div", { className: "mila-p-terms-title", text: "TERMS & CONDITIONS" }),
-            el("span", { className: "mila-p-terms-sub", text: "Payment Terms & Engagement Conditions" })
+            el("div", { className: "mila-p-terms-title", text: isProposalOnly ? "KEY DELIVERABLES & ENGAGEMENT NOTES" : "TERMS & CONDITIONS" }),
+            el("span", { className: "mila-p-terms-sub", text: isProposalOnly ? "Deliverables, Methodology & Next Steps" : "Payment Terms & Engagement Conditions" })
           ]),
           clausesHost,
           clauseAddBar
@@ -4334,11 +4542,12 @@
         ]);
 
         // ACCEPTANCE & CONFIRMATION CARD (VERY LAST)
+        const defaultAccNote = isProposalOnly ? DEFAULT_PROPOSAL_ONLY_ACCEPTANCE_NOTE : DEFAULT_ACCEPTANCE_NOTE;
         const acceptanceCard = el("div", { className: "mila-p-acceptance" }, [
           el("div", { className: "mila-p-accept-title", text: "ACCEPTANCE & CONFIRMATION" }),
           pTextarea(
-            { className: "mila-p-accept-note", placeholder: DEFAULT_ACCEPTANCE_NOTE },
-            d.acceptanceNote !== undefined ? d.acceptanceNote : DEFAULT_ACCEPTANCE_NOTE,
+            { className: "mila-p-accept-note", placeholder: defaultAccNote },
+            d.acceptanceNote !== undefined ? d.acceptanceNote : defaultAccNote,
             (v) => { d.acceptanceNote = v; persistDraft(); },
             false
           ),
@@ -4386,7 +4595,9 @@
         parties,
         el("div", { className: "mila-p-tablewrap" }, table),
         presetsBar,
-        el("div", { className: "mila-p-bottom" }, [el("div", {}, [wordsBox, bankCard]), live.totalsHost])
+        !isProposalOnly
+          ? el("div", { className: "mila-p-bottom" }, [el("div", {}, [wordsBox, bankCard]), live.totalsHost])
+          : null
       ].concat(bottomFlowNodes));
 
       live.colophon = el("div", { className: "mila-p-colophon" });
@@ -4470,6 +4681,7 @@
         }
 
         filtered.forEach((rec) => {
+          const recIsProposalOnly = isProposalOnlyDoc(rec);
           const t = calculateTotals(rec);
           const settled = isQuoteMode
             ? rec.status === "APPROVED"
@@ -4487,7 +4699,7 @@
                   el("div", { className: "mila-inv-sub", text: `${rec.projectTitle ? rec.projectTitle + " • " : ""}${formatDisplayDate(rec.issueDate)}` })
                 ]),
                 el("div", { style: "text-align:right;" }, [
-                  el("div", { className: "mila-inv-amt", text: formatMoney(t.grandTotal, rec.currency) }),
+                  el("div", { className: "mila-inv-amt", text: recIsProposalOnly ? "Proposal Only" : formatMoney(t.grandTotal, rec.currency) }),
                   el("div", { className: "mila-inv-due" + (settled ? " paid" : ""), text: subRight })
                 ])
               ]),
@@ -4511,7 +4723,29 @@
                 isQuoteMode && rec.status !== "APPROVED"
                   ? el("button", {
                       type: "button", className: "mila-inv-btn mila-inv-btn-outline", text: "Mark Approved",
-                      onClick: () => { rec.status = "APPROVED"; saveJson(RECORDS_KEY, state.records); notify("Quotation marked Approved!"); render(); }
+                      onClick: () => { rec.status = "APPROVED"; saveJson(RECORDS_KEY, state.records); notify(`${recIsProposalOnly ? "Proposal" : "Quotation"} marked Approved!`); render(); }
+                    })
+                  : null,
+                isQuoteMode && recIsProposalOnly
+                  ? el("button", {
+                      type: "button", className: "mila-inv-btn mila-inv-btn-outline", text: "Convert to Quotation",
+                      onClick: () => {
+                        const copy = JSON.parse(JSON.stringify(rec));
+                        copy.id = null;
+                        copy.recordKind = "quotation";
+                        copy.docType = "PROPOSAL_QUOTE";
+                        copy.invoiceNumber = nextDocNumber("PROPOSAL_QUOTE");
+                        copy.status = "DRAFT";
+                        copy.issueDate = todayIso();
+                        copy.dueDate = addDaysIso(copy.issueDate, 15);
+                        copy.acceptanceNote = DEFAULT_ACCEPTANCE_NOTE;
+                        state.draft = copy;
+                        persistDraft();
+                        state.view = "sheet";
+                        state.cleanPreview = false;
+                        render();
+                        notify(`Converted ${rec.invoiceNumber} to priced Quotation ${copy.invoiceNumber}!`);
+                      }
                     })
                   : null,
                 isQuoteMode
@@ -4530,10 +4764,10 @@
                   type: "button", className: "mila-inv-btn mila-inv-btn-outline", text: "Duplicate",
                   onClick: () => {
                     const copy = JSON.parse(JSON.stringify(rec));
-                    copy.id = null; copy.recordKind = mode; copy.invoiceNumber = nextDocNumber(); copy.status = "DRAFT";
+                    copy.id = null; copy.recordKind = mode; copy.invoiceNumber = nextDocNumber(copy.docType); copy.status = "DRAFT";
                     copy.issueDate = todayIso(); copy.dueDate = addDaysIso(copy.issueDate, isQuoteMode ? 15 : 7); copy.amountPaid = 0;
                     state.draft = copy; persistDraft(); state.view = "sheet"; state.cleanPreview = false; render();
-                    notify(`Duplicated as new editable ${SINGULAR.toLowerCase()} PDF!`);
+                    notify(`Duplicated as new editable ${recIsProposalOnly ? "proposal" : SINGULAR.toLowerCase()} PDF!`);
                   }
                 }),
                 el("button", {
