@@ -5724,13 +5724,201 @@
     );
   }
 
+  function generateTempStaffPassword() {
+    const upper = "ABCDEFGHJKLMNPQRSTUVWXYZ";
+    const lower = "abcdefghijkmnopqrstuvwxyz";
+    const digits = "23456789";
+    const symbols = "@#$%!";
+    const all = upper + lower + digits + symbols;
+    const randIndex = (max) => {
+      if (window.crypto && typeof window.crypto.getRandomValues === "function") {
+        const buf = new Uint32Array(1);
+        window.crypto.getRandomValues(buf);
+        return buf[0] % max;
+      }
+      return Math.floor(Math.random() * max);
+    };
+    const chars = [
+      upper[randIndex(upper.length)],
+      upper[randIndex(upper.length)],
+      lower[randIndex(lower.length)],
+      lower[randIndex(lower.length)],
+      digits[randIndex(digits.length)],
+      digits[randIndex(digits.length)],
+      symbols[randIndex(symbols.length)]
+    ];
+    while (chars.length < 12) {
+      chars.push(all[randIndex(all.length)]);
+    }
+    for (let i = chars.length - 1; i > 0; i--) {
+      const j = randIndex(i + 1);
+      const tmp = chars[i];
+      chars[i] = chars[j];
+      chars[j] = tmp;
+    }
+    return chars.join("");
+  }
+
+  function buildStaffLoginShareText({ displayName, email, password, roleLabel, mode }) {
+    const portalUrl = "https://milahospitalityconsultant.in/admin-portal/";
+    const greeting = "Hi " + (displayName || "Team") + ",";
+    if (mode === "already_registered" || !password) {
+      return (
+        greeting +
+        "\n\nYour MILA Hospitality Consultant Admin Portal access (" +
+        roleLabel +
+        ") is now approved!\n\n" +
+        "Portal Link: " +
+        portalUrl +
+        "\nLogin Email: " +
+        email +
+        "\n\nSign in using your existing MILA password. If you don't remember your password, tap 'Forgot Password? Reset via Email OTP' on the login screen to set a new password and enter immediately."
+      );
+    }
+    if (mode === "confirm_email") {
+      return (
+        greeting +
+        "\n\nYour MILA Hospitality Consultant Admin Portal login (" +
+        roleLabel +
+        ") has been created!\n\n" +
+        "Step 1: Open your inbox (" +
+        email +
+        ") and tap the verification link we just sent (check Spam if needed).\n" +
+        "Step 2: Open the Admin Portal: " +
+        portalUrl +
+        "\nEmail: " +
+        email +
+        "\nTemporary Password: " +
+        password +
+        "\n\nAfter signing in, please tap 'Change Password' in the left menu to set your own private password."
+      );
+    }
+    return (
+      greeting +
+      "\n\nYour MILA Hospitality Consultant Admin Portal login (" +
+      roleLabel +
+      ") is ready!\n\n" +
+      "Portal Link: " +
+      portalUrl +
+      "\nEmail: " +
+      email +
+      "\nTemporary Password: " +
+      password +
+      "\n\nAfter signing in, please tap 'Change Password' in the left menu to set your own private password."
+    );
+  }
+
+  function openStaffCredentialsHandoffModal(info) {
+    const roleLabel = ROLE_LABELS[info.role] || info.role || "Staff";
+    const shareMsg = buildStaffLoginShareText({
+      displayName: info.displayName,
+      email: info.email,
+      password: info.password,
+      roleLabel,
+      mode: info.mode
+    });
+
+    let statusTone = "emerald";
+    let statusBadge = "Login Ready Immediately";
+    let statusNote =
+      "The login account and Admin role invite are both active. Share the details below — they can sign in right away!";
+    if (info.mode === "confirm_email") {
+      statusTone = "gold";
+      statusBadge = "1-Tap Email Confirmation Sent";
+      statusNote =
+        "The account & password were created! Ask " +
+        (info.displayName || "your staff member") +
+        " to tap the confirmation link in their email inbox (" +
+        info.email +
+        ") once, then sign in with the password below.";
+    } else if (info.mode === "already_registered") {
+      statusTone = "gold";
+      statusBadge = "Existing Account Approved";
+      statusNote =
+        info.email +
+        " already had a MILA account, so their Admin invite (" +
+        roleLabel +
+        ") is now active! They can sign in using their existing password or tap 'Forgot Password? Reset via Email OTP'.";
+    }
+
+    const msgBox = el("textarea", {
+      rows: "8",
+      readOnly: true,
+      style:
+        "width:100%;font-family:monospace;font-size:12.5px;line-height:1.5;background:#0e1210;color:#F5EFE4;border:1px solid rgba(212,175,122,0.35);border-radius:10px;padding:10px;"
+    });
+    msgBox.value = shareMsg;
+
+    const copyBtn = el("button", {
+      className: "btn btn-outline",
+      type: "button",
+      text: "Copy Login Message",
+      onClick: async () => {
+        try {
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            await navigator.clipboard.writeText(shareMsg);
+          } else {
+            msgBox.select();
+            document.execCommand("copy");
+          }
+          copyBtn.textContent = "Copied!";
+          showToast("Login details copied — paste in WhatsApp or Email.");
+          setTimeout(() => {
+            copyBtn.textContent = "Copy Login Message";
+          }, 2200);
+        } catch {
+          showToast("Select and copy the message box above.");
+        }
+      }
+    });
+
+    const waBtn = el("button", {
+      className: "btn btn-gold",
+      type: "button",
+      text: "Share on WhatsApp",
+      onClick: () => {
+        const waUrl = "https://wa.me/?text=" + encodeURIComponent(shareMsg);
+        window.open(waUrl, "_blank", "noopener,noreferrer");
+      }
+    });
+
+    openModal(
+      "Staff Login Details Ready",
+      [
+        el("div", { style: "display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px;" }, [
+          pill(statusBadge, statusTone),
+          pill(roleLabel, "gold")
+        ]),
+        el("p", {
+          style: "font-size:13px;line-height:1.5;color:#DFD5C0;margin:0 0 12px;",
+          text: statusNote
+        }),
+        buildFormField("Ready-to-Send Login Message (shown once for security)", msgBox)
+      ],
+      [
+        el("button", { className: "btn btn-ghost", type: "button", text: "Done", onClick: closeModal }),
+        copyBtn,
+        waBtn
+      ]
+    );
+  }
+
   function renderAdmins(container) {
     const writable = canWrite("admins");
     const addBtn = writable
-      ? el("button", { className: "btn btn-gold", type: "button", text: "+ Invite Admin Staff", onClick: openInviteAdminModal })
+      ? el("button", {
+          className: "btn btn-gold",
+          type: "button",
+          text: "+ Create Staff Login / Invite",
+          onClick: () => openInviteAdminModal(null)
+        })
       : null;
     container.appendChild(
-      renderModuleHeader("Admin Users & Staff Invites", "Control who can sign in to the external MILA Executive Console (" + state.data.admins.length + " admins).", addBtn)
+      renderModuleHeader(
+        "Admin Users & Staff Logins",
+        "Create staff login credentials, assign roles, or suspend access to the MILA Executive Console (" + state.data.admins.length + " active admins).",
+        addBtn
+      )
     );
     const list = el("div", { className: "records-list" });
     state.data.admins.forEach((adm) => {
@@ -5774,10 +5962,31 @@
       state.data.invites.forEach((inv) => {
         invList.appendChild(
           el("div", { className: "record-card" }, [
-            el("div", { className: "record-top" }, [pill(ROLE_LABELS[inv.role] || inv.role, "gold"), pill("Pending Invite", "muted")]),
+            el("div", { className: "record-top" }, [pill(ROLE_LABELS[inv.role] || inv.role, "gold"), pill("Pending First Login", "muted")]),
             el("div", { className: "record-title", text: (inv.display_name || "Staff") + " — " + inv.email }),
             writable
               ? el("div", { className: "record-actions" }, [
+                  el("button", {
+                    className: "btn btn-gold btn-sm",
+                    type: "button",
+                    text: "Create / Setup Login",
+                    onClick: () => openInviteAdminModal(inv)
+                  }),
+                  el("button", {
+                    className: "btn btn-outline btn-sm",
+                    type: "button",
+                    text: "Share Link (WhatsApp)",
+                    onClick: () => {
+                      const msg = buildStaffLoginShareText({
+                        displayName: inv.display_name || "Team",
+                        email: inv.email,
+                        password: "",
+                        roleLabel: ROLE_LABELS[inv.role] || inv.role,
+                        mode: "already_registered"
+                      });
+                      window.open("https://wa.me/?text=" + encodeURIComponent(msg), "_blank", "noopener,noreferrer");
+                    }
+                  }),
                   el("button", {
                     className: "btn btn-danger btn-sm",
                     type: "button",
@@ -5804,52 +6013,173 @@
     }
   }
 
-  function openInviteAdminModal() {
-    const fEmail = el("input", { type: "email", placeholder: "staff@milahospitality.in" });
-    const fName = el("input", { placeholder: "Full Name" });
-    const fRole = buildSelect(Object.keys(ROLE_LABELS), "CONSULTANT");
-    openModal(
-      "Invite MILA Admin Staff",
-      [buildFormField("Staff Email *", fEmail), buildFormField("Display Name *", fName), buildFormField("Role", fRole)],
-      [
-        el("button", { className: "btn btn-ghost", type: "button", text: "Cancel", onClick: closeModal }),
-        el("button", {
-          className: "btn btn-gold",
-          type: "button",
-          text: "Save Invite",
-          onClick: async () => {
-            const email = fEmail.value.trim().toLowerCase();
-            if (!email || !email.includes("@")) {
-              showToast("Enter a valid email address.");
-              return;
+  function openInviteAdminModal(prefill) {
+    const fName = el("input", {
+      placeholder: "e.g. Seemanta",
+      value: (prefill && prefill.display_name) || ""
+    });
+    const fEmail = el("input", {
+      type: "email",
+      placeholder: "staff@milahospitality.in",
+      value: (prefill && prefill.email) || ""
+    });
+    const fRole = buildSelect(Object.keys(ROLE_LABELS), (prefill && prefill.role) || "CONSULTANT");
+
+    const fCreateAuth = el("input", { type: "checkbox", checked: true });
+    const fPassword = el("input", {
+      type: "text",
+      placeholder: "Min 8 characters (e.g. Mila@2026#9)",
+      value: generateTempStaffPassword(),
+      autocomplete: "new-password"
+    });
+    const genBtn = el("button", {
+      className: "btn btn-outline btn-sm",
+      type: "button",
+      text: "Generate New Password",
+      onClick: () => {
+        fPassword.value = generateTempStaffPassword();
+      }
+    });
+
+    const passwordRow = el("div", { style: "display:flex;flex-direction:column;gap:8px;" }, [
+      fPassword,
+      el("div", { style: "display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap;" }, [
+        el("span", { style: "font-size:11.5px;color:#B8AF9E;", text: "Give this temporary password to your staff — they can change it after login." }),
+        genBtn
+      ])
+    ]);
+
+    const passwordFieldWrap = buildFormField("Temporary Login Password *", passwordRow);
+    const toggleCreateRow = el(
+      "label",
+      { style: "display:flex;align-items:center;gap:8px;font-size:13px;color:#F3E5C8;cursor:pointer;margin:4px 0 6px;" },
+      [fCreateAuth, "Create login email & password automatically (recommended for new staff)"]
+    );
+    fCreateAuth.addEventListener("change", () => {
+      passwordFieldWrap.style.display = fCreateAuth.checked ? "" : "none";
+    });
+
+    const modalErr = el("div", { className: "error-box hidden" });
+    const saveBtn = el("button", {
+      className: "btn btn-gold",
+      type: "button",
+      text: "Create Login & Save Access",
+      onClick: async () => {
+        modalErr.classList.add("hidden");
+        const displayName = fName.value.trim() || "MILA Staff";
+        const email = fEmail.value.trim().toLowerCase();
+        const role = fRole.value;
+        const shouldCreateLogin = fCreateAuth.checked;
+        const tempPassword = fPassword.value.trim();
+
+        if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+          modalErr.textContent = "Enter a valid staff email address.";
+          modalErr.classList.remove("hidden");
+          return;
+        }
+        if (shouldCreateLogin && tempPassword.length < 8) {
+          modalErr.textContent = "Temporary password must be at least 8 characters long.";
+          modalErr.classList.remove("hidden");
+          return;
+        }
+
+        saveBtn.disabled = true;
+        saveBtn.textContent = shouldCreateLogin ? "Creating Staff Login..." : "Saving Invite...";
+        try {
+          // 1. Always save/approve the staff role invite first (Super Admin authenticated)
+          await mutateTable(
+            "POST",
+            "/rest/v1/admin_invites?on_conflict=email",
+            {
+              email,
+              display_name: displayName,
+              role,
+              active: true,
+              created_by: state.admin.uid || undefined
+            },
+            {
+              module: "ADMIN_USER_MANAGEMENT",
+              action: "INVITE",
+              targetId: email,
+              summary: "Saved staff login/invite for " + email + " as " + role,
+              prefer: "resolution=merge-duplicates,return=minimal"
             }
-            try {
-              await mutateTable(
-                "POST",
-                "/rest/v1/admin_invites?on_conflict=email",
-                {
-                  email,
-                  display_name: fName.value.trim() || "MILA Staff",
-                  role: fRole.value,
-                  active: true,
-                  created_by: state.admin.uid || undefined
-                },
-                {
-                  module: "ADMIN_USER_MANAGEMENT",
-                  action: "INVITE",
-                  targetId: email,
-                  summary: "Invited " + email + " as " + fRole.value,
-                  prefer: "resolution=merge-duplicates,return=minimal"
+          );
+
+          let mode = "already_registered";
+          if (shouldCreateLogin) {
+            // 2. Create Supabase Auth login using public anon key only (preserves Super Admin session)
+            const signupRes = await fetch(state.supabaseUrl + "/auth/v1/signup", {
+              method: "POST",
+              headers: {
+                apikey: state.supabaseAnonKey,
+                "Content-Type": "application/json"
+              },
+              body: JSON.stringify({
+                email,
+                password: tempPassword,
+                data: {
+                  full_name: displayName,
+                  display_name: displayName
                 }
-              );
-              closeModal();
-              showToast("Staff invite saved.");
-              await refreshAllData(false);
-            } catch (err) {
-              showToast(err.message || "Invite failed.");
+              })
+            });
+            const signupJson = await signupRes.json().catch(() => null);
+            const errMsg =
+              (signupJson && (signupJson.error_description || signupJson.msg || signupJson.message)) || "";
+
+            if (!signupRes.ok) {
+              if (/already registered|already exists|user_already_exists/i.test(errMsg)) {
+                mode = "already_registered";
+              } else {
+                throw new Error(errMsg || "Invite was saved, but creating the login failed.");
+              }
+            } else {
+              const userObj = (signupJson && (signupJson.user || signupJson)) || null;
+              const identities = userObj && Array.isArray(userObj.identities) ? userObj.identities : null;
+              if (signupJson && signupJson.access_token) {
+                mode = "instant";
+              } else if (identities && identities.length === 0) {
+                // Supabase obfuscated duplicate-email response when confirm-email is enabled
+                mode = "already_registered";
+              } else {
+                mode = "confirm_email";
+              }
             }
           }
-        })
+
+          closeModal();
+          await refreshAllData(false);
+          openStaffCredentialsHandoffModal({
+            displayName,
+            email,
+            password: shouldCreateLogin && mode !== "already_registered" ? tempPassword : "",
+            role,
+            mode
+          });
+        } catch (err) {
+          modalErr.textContent = (err && err.message) || "Could not create staff login.";
+          modalErr.classList.remove("hidden");
+        } finally {
+          saveBtn.disabled = false;
+          saveBtn.textContent = "Create Login & Save Access";
+        }
+      }
+    });
+
+    openModal(
+      prefill ? "Setup Login for " + (prefill.display_name || prefill.email) : "Create MILA Staff Login & Access",
+      [
+        modalErr,
+        buildFormField("Staff Full Name *", fName),
+        buildFormField("Staff Email *", fEmail),
+        buildFormField("Dashboard Role *", fRole),
+        toggleCreateRow,
+        passwordFieldWrap
+      ],
+      [
+        el("button", { className: "btn btn-ghost", type: "button", text: "Cancel", onClick: closeModal }),
+        saveBtn
       ]
     );
   }
