@@ -1548,6 +1548,212 @@
     ]
   };
 
+  const KATHE_COFFEE_PROPOSAL_TEMPLATE = {
+    docType: "PROPOSAL_ONLY",
+    issueDate: "2026-12-23",
+    clientCompany: "Kathe Specialty Coffee",
+    clientName: "",
+    clientAddress: "HSR Layout and Basavanagudi, Bengaluru",
+    projectTitle: "Proposal and Scope of Deliverables: Kathe Specialty Coffee (12-Week Engagement)",
+    notes:
+      "Prepared by: Chef Seemanta Baruah, MILA Hospitality Consultancy.\n" +
+      "MILA Hospitality Consultancy proposes a 12-week engagement to rebuild Kathe's food and beverage menu around its coffee, and to train the existing team to run it. " +
+      "The work runs in five phases: diagnosis, analysis, planning, implementing and managing. The new menu launches at HSR Layout first, and the agreed standards then go to Basavanagudi. " +
+      "Kathe's team continues to run the cafe throughout. MILA brings the method, the standards and the coaching.",
+    acceptanceNote:
+      "We have reviewed and approved the above Proposal and Scope of Deliverables for Kathe Specialty Coffee. Next steps: meet at HSR Layout to finalise scope, agree commercials & start date, share Week 1 records, and begin Phase 1 Diagnosis.",
+    items: [
+      {
+        title: "Summary & Outcomes (12-Week Engagement)",
+        description:
+          "By the end of the 12-week engagement, Kathe will have:\n" +
+          "• A revised vegetarian menu, engineered on its own sales and cost data and built for its target guests.\n" +
+          "• Food pairings for each of its coffee blends.\n" +
+          "• Costed recipes, a production plan and a procurement plan.\n" +
+          "• In-house trainers who can teach the standards to new staff.\n" +
+          "• A weekly review that tracks average per cover (APC), cost of goods sold (COGS), wastage and service speed.\n" +
+          "Kathe's team continues to run the cafe throughout. MILA brings the method, the standards and the coaching.",
+        sac: "",
+        qty: 1,
+        rate: 0
+      },
+      {
+        title: "Kathe Today (Initial Public Reading)",
+        description:
+          "Kathe is a vegetarian specialty coffee cafe that describes itself as a space \"somewhere between home and office\". Its guests include remote workers, students and friends meeting up. This first reading uses public information only; Kathe's own data will confirm or correct it.\n" +
+          "• Broad menu for a small cafe: The published menu lists 61 items and 9 combos — 29 beverages, 20 savoury dishes and 12 bakes and desserts. Sales and margin data will show which ones earn their place.\n" +
+          "• Missing coffee story: The menu does not name the beans, roast or house blends, and it does not suggest food to go with them.\n" +
+          "• Channel price gap: A cappuccino is ₹189 on the website and ₹227 on Kathe's Google listing. The gap should be a deliberate choice.\n" +
+          "• Good ratings, room on consistency: Kathe holds 4.5 from 95 ratings on District, with praise for its calm, work-friendly feel. Of the six reviews shown there, one mentions slow service and one an over-sweet matcha.",
+        sac: "",
+        qty: 1,
+        rate: 0
+      },
+      {
+        title: "Nearby Cafes & Current Market Trends (HSR Layout & Basavanagudi)",
+        description:
+          "Nearby cafes in HSR Layout compete on workspace, food range or roasting credentials. A clear pairing of specialty coffee with vegetarian food is an opening for Kathe to test:\n" +
+          "• Kathe, 27th Main — Vegetarian menu, quiet solo work (Approx. ₹800 for two)\n" +
+          "• Beanlore Coffee Roasters, 17th Cross — Own roastery, calling pods (Approx. ₹800 for two)\n" +
+          "• Blue Tokai, 19th Main — National roaster, coffee and cookie combos (Approx. ₹600 for two)\n" +
+          "• Big Bean Cafe, 19th Main — Pizzas, rice bowls, long hours (Approx. ₹600 for two)\n" +
+          "• Cafe Hustle, 22nd Cross — Fuller food menu, garden seating (To be checked on visit)\n" +
+          "• Tribes Coffee, 22nd Main — Vietnamese coffee, millet mocha, outdoor seating (To be checked on visit)\n" +
+          "Four relevant trends:\n" +
+          "• Matcha is now an everyday order, with strawberry, coconut and mango versions common and hojicha gaining interest.\n" +
+          "• Drinks are getting less sweet, and texture matters as much as flavour in iced coffee.\n" +
+          "• Guests want to know their coffee: where it was grown, and how it was processed and roasted.\n" +
+          "• Food is driving repeat visits. Cafes are adding small plates, brunch and light meals to lift visits and bill values.\n" +
+          "MILA will visit cafes around both outlets in the analysis phase (including Gandhi Bazaar / Basavanagudi) to compare menus, prices, portions and service.",
+        sac: "",
+        qty: 1,
+        rate: 0
+      },
+      {
+        title: "12-Week Scope Roadmap: Five Phases & Decision Gates",
+        description:
+          "Each phase closes with a decision by Kathe before the next one starts:\n" +
+          "• Phase 1: Diagnosis (Weeks 1 to 2) — See how both outlets run today. Closes when Kathe agrees the list of issues and priorities.\n" +
+          "• Phase 2: Analysis (Weeks 3 to 4) — Find out what sells, what earns and what the market offers. Closes when Kathe agrees the baselines and targets.\n" +
+          "• Phase 3: Planning (Weeks 5 to 7) — Design the menu, pairings and operating plans. Closes when Kathe approves the menu, prices and plans.\n" +
+          "• Phase 4: Implementing (Weeks 8 to 10) — Train the team and launch. Closes when the team runs the new menu to standard.\n" +
+          "• Phase 5: Managing (Weeks 11 to 12) — Hold the results and hand over. Closes when in-house trainers and leads run the system on their own.",
+        sac: "",
+        qty: 1,
+        rate: 0
+      },
+      {
+        title: "Phase 1: Diagnosis (Weeks 1 to 2) — Deliverables 1 to 3",
+        description:
+          "1. Operations review — MILA observes kitchen, coffee bar and service at peak and quiet hours; times orders; checks stock, storage and wastage. Kathe receives: Findings report with issues ranked by impact.\n" +
+          "2. Menu and team review — MILA tastes the current menu and coffee; reviews recipes, portions, roles and skills. Kathe receives: Menu quality notes and a skill record for each person.\n" +
+          "3. Data collection and weekly review set-up — MILA gathers sales, purchase and stock records and starts the weekly review. Kathe receives: Data checklist, first performance sheet and review format.",
+        sac: "",
+        qty: 1,
+        rate: 0
+      },
+      {
+        title: "Phase 2: Analysis (Weeks 3 to 4) — Deliverables 4 to 6",
+        description:
+          "4. Past business cycles — MILA studies item sales, bills and costs by month, weekday, time of day, outlet and channel. Kathe receives: Report on what sells, what earns and where demand dips, with APC and COGS baselines.\n" +
+          "5. Competitors, trends and target guests — MILA visits nearby cafes at both outlets; compares range, price, portion and service; profiles Kathe's guests by time of day. Kathe receives: Comparison sheet, guest profiles and a list of gaps Kathe can own.\n" +
+          "6. Menu engineering — MILA ranks every item by popularity and contribution margin. Kathe receives: Item-by-item decision sheet: keep, rework, reprice or remove.",
+        sac: "",
+        qty: 1,
+        rate: 0
+      },
+      {
+        title: "Phase 3: Planning (Weeks 5 to 7) — Deliverables 7 to 10",
+        description:
+          "7. New menu for the target guests — MILA develops, trials and tastes dishes and drinks for remote workers, students and social groups. Kathe receives: Final menu, costed standard recipes, dine-in and delivery prices, and a menu layout brief.\n" +
+          "8. Coffee and food pairing — MILA tastes each blend with Kathe's baristas and matches it to food. Kathe receives: Pairing guide, pairing combos and short scripts for the service team.\n" +
+          "9. Production and procurement plan — MILA sets batch sizes, prep schedules, shelf life and par levels; writes ingredient specifications; compares vendors. Kathe receives: Production calendar, prep sheets, vendor comparison and ordering calendar.\n" +
+          "10. Teamwork and promotion plan — MILA defines shift roles, handovers and peak-hour cover; plans launch promotions with the marketing team. Kathe receives: Role cards, shift plan, training calendar and promotion calendar.",
+        sac: "",
+        qty: 1,
+        rate: 0
+      },
+      {
+        title: "Phase 4: Implementing (Weeks 8 to 10) — Deliverables 11 to 13",
+        description:
+          "11. Staff and methodology training — MILA runs practical sessions on recipes, coffee and beverage method, hygiene, service and suggestive selling. Kathe receives: Training manuals and an updated skill record for each person.\n" +
+          "12. Efficient cooking and beverage preparation — MILA reworks station layout, prep and order flow; coaches the team during live service. Kathe receives: Station plans, ticket-time targets, and opening and closing checklists.\n" +
+          "13. Menu launch and promotion — Soft launch at HSR Layout, adjust, then full launch with promotions featuring the team and products. Kathe receives: Launched menu, launch checklist and promotion results.",
+        sac: "",
+        qty: 1,
+        rate: 0
+      },
+      {
+        title: "Phase 5: Managing (Weeks 11 to 12) — Deliverables 14 to 16",
+        description:
+          "14. Train the trainer — MILA coaches in-house trainers for kitchen, coffee bar and service, starting in Phase 4. Kathe receives: In-house trainers signed off to teach and a kit for training new staff.\n" +
+          "15. Performance management — MILA reviews APC, COGS, wastage and ticket times with the leads; corrects recipes, prices and stock levels. Kathe receives: Weekly performance sheet and an action tracker the team can run alone.\n" +
+          "16. Basavanagudi rollout and handover — Carry the agreed standards to the second outlet; audit both outlets. Kathe receives: Audit results, final report and a plan for the next menu cycle.",
+        sac: "",
+        qty: 1,
+        rate: 0
+      }
+    ],
+    termsClauses: [
+      {
+        title: "Pairing: Starting Ideas (Finalised After Tasting Kathe's Blends)",
+        body:
+          "• Espresso or Americano, darker roast — Bitterness cuts through richness → Pair with: Brownie, tiramisu cup.\n" +
+          "• Flat white or cappuccino — Milk softens spice and carries butter → Pair with: Almond croissant, three cheese chilli toast.\n" +
+          "• Citrus cold brew — Acidity refreshes the palate → Pair with: Pesto paneer pizza, garlic mushroom toast.\n" +
+          "• Vietnamese iced coffee — Sweet, strong cup balances salt → Pair with: Peri peri fries, crispy aloo burger.\n" +
+          "• Classic iced matcha latte — Grassy notes suit light, tangy food → Pair with: Cheesecake slice, hummus veg toast."
+      },
+      {
+        title: "How MILA and the Kathe Team Work Together",
+        body:
+          "MILA and Kathe work as one team with clear ownership: Kathe decides and operates, and MILA designs, coaches and checks. No change goes live during service until the people who will run it have practised it.\n" +
+          "• Menu & Pricing — Kathe: Owner approves final menu & prices | MILA: Recommends, develops & costs.\n" +
+          "• Kitchen & Coffee Bar — Kathe: Runs daily production & service | MILA: Sets method, trains & observes.\n" +
+          "• Coffee & Blends — Kathe: Head barista & roaster lead coffee quality | MILA: Builds food pairings with them.\n" +
+          "• Purchasing — Kathe: Places orders & manages vendors | MILA: Sets specifications, par levels & comparisons.\n" +
+          "• People — Kathe: Hiring, rosters & discipline | MILA: Skill assessment, training & coaching.\n" +
+          "• Marketing — Kathe: Creates & publishes content, runs offers | MILA: Supplies product stories, launch dates & staff features.\n" +
+          "• Data — Kathe: Shares sales, purchase & stock records | MILA: Analyses & presents findings."
+      },
+      {
+        title: "The Working Week & Promotions with the Marketing Team",
+        body:
+          "Operating Cadence:\n" +
+          "• Start of each shift (Shift lead & team): 10-minute briefing — specials, stock, targets, one skill point.\n" +
+          "• Weekly (Owner/manager, kitchen, coffee bar & service leads, MILA): 45–60 min performance review with action owners & dates.\n" +
+          "• Weekly (In-house trainers, MILA): Train-the-trainer coaching session.\n" +
+          "• Weekly (Marketing team, one outlet lead, MILA): Marketing check-in on next two weeks of promotions.\n" +
+          "• Monthly (Owner, MILA): Review of results, menu performance and key decisions.\n" +
+          "Promotions Planned Together (each costed before launch & reviewed weekly on sales, APC & margin):\n" +
+          "• A \"blend and bite\" pairing of the month, introduced by the barista who chose it.\n" +
+          "• Short videos of the team making a new dish or drink.\n" +
+          "• A weekday work-friendly offer built around quieter hours.\n" +
+          "• Guided tastings at each outlet for regular guests."
+      },
+      {
+        title: "What We Will Measure (11 Core KPIs)",
+        body:
+          "Baselines and targets are set together at the end of Phase 2 (Analysis):\n" +
+          "• Average per cover (APC) — Net dine-in sales ÷ number of guests (Weekly).\n" +
+          "• Average order value — Net takeaway & delivery sales ÷ number of orders (Weekly).\n" +
+          "• COGS % — (Opening stock + purchases − closing stock) ÷ net sales, food & beverage separately (Weekly).\n" +
+          "• Recipe cost vs actual cost — Actual COGS − theoretical COGS from recipes & items sold (Monthly).\n" +
+          "• Contribution margin by item — Selling price before tax − ingredient & packaging cost (Monthly).\n" +
+          "• Wastage — Value of items discarded ÷ net sales (Weekly).\n" +
+          "• Pairing uptake — Bills with both a coffee and a food item ÷ all bills (Weekly).\n" +
+          "• Ticket time — Minutes from order to serving, drinks & food separately (Weekly).\n" +
+          "• Sales per labour hour — Net sales ÷ staff hours worked (Monthly).\n" +
+          "• Training progress — Staff signed off on each skill ÷ staff who need it (Monthly).\n" +
+          "• Guest ratings — Google, Zomato, Swiggy & District scores and recurring comments (Monthly)."
+      },
+      {
+        title: "What We Need from Kathe (Week 1 Records)",
+        body:
+          "The analysis of past cycles depends on these records, ideally in Week 1 (if 12 months are not available, MILA will work with what exists and note any gaps):\n" +
+          "• Item-wise sales, bills and guest counts for the last 12 months, by outlet and channel.\n" +
+          "• Purchase bills, vendor rates and stock counts for the same period.\n" +
+          "• Current recipes and portion sizes.\n" +
+          "• Details of each coffee blend: origin, roast, brew recipe and supplier.\n" +
+          "• Staff list, roles and shift rosters.\n" +
+          "• Equipment list and kitchen & coffee bar layout for each outlet.\n" +
+          "• Marketing calendar and results of past offers.\n" +
+          "• One person at each outlet who can make day-to-day decisions with MILA."
+      },
+      {
+        title: "Engagement Governance, Confidentiality & Next Steps",
+        body:
+          "• Term: 12 weeks from mutually agreed start date (on-site schedule, deliverables ownership, notice period & commercial quotation to be agreed separately upon scope sign-off).\n" +
+          "• Direct Project Expenses: Ingredients for trials, equipment, printing, photography and paid promotion are paid by Kathe and approved in advance.\n" +
+          "• Confidentiality & Compliance: Kathe's sales figures, recipes, vendor rates and staff information stay strictly confidential during and after the engagement. Daily operations, statutory licences and food safety compliance remain Kathe's responsibility.\n" +
+          "Next Steps:\n" +
+          "1. Meet at the HSR Layout outlet to go through this scope and adjust it.\n" +
+          "2. Agree the commercials and start date.\n" +
+          "3. Kathe shares the Week 1 records listed above, and the Diagnosis phase begins."
+      }
+    ]
+  };
+
   const DEFAULT_ACCEPTANCE_NOTE =
     "We hereby accept and confirm the above Proposal & Quotation, Scope of Work, Payment Terms, and Terms & Conditions.";
 
@@ -3667,6 +3873,30 @@
         loadQuotationTemplate(RECRUITMENT_TALENT_TEMPLATE, "Recruitment & Talent Acquisition Services Quotation");
       }
 
+      function loadKatheCoffeeProposalTemplate() {
+        d.docType = "PROPOSAL_ONLY";
+        if (!d.id) {
+          d.invoiceNumber = nextDocNumber("PROPOSAL_ONLY");
+        }
+        d.issueDate = KATHE_COFFEE_PROPOSAL_TEMPLATE.issueDate || todayIso();
+        d.dueDate = addDaysIso(d.issueDate, 15);
+        d.clientCompany = KATHE_COFFEE_PROPOSAL_TEMPLATE.clientCompany;
+        d.clientName = KATHE_COFFEE_PROPOSAL_TEMPLATE.clientName || "";
+        d.clientAddress = KATHE_COFFEE_PROPOSAL_TEMPLATE.clientAddress;
+        d.projectTitle = KATHE_COFFEE_PROPOSAL_TEMPLATE.projectTitle;
+        d.notes = KATHE_COFFEE_PROPOSAL_TEMPLATE.notes;
+        d.acceptanceNote = KATHE_COFFEE_PROPOSAL_TEMPLATE.acceptanceNote;
+        d.items = KATHE_COFFEE_PROPOSAL_TEMPLATE.items.map((it) => Object.assign({ id: uid() }, it));
+        d.termsClauses = KATHE_COFFEE_PROPOSAL_TEMPLATE.termsClauses.map((cl) => ({
+          id: uid(),
+          title: cl.title,
+          body: cl.body
+        }));
+        persistDraft();
+        render();
+        notify("Loaded Kathe Specialty Coffee 12-Week Proposal (Only Proposal — No Pricing)! Ready to edit, save or download PDF.");
+      }
+
       if (!state.cleanPreview) {
         wrap.appendChild(
           el("div", { className: "mila-inv-hint" }, [
@@ -3691,6 +3921,12 @@
                 text: "FULL CONSULTANCY QUOTATION TEMPLATES:"
               }),
               el("div", { style: "display:flex;flex-wrap:wrap;gap:8px;" }, [
+                el("button", {
+                  type: "button",
+                  className: "mila-inv-btn mila-inv-btn-emerald",
+                  text: "★ Kathe Specialty Coffee — 12-Week Proposal (Only Proposal)",
+                  onClick: loadKatheCoffeeProposalTemplate
+                }),
                 el("button", {
                   type: "button",
                   className: "btn btn-gold btn-sm",
@@ -4095,6 +4331,15 @@
           onClick: () => { d.items.push({ id: uid(), title: "", description: "", sac: isProposalOnly ? "" : "998311", qty: 1, rate: 0 }); persistDraft(); renderRows(); }
         }),
         el("div", { className: "mila-p-presets" }, [
+          isQuoteMode
+            ? el("button", {
+                type: "button",
+                className: "mila-p-preset",
+                style: "border-color:#2c7a56;background:rgba(44,122,86,0.14);color:#18573a;font-weight:700;",
+                text: "★ Kathe Specialty Coffee (12-Week Only Proposal)",
+                onClick: loadKatheCoffeeProposalTemplate
+              })
+            : null,
           isQuoteMode
             ? el("button", {
                 type: "button",
