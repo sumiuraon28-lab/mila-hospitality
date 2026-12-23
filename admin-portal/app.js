@@ -4546,9 +4546,67 @@
     { key: "management_solutions", label: "Hospitality Management Solutions" }
   ];
 
+  let servicesReordering = false;
+
+  async function reorderServiceItem(allServices, fromIdx, toIdx, onStart) {
+    if (servicesReordering) return;
+    if (!Array.isArray(allServices) || fromIdx < 0 || fromIdx >= allServices.length || toIdx < 0 || toIdx >= allServices.length || fromIdx === toIdx) {
+      return;
+    }
+    servicesReordering = true;
+    if (typeof onStart === "function") onStart();
+
+    const reordered = allServices.slice();
+    const [moved] = reordered.splice(fromIdx, 1);
+    reordered.splice(toIdx, 0, moved);
+
+    try {
+      await ensureFreshTokenIfNeeded();
+      const updates = [];
+      reordered.forEach((item, index) => {
+        const nextOrder = index + 1;
+        if (Number(item.sort_order) !== nextOrder) {
+          updates.push({ id: item.id, sort_order: nextOrder });
+        }
+      });
+
+      if (updates.length) {
+        await Promise.all(
+          updates.map((u) =>
+            mutateTable(
+              "PATCH",
+              "/rest/v1/services?id=eq." + encodeURIComponent(u.id),
+              { sort_order: u.sort_order },
+              null
+            )
+          )
+        );
+        await logAudit(
+          "SERVICE_MANAGEMENT",
+          "UPDATE",
+          moved.id,
+          "Moved service '" + (moved.title || moved.slug || "Service") + "' from #" + (fromIdx + 1) + " to #" + (toIdx + 1)
+        );
+      }
+
+      showToast("Moved '" + (moved.title || "Service") + "' to #" + (toIdx + 1) + " — live on App & Website!");
+      await refreshAllData(false);
+    } catch (err) {
+      showToast("Could not update service order: " + (err && err.message ? err.message : "Network error"));
+      renderActiveView();
+    } finally {
+      servicesReordering = false;
+    }
+  }
+
   function renderServicesManager(container) {
     const writable = canWrite("services");
-    const allServices = (state.data.services || []).slice().sort((a, b) => Number(a.sort_order || 99) - Number(b.sort_order || 99));
+    const allServices = (state.data.services || []).slice().sort((a, b) => {
+      const oa = Number.isFinite(Number(a.sort_order)) && Number(a.sort_order) > 0 ? Number(a.sort_order) : 999;
+      const ob = Number.isFinite(Number(b.sort_order)) && Number(b.sort_order) > 0 ? Number(b.sort_order) : 999;
+      if (oa !== ob) return oa - ob;
+      return String(a.created_at || a.id || "").localeCompare(String(b.created_at || b.id || ""));
+    });
     const publishedCount = allServices.filter((s) => s.published !== false).length;
     const hiddenCount = allServices.length - publishedCount;
 
@@ -4564,10 +4622,19 @@
     container.appendChild(
       renderModuleHeader(
         "Services Control Center",
-        "Every service shown in the MILA app is managed live here (" + allServices.length + " total • " + publishedCount + " live • " + hiddenCount + " hidden). Edit, reorder, hide, add, or delete any service anytime.",
+        "Every service shown in the MILA app & website is managed live here (" + allServices.length + " total • " + publishedCount + " live • " + hiddenCount + " hidden). Add, edit, reshuffle, hide, or delete anytime.",
         addBtn
       )
     );
+
+    if (writable && allServices.length > 1) {
+      container.appendChild(
+        el("div", {
+          style: "margin-bottom:12px;padding:10px 12px;border-radius:10px;border:1px solid rgba(212,175,122,0.28);background:rgba(212,175,122,0.08);font-size:12.5px;color:#E7D9BE;line-height:1.45;",
+          text: "Reshuffle Live Service Order: Pick #1, #2, #3... on any service or tap ★ Make #1 / ↑ / ↓. Position #1 appears first on both the Android App and Website."
+        })
+      );
+    }
 
     const searchInput = el("input", {
       className: "search-input",
@@ -4576,6 +4643,11 @@
       value: state.searchQuery
     });
     const listWrap = el("div", { className: "records-list" });
+    const disableAllServiceReorderControls = () => {
+      listWrap.querySelectorAll("[data-service-reorder='1']").forEach((ctrl) => {
+        ctrl.disabled = true;
+      });
+    };
 
     function drawList() {
       clearNode(listWrap);
@@ -4598,14 +4670,90 @@
         return;
       }
 
-      filtered.forEach((svc, idx) => {
-        const badgeNum = String(svc.sort_order || idx + 1).padStart(2, "0");
+      filtered.forEach((svc) => {
+        const fullIdx = allServices.findIndex((item) => item.id === svc.id);
+        const rankIdx = fullIdx >= 0 ? fullIdx : 0;
+        const badgeNum = String(rankIdx + 1).padStart(2, "0");
         const includedCount = Array.isArray(svc.services_included) ? svc.services_included.length : 0;
         const benefitsCount = Array.isArray(svc.owner_benefits) ? svc.owner_benefits.length : 0;
         const deliverablesCount = Array.isArray(svc.deliverables) ? svc.deliverables.length : 0;
 
         const actions = [];
+        let reorderBar = null;
+
         if (writable) {
+          if (allServices.length > 1 && fullIdx >= 0) {
+            const posSelect = el(
+              "select",
+              {
+                "data-service-reorder": "1",
+                "aria-label": "Set display position for " + (svc.title || "service"),
+                disabled: servicesReordering,
+                style: "min-height:36px;padding:5px 10px;border-radius:8px;border:1px solid rgba(212,175,122,0.45);background:#121714;color:#F3E5C8;font-size:12.5px;font-weight:600;cursor:pointer;",
+                onChange: (e) => {
+                  const targetIdx = Number(e.target.value);
+                  if (Number.isInteger(targetIdx) && targetIdx !== fullIdx) {
+                    reorderServiceItem(allServices, fullIdx, targetIdx, disableAllServiceReorderControls);
+                  }
+                }
+              },
+              allServices.map((_, posIdx) =>
+                el("option", {
+                  value: String(posIdx),
+                  text: posIdx === 0 ? "#1 (Top)" : "#" + (posIdx + 1)
+                })
+              )
+            );
+            posSelect.value = String(fullIdx);
+
+            const moveUpBtn = el("button", {
+              className: "btn btn-ghost btn-sm",
+              type: "button",
+              "data-service-reorder": "1",
+              disabled: servicesReordering || fullIdx === 0,
+              title: "Move up one position",
+              text: "↑ Up",
+              onClick: () => reorderServiceItem(allServices, fullIdx, fullIdx - 1, disableAllServiceReorderControls)
+            });
+
+            const moveDownBtn = el("button", {
+              className: "btn btn-ghost btn-sm",
+              type: "button",
+              "data-service-reorder": "1",
+              disabled: servicesReordering || fullIdx === allServices.length - 1,
+              title: "Move down one position",
+              text: "↓ Down",
+              onClick: () => reorderServiceItem(allServices, fullIdx, fullIdx + 1, disableAllServiceReorderControls)
+            });
+
+            const makeTopBtn = fullIdx > 0
+              ? el("button", {
+                  className: "btn btn-outline btn-sm",
+                  type: "button",
+                  "data-service-reorder": "1",
+                  disabled: servicesReordering,
+                  title: "Pin this service to #1 (Top)",
+                  style: "border-color:rgba(212,175,122,0.55);color:#F3D79B;",
+                  text: "★ Make #1",
+                  onClick: () => reorderServiceItem(allServices, fullIdx, 0, disableAllServiceReorderControls)
+                })
+              : null;
+
+            reorderBar = el(
+              "div",
+              {
+                style: "display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:10px;padding:8px 10px;border-radius:10px;background:rgba(255,255,255,0.03);border:1px solid rgba(212,175,122,0.18);"
+              },
+              [
+                el("span", { style: "font-size:11.5px;color:#B8AF9E;font-weight:600;margin-right:2px;", text: "Order:" }),
+                posSelect,
+                moveUpBtn,
+                moveDownBtn,
+                makeTopBtn
+              ]
+            );
+          }
+
           actions.push(
             el("button", {
               className: "btn btn-gold btn-sm",
@@ -4677,7 +4825,7 @@
             customPhoto,
             el("div", { className: "record-top" }, [
               el("div", { style: "display:flex;gap:6px;flex-wrap:wrap;align-items:center;" }, [
-                pill("#" + badgeNum, "gold"),
+                pill("#" + badgeNum + (rankIdx === 0 ? " TOP" : ""), "gold"),
                 pill(svc.published ? "LIVE IN APP" : "HIDDEN", svc.published ? "emerald" : "muted"),
                 svc.division_name ? pill(svc.division_name, "muted") : null
               ]),
@@ -4691,6 +4839,7 @@
               style: "margin-top:8px;",
               text: includedCount + " Services Included • " + benefitsCount + " Owner Benefits • " + deliverablesCount + " Deliverables"
             }),
+            reorderBar,
             actions.length ? el("div", { className: "record-actions" }, actions) : null
           ])
         );
