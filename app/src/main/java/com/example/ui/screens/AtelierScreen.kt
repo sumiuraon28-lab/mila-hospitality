@@ -53,6 +53,8 @@ import com.example.ui.components.ClientReviewSheet
 import com.example.ui.components.GoldOutlineButton
 import com.example.ui.components.LuxuryMetricTile
 import com.example.ui.components.SectionHeading
+import com.example.ui.theme.ActiveFestivalTheme
+import com.example.ui.theme.FestiveGreetingBanner
 import com.example.ui.theme.MilaChampagneGold
 import com.example.ui.theme.MilaCharcoalSurface
 import com.example.ui.theme.MilaGoldSubtle
@@ -81,11 +83,13 @@ fun AtelierScreen(
     divisionsSection: DivisionsSection = DivisionsSection(),
     trackRecord: TrackRecordSection = TrackRecordSection(),
     homeFrontEnd: HomeFrontEndConfig = HomeFrontEndConfig(),
+    activeFestival: ActiveFestivalTheme? = null,
     modifier: Modifier = Modifier
 ) {
     var selectedCaseStudy by remember { mutableStateOf<CaseStudy?>(null) }
     var activePopupBanner by remember { mutableStateOf<PromoBanner?>(null) }
     var showWriteReviewSheet by remember { mutableStateOf(false) }
+    var dismissedFestivalSeason by remember(activeFestival?.season) { mutableStateOf(false) }
 
     LaunchedEffect(promoBanners) {
         val autoBanner = promoBanners.firstOrNull { it.showAutoPopup && shouldShowAutoPopup(it.id) }
@@ -122,6 +126,13 @@ fun AtelierScreen(
                         onExploreServicesClick = { onNavigateRoute("our_services") },
                         onExploreCareersClick = { onNavigateRoute("careers") }
                     )
+                    if (activeFestival != null && !dismissedFestivalSeason) {
+                        FestiveGreetingBanner(
+                            festival = activeFestival,
+                            onDismiss = { dismissedFestivalSeason = true },
+                            modifier = Modifier.padding(horizontal = 20.dp)
+                        )
+                    }
                     TopPromoBannerSection(
                         banners = promoBanners,
                         onOpenBannerPopup = { banner -> activePopupBanner = banner },

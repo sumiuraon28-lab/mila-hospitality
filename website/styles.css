@@ -1058,6 +1058,128 @@ textarea {
   }
 }
 
+/* Co-Founders & Founding Partners Executive Grid */
+.cofounders-section-head {
+  margin-top: 36px;
+  margin-bottom: 18px;
+}
+
+.cofounders-heading {
+  margin: 6px 0 0;
+  font-family: var(--font-serif, "Cormorant Garamond", Georgia, serif);
+  font-size: clamp(1.5rem, 2.5vw, 2rem);
+  font-weight: 600;
+  color: var(--ivory);
+  line-height: 1.2;
+}
+
+.cofounders-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
+}
+
+.cofounder-card {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: 24px;
+  border-radius: var(--radius-lg);
+  background: linear-gradient(155deg, rgba(24, 32, 28, 0.94), rgba(12, 18, 15, 0.98));
+  border: 1px solid var(--border-strong);
+  box-shadow: var(--shadow-lg);
+}
+
+.cofounder-photo-wrap {
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  border: 1px solid var(--border-strong);
+  aspect-ratio: 4 / 3;
+  max-height: 290px;
+  background: #0e1311;
+}
+
+.cofounder-name {
+  margin: 0;
+  font-family: var(--font-serif, "Cormorant Garamond", Georgia, serif);
+  font-size: clamp(1.4rem, 2.2vw, 1.75rem);
+  font-weight: 600;
+  color: var(--ivory);
+  line-height: 1.2;
+}
+
+@media (max-width: 820px) {
+  .cofounders-grid {
+    grid-template-columns: 1fr;
+    gap: 18px;
+  }
+  .cofounder-card {
+    padding: 20px;
+  }
+}
+
+/* Automatic Luxury Festival Banner (Diwali, Christmas, New Year) */
+.festive-banner {
+  margin-top: 22px;
+  padding: 20px 24px;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--border-strong);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  flex-wrap: wrap;
+  position: relative;
+  overflow: hidden;
+  box-shadow: var(--shadow-lg);
+}
+
+.festive-banner.festive-christmas {
+  background: linear-gradient(135deg, rgba(26, 37, 31, 0.96), rgba(18, 22, 20, 0.98));
+  border-color: rgba(214, 189, 150, 0.52);
+}
+
+.festive-banner.festive-new-year {
+  background: linear-gradient(135deg, rgba(26, 31, 40, 0.96), rgba(17, 21, 19, 0.98));
+  border-color: rgba(235, 211, 167, 0.56);
+}
+
+.festive-banner.festive-diwali {
+  background: linear-gradient(135deg, rgba(42, 30, 19, 0.96), rgba(20, 18, 16, 0.98));
+  border-color: rgba(242, 201, 125, 0.58);
+}
+
+.festive-banner-copy {
+  flex: 1 1 320px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.festive-banner-badge {
+  color: var(--gold-bright);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.festive-banner-title {
+  margin: 0;
+  font-family: var(--font-serif, "Cormorant Garamond", Georgia, serif);
+  font-size: clamp(1.35rem, 2.4vw, 1.75rem);
+  font-weight: 600;
+  color: var(--ivory);
+  line-height: 1.2;
+}
+
+.festive-banner-sub {
+  margin: 0;
+  color: var(--ivory-muted);
+  font-size: 0.92rem;
+  line-height: 1.5;
+}
+
 .principles-list {
   display: grid;
   gap: 14px;

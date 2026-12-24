@@ -967,12 +967,22 @@ class SupabaseAdminRepository(
             // Mirror public-safe maintenance/registration flags into website_content so the public
             // app reads them inside its existing cached fetch with zero extra egress or SQL changes.
             runCatching {
+                val existingJson = runCatching {
+                    val existingBody = getList(
+                        "/rest/v1/website_content?page_key=eq.platform_status_config&select=body_copy&limit=1",
+                        session.accessToken
+                    ) { o -> o.optString("body_copy", "") }.getOrNull()?.firstOrNull().orEmpty()
+                    if (existingBody.isNotBlank()) JSONObject(existingBody) else JSONObject()
+                }.getOrDefault(JSONObject())
                 val publicStatusJson = JSONObject().apply {
                     put("maintenance_mode", settings.maintenanceMode)
                     put("allow_client_registrations", settings.allowClientRegistrations)
                     put("allow_candidate_registrations", settings.allowCandidateRegistrations)
                     put("support_email", settings.supportEmail.trim())
                     put("office_regions", settings.officeRegions.trim())
+                    put("festival_mode", existingJson.optString("festival_mode", "AUTO").ifBlank { "AUTO" })
+                    put("festival_custom_headline", existingJson.optString("festival_custom_headline", ""))
+                    put("festival_custom_message", existingJson.optString("festival_custom_message", ""))
                 }.toString()
                 val statusRow = JSONObject().apply {
                     put("page_key", "platform_status_config")

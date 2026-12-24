@@ -43,6 +43,8 @@
       founderBio: "",
       founderQuote: "",
       founderImageUrl: "",
+      coFoundersHeading: "Co-Founders & Founding Partners",
+      coFounders: [],
       showBanner: true,
       bannerBadge: "Three-Time Champion Mixologist",
       bannerTitle: "Three Integrated Divisions Under One Advisory Standard",
@@ -305,6 +307,21 @@
           founderBio: j.founderBio != null ? String(j.founderBio).trim() : def.founderBio,
           founderQuote: j.founderQuote != null ? String(j.founderQuote).trim() : def.founderQuote,
           founderImageUrl: isSafeImg(j.founderImageUrl) ? j.founderImageUrl : "",
+          coFoundersHeading: j.coFoundersHeading != null && String(j.coFoundersHeading).trim()
+            ? String(j.coFoundersHeading).trim()
+            : def.coFoundersHeading,
+          coFounders: Array.isArray(j.coFounders)
+            ? j.coFounders.map((cf, idx) => ({
+                id: String((cf && cf.id) || ("cofounder_" + (idx + 1))).trim(),
+                badge: cf && cf.badge != null ? String(cf.badge).trim() : "CO-FOUNDER & PARTNER",
+                name: cf && cf.name != null ? String(cf.name).trim() : "",
+                title: cf && cf.title != null ? String(cf.title).trim() : "",
+                credentials: cf && cf.credentials != null ? String(cf.credentials).trim() : "",
+                bio: cf && cf.bio != null ? String(cf.bio).trim() : "",
+                quote: cf && cf.quote != null ? String(cf.quote).trim() : "",
+                imageUrl: cf && isSafeImg(cf.imageUrl) ? cf.imageUrl : ""
+              }))
+            : [],
           showBanner: j.showBanner !== false,
           bannerBadge: j.bannerBadge != null ? String(j.bannerBadge).trim() : def.bannerBadge,
           bannerTitle: (j.bannerTitle && String(j.bannerTitle).trim()) || def.bannerTitle,
@@ -638,6 +655,13 @@
       writable
     });
 
+    const fCoFoundersHeading = el("input", {
+      value: working.coFoundersHeading || "Co-Founders & Founding Partners",
+      placeholder: "e.g. Co-Founders & Founding Partners",
+      disabled: !writable
+    });
+    if (!Array.isArray(working.coFounders)) working.coFounders = [];
+
     const fShowBanner = el("input", { type: "checkbox", checked: working.showBanner !== false, disabled: !writable });
     const fBannerBadge = el("input", { value: working.bannerBadge, disabled: !writable });
     const fBannerTitle = el("input", { value: working.bannerTitle, disabled: !writable });
@@ -665,6 +689,8 @@
           founderBio: fFounderBio.value.trim(),
           founderQuote: fFounderQuote.value.trim(),
           founderImageUrl: founderPhoto.getUrl() || "",
+          coFoundersHeading: fCoFoundersHeading.value.trim() || "Co-Founders & Founding Partners",
+          coFounders: working.coFounders,
           showBanner: fShowBanner.checked,
           bannerBadge: fBannerBadge.value.trim(),
           bannerTitle: fBannerTitle.value.trim() || DEFAULTS.about.bannerTitle,
@@ -713,6 +739,198 @@
         ]),
         fieldBox(el, "Founder Biography", fFounderBio),
         fieldBox(el, "Founder's Quote / Message (optional)", fFounderQuote)
+      ])
+    );
+
+    // Co-Founders & Founding Partners List (supports 4 or unlimited co-founders)
+    const coFoundersHost = el("div", { className: "records-list", style: "margin-top:12px;" });
+    function openCoFounderModal(idx) {
+      const existing = idx != null
+        ? working.coFounders[idx]
+        : {
+            id: "cofounder_" + Date.now(),
+            badge: "CO-FOUNDER & PARTNER",
+            name: "",
+            title: "Co-Founder — MILA Hospitality Consultant",
+            credentials: "",
+            bio: "",
+            quote: "",
+            imageUrl: ""
+          };
+      const iName = el("input", { value: existing.name || "", placeholder: "Enter Co-Founder Full Name" });
+      const iBadge = el("input", { value: existing.badge || "CO-FOUNDER & PARTNER", placeholder: "e.g. CO-FOUNDER & PARTNER" });
+      const iTitle = el("input", { value: existing.title || "", placeholder: "e.g. Co-Founder — Operations & Pre-Opening" });
+      const iCreds = el("input", { value: existing.credentials || "", placeholder: "e.g. 12+ Years Luxury Hotels & F&B Leadership" });
+      const iBio = el("textarea", { value: existing.bio || "", placeholder: "Share this co-founder's hospitality background and role..." });
+      const iQuote = el("textarea", { value: existing.quote || "", placeholder: "Optional signature quote or philosophy..." });
+      const cfPhoto = buildPhotoPickerWidget(ctx, {
+        label: "Co-Founder Portrait Photo",
+        initialUrl: existing.imageUrl || "",
+        allowEmpty: true,
+        isPortrait: true,
+        writable: true
+      });
+      const saveBtn = el("button", {
+        className: "btn btn-gold",
+        type: "button",
+        text: idx != null ? "Save Co-Founder" : "Add Co-Founder",
+        onClick: async () => {
+          const cleanName = iName.value.trim();
+          const cleanBio = iBio.value.trim();
+          const cleanImg = cfPhoto.getUrl() || "";
+          if (!cleanName && !cleanBio && !cleanImg) {
+            ctx.showToast("Please enter at least the Co-Founder's name.");
+            return;
+          }
+          const item = {
+            id: existing.id || ("cofounder_" + Date.now()),
+            badge: iBadge.value.trim() || "CO-FOUNDER & PARTNER",
+            name: cleanName,
+            title: iTitle.value.trim(),
+            credentials: iCreds.value.trim(),
+            bio: cleanBio,
+            quote: iQuote.value.trim(),
+            imageUrl: cleanImg
+          };
+          if (idx != null) working.coFounders[idx] = item;
+          else working.coFounders.push(item);
+          ctx.closeModal();
+          await persistAbout(idx != null ? "Updated Co-Founder profile" : "Added Co-Founder profile");
+        }
+      });
+      ctx.openModal(
+        idx != null ? "Edit Co-Founder Details" : "Add Co-Founder",
+        [
+          cfPhoto.node,
+          el("div", { className: "grid-2" }, [
+            fieldBox(el, "Co-Founder Name *", iName),
+            fieldBox(el, "Role Badge", iBadge)
+          ]),
+          el("div", { className: "grid-2" }, [
+            fieldBox(el, "Designation / Title", iTitle),
+            fieldBox(el, "Experience & Honors Line", iCreds)
+          ]),
+          fieldBox(el, "Biography", iBio),
+          fieldBox(el, "Quote / Message (optional)", iQuote)
+        ],
+        [el("button", { className: "btn btn-outline", type: "button", text: "Cancel", onClick: ctx.closeModal }), saveBtn]
+      );
+    }
+
+    if (!working.coFounders.length) {
+      coFoundersHost.appendChild(
+        el("div", {
+          className: "record-card",
+          style: "text-align:center;padding:18px;border-style:dashed;"
+        }, [
+          el("div", { className: "record-title", text: "No Co-Founders Added Yet" }),
+          el("div", {
+            className: "record-small",
+            style: "margin-top:6px;",
+            text: "Tap \"+ Add Co-Founder\" or \"+ Create 4 Co-Founder Slots\" to add additional founders with portrait photos, titles, and bios. Changes publish live to Android, iPhone, and Website."
+          })
+        ])
+      );
+    } else {
+      working.coFounders.forEach((cf, idx) => {
+        const isFilled = Boolean(cf.name || cf.bio || cf.imageUrl);
+        const thumb = cf.imageUrl
+          ? el("img", {
+              src: cf.imageUrl,
+              alt: cf.name || ("Co-Founder " + (idx + 1)),
+              style: "width:54px;height:66px;object-fit:cover;object-position:top center;border-radius:10px;border:1px solid rgba(212,175,122,0.45);flex-shrink:0;"
+            })
+          : el("div", {
+              style: "width:54px;height:66px;border-radius:10px;border:1px dashed rgba(212,175,122,0.35);display:flex;align-items:center;justify-content:center;color:#d6bd96;font-weight:700;font-size:16px;flex-shrink:0;",
+              text: "#" + (idx + 1)
+            });
+
+        coFoundersHost.appendChild(
+          el("div", { className: "record-card" }, [
+            el("div", { className: "record-top", style: "align-items:flex-start;gap:12px;" }, [
+              el("div", { style: "display:flex;gap:12px;align-items:flex-start;flex:1;min-width:0;" }, [
+                thumb,
+                el("div", { style: "min-width:0;" }, [
+                  el("div", {
+                    className: "record-title",
+                    text: cf.name ? (idx + 1) + ". " + cf.name : "Co-Founder Slot #" + (idx + 1) + " (Draft — tap Edit to fill)"
+                  }),
+                  el("div", {
+                    className: "record-small",
+                    style: "color:#d6bd96;margin-top:2px;",
+                    text: [cf.badge, cf.title].filter(Boolean).join(" • ")
+                  }),
+                  cf.credentials
+                    ? el("div", { className: "record-small", style: "margin-top:2px;", text: cf.credentials })
+                    : null,
+                  !isFilled
+                    ? el("div", {
+                        className: "record-small",
+                        style: "margin-top:4px;color:#eab308;",
+                        text: "Hidden from public apps until you add a name, bio, or photo."
+                      })
+                    : null
+                ])
+              ]),
+              writable
+                ? el("div", { className: "record-actions" }, [
+                    el("button", { className: "btn btn-ghost btn-sm", type: "button", text: "↑", disabled: idx === 0, onClick: async () => { const t = working.coFounders[idx - 1]; working.coFounders[idx - 1] = working.coFounders[idx]; working.coFounders[idx] = t; await persistAbout("Reordered Co-Founders"); } }),
+                    el("button", { className: "btn btn-ghost btn-sm", type: "button", text: "↓", disabled: idx === working.coFounders.length - 1, onClick: async () => { const t = working.coFounders[idx + 1]; working.coFounders[idx + 1] = working.coFounders[idx]; working.coFounders[idx] = t; await persistAbout("Reordered Co-Founders"); } }),
+                    el("button", { className: "btn btn-outline btn-sm", type: "button", text: "Edit", onClick: () => openCoFounderModal(idx) }),
+                    el("button", { className: "btn btn-danger btn-sm", type: "button", text: "Delete", onClick: async () => { if (!window.confirm("Remove this Co-Founder?")) return; working.coFounders.splice(idx, 1); await persistAbout("Removed Co-Founder"); } })
+                  ])
+                : null
+            ]),
+            cf.bio ? el("div", { className: "record-body", style: "margin-top:8px;", text: cf.bio }) : null
+          ])
+        );
+      });
+    }
+
+    container.appendChild(
+      el("div", { className: "panel" }, [
+        el("div", { className: "record-top", style: "flex-wrap:wrap;gap:8px;" }, [
+          el("h3", { className: "serif", text: "2B. Co-Founders & Founding Partners (" + working.coFounders.length + ")" }),
+          writable
+            ? el("div", { className: "record-actions" }, [
+                working.coFounders.length === 0
+                  ? el("button", {
+                      className: "btn btn-outline btn-sm",
+                      type: "button",
+                      text: "+ Create 4 Co-Founder Slots",
+                      onClick: async () => {
+                        for (let i = 1; i <= 4; i++) {
+                          working.coFounders.push({
+                            id: "cofounder_" + Date.now() + "_" + i,
+                            badge: "CO-FOUNDER & PARTNER",
+                            name: "",
+                            title: "Co-Founder — MILA Hospitality Consultant",
+                            credentials: "",
+                            bio: "",
+                            quote: "",
+                            imageUrl: ""
+                          });
+                        }
+                        await persistAbout("Created 4 Co-Founder slots");
+                      }
+                    })
+                  : null,
+                el("button", {
+                  className: "btn btn-gold btn-sm",
+                  type: "button",
+                  text: "+ Add Co-Founder",
+                  onClick: () => openCoFounderModal(null)
+                })
+              ])
+            : null
+        ]),
+        el("div", {
+          className: "record-small",
+          style: "margin-bottom:10px;",
+          text: "Add 4 (or more) Co-Founders with their own portrait photo, designation, credentials, biography, and quote. Only filled profiles appear publicly on Android, iPhone, and Website."
+        }),
+        fieldBox(el, "Co-Founders Section Heading", fCoFoundersHeading),
+        coFoundersHost
       ])
     );
 

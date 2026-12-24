@@ -944,7 +944,25 @@
             const fQuote = String(parsed.founderQuote || "").trim();
             const fImg = isSafeImage(parsed.founderImageUrl) ? String(parsed.founderImageUrl).trim() : "";
 
-            if (showFounder && (fName || fBio || fImg)) {
+            const coFoundersHeading = String(parsed.coFoundersHeading || "Co-Founders & Founding Partners").trim();
+            const coFoundersList = Array.isArray(parsed.coFounders)
+              ? parsed.coFounders
+                  .map((cf) => ({
+                    badge: String((cf && cf.badge) || "CO-FOUNDER & PARTNER").trim(),
+                    name: String((cf && cf.name) || "").trim(),
+                    title: String((cf && cf.title) || "").trim(),
+                    credentials: String((cf && cf.credentials) || "").trim(),
+                    bio: String((cf && cf.bio) || "").trim(),
+                    quote: String((cf && cf.quote) || "").trim(),
+                    imageUrl: cf && isSafeImage(cf.imageUrl) ? String(cf.imageUrl).trim() : ""
+                  }))
+                  .filter((cf) => cf.name || cf.bio || cf.imageUrl)
+              : [];
+
+            const hasPrimary = showFounder && Boolean(fName || fBio || fImg);
+            const hasCoFounders = showFounder && coFoundersList.length > 0;
+
+            if (hasPrimary) {
               const photoCol = fImg
                 ? el("div", { className: "founder-photo-wrap" }, [
                     el("img", {
@@ -971,14 +989,63 @@
                   copyCol
                 ])
               );
-              founderHost.hidden = false;
-            } else {
-              founderHost.hidden = true;
             }
+
+            if (hasCoFounders) {
+              founderHost.appendChild(
+                el("div", { className: "cofounders-section-head" }, [
+                  el("div", { className: "eyebrow", text: "MILA LEADERSHIP" }),
+                  el("h3", { className: "cofounders-heading", text: coFoundersHeading })
+                ])
+              );
+              const grid = el(
+                "div",
+                { className: "cofounders-grid" },
+                coFoundersList.map((cf) =>
+                  el("article", { className: "cofounder-card" }, [
+                    cf.imageUrl
+                      ? el("div", { className: "cofounder-photo-wrap" }, [
+                          el("img", {
+                            src: cf.imageUrl,
+                            alt: cf.name || "MILA Hospitality Co-Founder",
+                            className: "founder-photo",
+                            loading: "lazy"
+                          })
+                        ])
+                      : null,
+                    el("div", { className: "founder-copy" }, [
+                      cf.badge ? el("div", { className: "eyebrow", text: cf.badge }) : null,
+                      cf.name ? el("h4", { className: "cofounder-name", text: cf.name }) : null,
+                      cf.title ? el("div", { className: "founder-role", text: cf.title }) : null,
+                      cf.credentials ? el("div", { className: "founder-creds", text: cf.credentials }) : null,
+                      cf.bio ? el("p", { className: "founder-bio", text: cf.bio }) : null,
+                      cf.quote ? el("blockquote", { className: "founder-quote", text: "“" + cf.quote + "”" }) : null
+                    ])
+                  ])
+                )
+              );
+              founderHost.appendChild(grid);
+            }
+
+            founderHost.hidden = !(hasPrimary || hasCoFounders);
           }
         } catch {
           // Ignore malformed JSON
         }
+      }
+    }
+
+    const statusCfgRow = pages.find((p) => String(p.page_key || "").toLowerCase() === "platform_status_config");
+    if (statusCfgRow && typeof statusCfgRow.body_copy === "string" && statusCfgRow.body_copy.trim().startsWith("{")) {
+      try {
+        const sj = JSON.parse(statusCfgRow.body_copy);
+        renderFestiveBanner({
+          mode: String(sj.festival_mode || "AUTO").toUpperCase(),
+          customHeadline: String(sj.festival_custom_headline || "").trim(),
+          customMessage: String(sj.festival_custom_message || "").trim()
+        });
+      } catch {
+        // Keep automatic default
       }
     }
 
@@ -1223,8 +1290,87 @@
     if (yearEl) yearEl.textContent = String(new Date().getFullYear());
   }
 
+  function resolveWebsiteFestival(cfg) {
+    const mode = String((cfg && cfg.mode) || "AUTO").toUpperCase();
+    if (mode === "OFF") return null;
+    const ist = new Date(Date.now() + 330 * 60 * 1000);
+    const year = ist.getUTCFullYear();
+    const month = ist.getUTCMonth() + 1;
+    const day = ist.getUTCDate();
+    const diwaliMap = {
+      2026: [1106, 1111], 2027: [1027, 1101], 2028: [1015, 1020],
+      2029: [1103, 1108], 2030: [1024, 1029], 2031: [1112, 1117],
+      2032: [1031, 1105], 2033: [1020, 1025], 2034: [1108, 1113],
+      2035: [1028, 1102]
+    };
+    let season = "NONE";
+    if (mode === "CHRISTMAS" || mode === "NEW_YEAR" || mode === "DIWALI") {
+      season = mode;
+    } else {
+      const mmdd = month * 100 + day;
+      if (month === 12 && day >= 20 && day <= 26) season = "CHRISTMAS";
+      else if ((month === 12 && day >= 27) || (month === 1 && day <= 5)) season = "NEW_YEAR";
+      else if (diwaliMap[year] && mmdd >= diwaliMap[year][0] && mmdd <= diwaliMap[year][1]) season = "DIWALI";
+    }
+    if (season === "NONE") return null;
+    const displayNewYear = month === 12 ? year + 1 : year;
+    const customHeadline = String((cfg && cfg.customHeadline) || "").trim();
+    const customMessage = String((cfg && cfg.customMessage) || "").trim();
+    if (season === "CHRISTMAS") {
+      return {
+        season: "christmas",
+        badge: "SEASON'S GREETINGS • CHRISTMAS",
+        headline: customHeadline || "Merry Christmas from MILA Hospitality",
+        subtitle: customMessage || "Wishing hospitality leaders, culinary teams, and partners a warm, joyful Christmas season."
+      };
+    }
+    if (season === "NEW_YEAR") {
+      return {
+        season: "new-year",
+        badge: "CELEBRATING " + displayNewYear,
+        headline: customHeadline || ("Happy New Year " + displayNewYear),
+        subtitle: customMessage || ("Here is to landmark launches, thriving teams, and elevated hospitality standards in " + displayNewYear + ".")
+      };
+    }
+    return {
+      season: "diwali",
+      badge: "FESTIVAL OF LIGHTS • DIWALI",
+      headline: customHeadline || "Happy Diwali & Prosperous Year Ahead",
+      subtitle: customMessage || "May this Diwali illuminate your properties, teams, and ventures with warmth, grace, and lasting prosperity."
+    };
+  }
+
+  function renderFestiveBanner(cfg) {
+    const host = document.getElementById("festive-theme-banner");
+    if (!host) return;
+    clear(host);
+    const fest = resolveWebsiteFestival(cfg);
+    if (!fest) {
+      host.hidden = true;
+      host.className = "festive-banner";
+      return;
+    }
+    host.className = "festive-banner festive-" + fest.season;
+    host.appendChild(
+      el("div", { className: "festive-banner-copy" }, [
+        el("div", { className: "festive-banner-badge", text: fest.badge }),
+        el("h2", { className: "festive-banner-title", text: fest.headline }),
+        el("p", { className: "festive-banner-sub", text: fest.subtitle })
+      ])
+    );
+    host.appendChild(
+      el("a", {
+        href: "#contact",
+        className: "btn btn-gold btn-sm",
+        text: "Connect With Partner Desk"
+      })
+    );
+    host.hidden = false;
+  }
+
   document.addEventListener("DOMContentLoaded", () => {
     renderMetrics();
+    renderFestiveBanner({ mode: "AUTO" });
     renderRegions();
     renderContact();
     renderServices();

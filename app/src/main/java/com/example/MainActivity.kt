@@ -164,6 +164,8 @@ import com.example.ui.screens.OurExpertiseScreen
 import com.example.ui.screens.OurPortfolioScreen
 import com.example.ui.screens.ServiceDetailScreen
 import com.example.ui.screens.TalentScreen
+import com.example.ui.theme.ActiveFestivalTheme
+import com.example.ui.theme.FestiveCalendarEngine
 import com.example.ui.theme.MilaChampagneGold
 import com.example.ui.theme.MilaCharcoal
 import com.example.ui.theme.MilaCharcoalDeep
@@ -412,6 +414,17 @@ fun MilaAppRoot(
     val homeFrontEnd by catalogViewModel.homeFrontEnd.collectAsStateWithLifecycle()
     val innerPages by catalogViewModel.innerPages.collectAsStateWithLifecycle()
     val platformStatus by catalogViewModel.platformStatus.collectAsStateWithLifecycle()
+    val activeFestival = remember(
+        platformStatus.festivalMode,
+        platformStatus.festivalCustomHeadline,
+        platformStatus.festivalCustomMessage
+    ) {
+        FestiveCalendarEngine.resolveActiveFestival(
+            modeRaw = platformStatus.festivalMode,
+            customHeadline = platformStatus.festivalCustomHeadline,
+            customMessage = platformStatus.festivalCustomMessage
+        )
+    }
 
     DisposableEffect(lifecycleOwner, catalogViewModel) {
         val observer = LifecycleEventObserver { _, event ->
@@ -548,6 +561,7 @@ fun MilaAppRoot(
                     onRefreshHomeFrontEnd = { catalogViewModel.refreshHomeFrontEnd() },
                     innerPages = innerPages,
                     onRefreshInnerPages = { catalogViewModel.refreshInnerPages() },
+                    activeFestival = activeFestival,
                     shouldShowAutoPopup = { id -> catalogViewModel.shouldShowAutoPopup(id) },
                     onAutoPopupShown = { id -> catalogViewModel.markAutoPopupShown(id) },
                     onSignOut = handleMemberSignOut,
@@ -589,6 +603,7 @@ fun MilaAppRoot(
                 onRefreshHomeFrontEnd = { catalogViewModel.refreshHomeFrontEnd() },
                 innerPages = innerPages,
                 onRefreshInnerPages = { catalogViewModel.refreshInnerPages() },
+                activeFestival = activeFestival,
                 shouldShowAutoPopup = { id -> catalogViewModel.shouldShowAutoPopup(id) },
                 onAutoPopupShown = { id -> catalogViewModel.markAutoPopupShown(id) },
                 onSignOut = handleMemberSignOut,
@@ -735,6 +750,7 @@ private fun MilaAppShell(
     onRefreshHomeFrontEnd: () -> Unit,
     innerPages: InnerPagesCmsConfig,
     onRefreshInnerPages: () -> Unit,
+    activeFestival: ActiveFestivalTheme? = null,
     shouldShowAutoPopup: (String) -> Boolean,
     onAutoPopupShown: (String) -> Unit,
     onSignOut: () -> Unit,
@@ -1164,6 +1180,7 @@ private fun MilaAppShell(
                                     divisionsSection = divisionsSection,
                                     trackRecord = trackRecord,
                                     homeFrontEnd = homeFrontEnd,
+                                    activeFestival = activeFestival,
                                     shouldShowAutoPopup = shouldShowAutoPopup,
                                     onAutoPopupShown = onAutoPopupShown,
                                     canWriteReview = reviewAccessToken != null && !reviewUserId.isNullOrBlank(),

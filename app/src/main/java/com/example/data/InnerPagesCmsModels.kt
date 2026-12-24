@@ -16,6 +16,20 @@ const val PAGE_CFG_CONTACT_KEY = "page_cfg_contact"
 fun SitePageContent.isInnerPageConfig(): Boolean =
     pageKey.startsWith(PAGE_CFG_KEY_PREFIX, ignoreCase = true)
 
+data class FounderProfile(
+    val id: String = "",
+    val badge: String = "CO-FOUNDER & PARTNER",
+    val name: String = "",
+    val title: String = "",
+    val credentials: String = "",
+    val bio: String = "",
+    val quote: String = "",
+    val imageUrl: String? = null
+) {
+    val hasVisibleContent: Boolean
+        get() = name.isNotBlank() || bio.isNotBlank() || !imageUrl.isNullOrBlank()
+}
+
 data class AboutPageConfig(
     val eyebrow: String = "About Us • MILA Hospitality Consultant",
     val title: String = "Elevating Standards Across Hospitality",
@@ -29,6 +43,8 @@ data class AboutPageConfig(
     val founderBio: String = "",
     val founderQuote: String = "",
     val founderImageUrl: String? = null,
+    val coFoundersHeading: String = "Co-Founders & Founding Partners",
+    val coFounders: List<FounderProfile> = emptyList(),
     val showBanner: Boolean = true,
     val bannerBadge: String = "Three-Time Champion Mixologist",
     val bannerTitle: String = "Three Integrated Divisions Under One Advisory Standard",
@@ -259,6 +275,24 @@ private fun parseAboutPageConfig(row: SitePageContent?): AboutPageConfig {
             }
         }
     }
+    val parsedCoFounders = json?.optJSONArray("coFounders")?.let { arr ->
+        buildList {
+            for (i in 0 until arr.length()) {
+                val obj = arr.optJSONObject(i) ?: continue
+                val profile = FounderProfile(
+                    id = obj.optString("id").trim().ifBlank { "cofounder_${i + 1}" },
+                    badge = obj.optString("badge").trim().ifBlank { "CO-FOUNDER & PARTNER" },
+                    name = obj.optString("name").trim(),
+                    title = obj.optString("title").trim(),
+                    credentials = obj.optString("credentials").trim(),
+                    bio = obj.optString("bio").trim(),
+                    quote = obj.optString("quote").trim(),
+                    imageUrl = parseSafeImageUrl(obj.optString("imageUrl"))
+                )
+                if (profile.hasVisibleContent) add(profile)
+            }
+        }
+    } ?: emptyList()
     return AboutPageConfig(
         eyebrow = row.eyebrow.trim(),
         title = row.headline.trim().ifBlank { d.title },
@@ -272,6 +306,8 @@ private fun parseAboutPageConfig(row: SitePageContent?): AboutPageConfig {
         founderBio = json?.optString("founderBio")?.trim() ?: d.founderBio,
         founderQuote = json?.optString("founderQuote")?.trim() ?: d.founderQuote,
         founderImageUrl = parseSafeImageUrl(json?.optString("founderImageUrl")),
+        coFoundersHeading = json?.optString("coFoundersHeading")?.trim()?.ifBlank { d.coFoundersHeading } ?: d.coFoundersHeading,
+        coFounders = parsedCoFounders,
         showBanner = json?.optBoolean("showBanner", d.showBanner) ?: d.showBanner,
         bannerBadge = json?.optString("bannerBadge")?.trim() ?: d.bannerBadge,
         bannerTitle = json?.optString("bannerTitle")?.trim()?.ifBlank { d.bannerTitle } ?: d.bannerTitle,

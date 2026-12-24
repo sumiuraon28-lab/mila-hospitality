@@ -51,7 +51,10 @@ data class PublicPlatformStatus(
     val allowClientRegistrations: Boolean = true,
     val allowCandidateRegistrations: Boolean = true,
     val supportEmail: String = "advisory@milahospitality.in",
-    val officeRegions: String = ""
+    val officeRegions: String = "",
+    val festivalMode: String = "AUTO",
+    val festivalCustomHeadline: String = "",
+    val festivalCustomMessage: String = ""
 )
 
 class ServiceCatalogViewModel(
@@ -145,7 +148,10 @@ class ServiceCatalogViewModel(
                     allowClientRegistrations = json.optBoolean("allow_client_registrations", true),
                     allowCandidateRegistrations = json.optBoolean("allow_candidate_registrations", true),
                     supportEmail = json.optString("support_email").ifBlank { statusRow.subheadline.ifBlank { "advisory@milahospitality.in" } },
-                    officeRegions = json.optString("office_regions")
+                    officeRegions = json.optString("office_regions"),
+                    festivalMode = json.optString("festival_mode").ifBlank { "AUTO" },
+                    festivalCustomHeadline = json.optString("festival_custom_headline"),
+                    festivalCustomMessage = json.optString("festival_custom_message")
                 )
             }.getOrElse {
                 PublicPlatformStatus(

@@ -985,6 +985,16 @@
         customSections: customSections
       };
 
+      const statusRow = pages.find((p) => String(p.page_key || "").toLowerCase() === "platform_status_config");
+      if (statusRow) {
+        const sj = safeParseBodyJson(statusRow.body_copy) || {};
+        state.data.festivalConfig = {
+          mode: String(sj.festival_mode || "AUTO").toUpperCase(),
+          customHeadline: String(sj.festival_custom_headline || "").trim(),
+          customMessage: String(sj.festival_custom_message || "").trim()
+        };
+      }
+
       const nextInner = JSON.parse(JSON.stringify(DEFAULT_INNER_PAGES));
       const rAbout = pageCfgByKey.page_cfg_about;
       if (rAbout) {
@@ -1002,6 +1012,23 @@
           founderBio: j.founderBio !== undefined ? String(j.founderBio).trim() : "",
           founderQuote: j.founderQuote !== undefined ? String(j.founderQuote).trim() : "",
           founderImageUrl: isSafeImageSrc(j.founderImageUrl) ? j.founderImageUrl : "",
+          coFoundersHeading: j.coFoundersHeading && String(j.coFoundersHeading).trim()
+            ? String(j.coFoundersHeading).trim()
+            : "Co-Founders & Founding Partners",
+          coFounders: Array.isArray(j.coFounders)
+            ? j.coFounders
+                .map((cf, idx) => ({
+                  id: String((cf && cf.id) || ("cofounder_" + (idx + 1))).trim(),
+                  badge: cf && cf.badge ? String(cf.badge).trim() : "CO-FOUNDER & PARTNER",
+                  name: cf && cf.name ? String(cf.name).trim() : "",
+                  title: cf && cf.title ? String(cf.title).trim() : "",
+                  credentials: cf && cf.credentials ? String(cf.credentials).trim() : "",
+                  bio: cf && cf.bio ? String(cf.bio).trim() : "",
+                  quote: cf && cf.quote ? String(cf.quote).trim() : "",
+                  imageUrl: cf && isSafeImageSrc(cf.imageUrl) ? cf.imageUrl : ""
+                }))
+                .filter((cf) => cf.name || cf.bio || cf.imageUrl)
+            : [],
           showBanner: j.showBanner !== false,
           bannerBadge: j.bannerBadge !== undefined ? String(j.bannerBadge).trim() : nextInner.about.bannerBadge,
           bannerTitle: (j.bannerTitle && String(j.bannerTitle).trim()) || nextInner.about.bannerTitle,
@@ -1606,6 +1633,65 @@
     );
   }
 
+  function resolveActiveFestival(cfg) {
+    const mode = String((cfg && cfg.mode) || "AUTO").toUpperCase();
+    if (mode === "OFF") return null;
+    const ist = new Date(Date.now() + 330 * 60 * 1000);
+    const year = ist.getUTCFullYear();
+    const month = ist.getUTCMonth() + 1;
+    const day = ist.getUTCDate();
+    const diwaliMap = {
+      2026: [1106, 1111], 2027: [1027, 1101], 2028: [1015, 1020],
+      2029: [1103, 1108], 2030: [1024, 1029], 2031: [1112, 1117],
+      2032: [1031, 1105], 2033: [1020, 1025], 2034: [1108, 1113],
+      2035: [1028, 1102]
+    };
+    let season = "NONE";
+    if (mode === "CHRISTMAS" || mode === "NEW_YEAR" || mode === "DIWALI") {
+      season = mode;
+    } else {
+      const mmdd = month * 100 + day;
+      if (month === 12 && day >= 20 && day <= 26) season = "CHRISTMAS";
+      else if ((month === 12 && day >= 27) || (month === 1 && day <= 5)) season = "NEW_YEAR";
+      else if (diwaliMap[year] && mmdd >= diwaliMap[year][0] && mmdd <= diwaliMap[year][1]) season = "DIWALI";
+    }
+    if (season === "NONE") return null;
+    const displayNewYear = month === 12 ? year + 1 : year;
+    const customHeadline = String((cfg && cfg.customHeadline) || "").trim();
+    const customMessage = String((cfg && cfg.customMessage) || "").trim();
+    if (season === "CHRISTMAS") {
+      return {
+        season,
+        badge: "SEASON'S GREETINGS • CHRISTMAS",
+        headline: customHeadline || "Merry Christmas from MILA Hospitality",
+        subtitle: customMessage || "Wishing hospitality leaders, culinary teams, and partners a warm, joyful Christmas season.",
+        bg: "linear-gradient(135deg, rgba(26,37,31,0.96), rgba(20,24,22,0.98))",
+        border: "rgba(214,189,150,0.5)",
+        accent: "#d6bd96"
+      };
+    }
+    if (season === "NEW_YEAR") {
+      return {
+        season,
+        badge: "CELEBRATING " + displayNewYear,
+        headline: customHeadline || ("Happy New Year " + displayNewYear),
+        subtitle: customMessage || ("Here is to landmark launches, thriving teams, and elevated hospitality standards in " + displayNewYear + "."),
+        bg: "linear-gradient(135deg, rgba(27,31,39,0.96), rgba(19,23,21,0.98))",
+        border: "rgba(235,211,167,0.55)",
+        accent: "#ebd3a7"
+      };
+    }
+    return {
+      season: "DIWALI",
+      badge: "FESTIVAL OF LIGHTS • DIWALI",
+      headline: customHeadline || "Happy Diwali & Prosperous Year Ahead",
+      subtitle: customMessage || "May this Diwali illuminate your properties, teams, and ventures with warmth, grace, and lasting prosperity.",
+      bg: "linear-gradient(135deg, rgba(40,30,20,0.96), rgba(22,21,19,0.98))",
+      border: "rgba(242,201,125,0.55)",
+      accent: "#f2c97d"
+    };
+  }
+
   // Screen Renderers
   function renderHome(root) {
     const hero = state.data.homeHero || DEFAULT_HOME_HERO;
@@ -1620,6 +1706,34 @@
         ])
       ])
     );
+
+    // Automatic Festival Greeting Banner (Diwali, Christmas & New Year)
+    const activeFestival = resolveActiveFestival(state.data.festivalConfig);
+    if (activeFestival && state.dismissedFestival !== activeFestival.season) {
+      root.appendChild(
+        el("div", {
+          className: "card",
+          style: "background:" + activeFestival.bg + ";border:1px solid " + activeFestival.border + ";gap:6px;position:relative;"
+        }, [
+          el("div", { style: "display:flex;align-items:center;justify-content:space-between;gap:8px;" }, [
+            el("span", { className: "eyebrow", style: "color:" + activeFestival.accent + ";", text: activeFestival.badge }),
+            el("button", {
+              type: "button",
+              className: "icon-btn",
+              "aria-label": "Dismiss festive greeting",
+              text: "✕",
+              style: "width:32px;height:32px;font-size:13px;",
+              onClick: () => {
+                state.dismissedFestival = activeFestival.season;
+                renderActiveScreen();
+              }
+            })
+          ]),
+          el("div", { className: "serif", style: "font-size:20px;color:#f5f2eb;font-weight:700;", text: activeFestival.headline }),
+          el("p", { className: "muted-copy", style: "margin:0;", text: activeFestival.subtitle })
+        ])
+      );
+    }
 
     // Live Top Promo Banners
     if (state.data.banners && state.data.banners.length) {
@@ -2274,33 +2388,65 @@
     );
     root.appendChild(el("img", { src: cfgA.heroImageUrl || "./hero-hotel.jpg", alt: cfgA.title, className: "service-cover", style: "height:200px;object-fit:cover;border-radius:16px;" }));
 
-    const hasFounder = cfgA.showFounder !== false && (cfgA.founderName || cfgA.founderBio || cfgA.founderImageUrl);
-    if (hasFounder) {
-      const founderChildren = [];
-      if (cfgA.founderImageUrl) {
-        founderChildren.push(
+    function buildFounderProfileCard(profile, isPrimary) {
+      const children = [];
+      if (profile.imageUrl) {
+        children.push(
           el("img", {
-            src: cfgA.founderImageUrl,
-            alt: cfgA.founderName || "MILA Founder",
+            src: profile.imageUrl,
+            alt: profile.name || (isPrimary ? "MILA Founder" : "MILA Co-Founder"),
             className: "service-cover",
-            style: "height:250px;object-fit:cover;object-position:top center;border-radius:14px;border:1px solid rgba(212,175,122,0.4);"
+            style: "height:" + (isPrimary ? "250px" : "220px") + ";object-fit:cover;object-position:top center;border-radius:14px;border:1px solid rgba(212,175,122,0.4);"
           })
         );
       }
-      if (cfgA.founderBadge) founderChildren.push(el("span", { className: "pill pill-gold", text: cfgA.founderBadge }));
-      if (cfgA.founderName) founderChildren.push(el("div", { className: "serif", style: "font-size:22px;color:#f5f2eb;font-weight:700;", text: cfgA.founderName }));
-      if (cfgA.founderTitle) founderChildren.push(el("div", { style: "font-size:14px;color:#d6bd96;font-weight:600;", text: cfgA.founderTitle }));
-      if (cfgA.founderCredentials) founderChildren.push(el("div", { style: "font-size:12px;color:#989082;", text: cfgA.founderCredentials }));
-      if (cfgA.founderBio) founderChildren.push(el("p", { className: "muted-copy", style: "margin:4px 0 0;white-space:pre-line;", text: cfgA.founderBio }));
-      if (cfgA.founderQuote) {
-        founderChildren.push(
+      if (profile.badge) children.push(el("span", { className: "pill pill-gold", text: profile.badge }));
+      if (profile.name) children.push(el("div", { className: "serif", style: "font-size:" + (isPrimary ? "22px" : "19px") + ";color:#f5f2eb;font-weight:700;", text: profile.name }));
+      if (profile.title) children.push(el("div", { style: "font-size:14px;color:#d6bd96;font-weight:600;", text: profile.title }));
+      if (profile.credentials) children.push(el("div", { style: "font-size:12px;color:#989082;", text: profile.credentials }));
+      if (profile.bio) children.push(el("p", { className: "muted-copy", style: "margin:4px 0 0;white-space:pre-line;", text: profile.bio }));
+      if (profile.quote) {
+        children.push(
           el("div", {
             style: "margin-top:6px;padding:12px 14px;border-left:3px solid #d6bd96;background:rgba(12,15,14,0.65);border-radius:8px;font-style:italic;color:#f5f2eb;font-size:13px;",
-            text: "“" + cfgA.founderQuote + "”"
+            text: "“" + profile.quote + "”"
           })
         );
       }
-      root.appendChild(el("div", { className: "card card-elevated", style: "gap:10px;" }, founderChildren));
+      return el("div", { className: "card card-elevated", style: "gap:10px;" }, children);
+    }
+
+    const hasFounder = cfgA.showFounder !== false && (cfgA.founderName || cfgA.founderBio || cfgA.founderImageUrl);
+    if (hasFounder) {
+      root.appendChild(
+        buildFounderProfileCard(
+          {
+            badge: cfgA.founderBadge,
+            name: cfgA.founderName,
+            title: cfgA.founderTitle,
+            credentials: cfgA.founderCredentials,
+            bio: cfgA.founderBio,
+            quote: cfgA.founderQuote,
+            imageUrl: cfgA.founderImageUrl
+          },
+          true
+        )
+      );
+    }
+
+    const visibleCoFounders = cfgA.showFounder !== false && Array.isArray(cfgA.coFounders)
+      ? cfgA.coFounders.filter((cf) => cf && (cf.name || cf.bio || cf.imageUrl))
+      : [];
+    if (visibleCoFounders.length) {
+      root.appendChild(
+        el("div", { className: "section-heading", style: "margin-top:6px;" }, [
+          el("div", { className: "eyebrow", text: "MILA LEADERSHIP" }),
+          el("h3", { className: "serif", style: "margin:0;", text: cfgA.coFoundersHeading || "Co-Founders & Founding Partners" })
+        ])
+      );
+      visibleCoFounders.forEach((cf) => {
+        root.appendChild(buildFounderProfileCard(cf, false));
+      });
     }
 
     if (cfgA.showBanner !== false) {

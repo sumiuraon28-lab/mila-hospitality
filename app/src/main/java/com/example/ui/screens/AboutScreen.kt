@@ -34,6 +34,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -41,6 +42,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.R
 import com.example.data.AboutPageConfig
+import com.example.data.FounderProfile
 import com.example.data.ImpactMetric
 import com.example.data.MilaCatalog
 import com.example.ui.components.GoldFilledButton
@@ -70,12 +72,22 @@ fun AboutUsScreen(
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
         val isWide = maxWidth >= 600.dp
         val heroBitmap = rememberRemoteOrDataBitmap(pageConfig.heroImageUrl)
-        val founderBitmap = rememberRemoteOrDataBitmap(pageConfig.founderImageUrl)
-        val hasFounderContent = pageConfig.showFounder && (
-            pageConfig.founderName.isNotBlank() ||
-                pageConfig.founderBio.isNotBlank() ||
-                founderBitmap != null
-            )
+        val primaryFounder = FounderProfile(
+            id = "primary_founder",
+            badge = pageConfig.founderBadge,
+            name = pageConfig.founderName,
+            title = pageConfig.founderTitle,
+            credentials = pageConfig.founderCredentials,
+            bio = pageConfig.founderBio,
+            quote = pageConfig.founderQuote,
+            imageUrl = pageConfig.founderImageUrl
+        )
+        val hasFounderContent = pageConfig.showFounder && primaryFounder.hasVisibleContent
+        val visibleCoFounders = if (pageConfig.showFounder) {
+            pageConfig.coFounders.filter { it.hasVisibleContent }
+        } else {
+            emptyList()
+        }
 
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
@@ -136,141 +148,64 @@ fun AboutUsScreen(
             }
 
             if (hasFounderContent) {
-                item {
-                    Card(
-                        colors = CardDefaults.cardColors(containerColor = MilaCharcoalElevated),
-                        border = BorderStroke(1.dp, MilaGoldMuted),
-                        shape = MaterialTheme.shapes.large,
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Column(
-                            modifier = Modifier.padding(20.dp),
-                            verticalArrangement = Arrangement.spacedBy(14.dp)
-                        ) {
-                            if (isWide && founderBitmap != null) {
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.spacedBy(18.dp),
-                                    verticalAlignment = Alignment.Top
-                                ) {
-                                    Image(
-                                        bitmap = founderBitmap,
-                                        contentDescription = pageConfig.founderName.ifBlank { "MILA Founder" },
-                                        contentScale = ContentScale.Crop,
-                                        alignment = Alignment.TopCenter,
-                                        modifier = Modifier
-                                            .size(width = 160.dp, height = 200.dp)
-                                            .clip(MaterialTheme.shapes.medium)
-                                            .border(1.dp, MilaGoldMuted, MaterialTheme.shapes.medium)
-                                    )
-                                    Column(
-                                        modifier = Modifier.weight(1f),
-                                        verticalArrangement = Arrangement.spacedBy(8.dp)
-                                    ) {
-                                        if (pageConfig.founderBadge.isNotBlank()) {
-                                            StatusPill(label = pageConfig.founderBadge, tone = StatusTone.GOLD)
-                                        }
-                                        if (pageConfig.founderName.isNotBlank()) {
-                                            Text(
-                                                text = pageConfig.founderName,
-                                                style = MaterialTheme.typography.headlineSmall.copy(
-                                                    color = MilaIvory,
-                                                    fontWeight = FontWeight.SemiBold
-                                                )
-                                            )
-                                        }
-                                        if (pageConfig.founderTitle.isNotBlank()) {
-                                            Text(
-                                                text = pageConfig.founderTitle,
-                                                style = MaterialTheme.typography.titleSmall.copy(color = MilaChampagneGold)
-                                            )
-                                        }
-                                        if (pageConfig.founderCredentials.isNotBlank()) {
-                                            Text(
-                                                text = pageConfig.founderCredentials,
-                                                style = MaterialTheme.typography.labelMedium.copy(color = MilaWarmStone)
-                                            )
-                                        }
-                                        if (pageConfig.founderBio.isNotBlank()) {
-                                            Text(
-                                                text = pageConfig.founderBio,
-                                                style = MaterialTheme.typography.bodyMedium.copy(color = MilaIvoryMuted)
-                                            )
-                                        }
-                                    }
-                                }
-                            } else {
-                                if (founderBitmap != null) {
-                                    Image(
-                                        bitmap = founderBitmap,
-                                        contentDescription = pageConfig.founderName.ifBlank { "MILA Founder" },
-                                        contentScale = ContentScale.Crop,
-                                        alignment = Alignment.TopCenter,
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .height(260.dp)
-                                            .clip(MaterialTheme.shapes.medium)
-                                            .border(1.dp, MilaGoldMuted, MaterialTheme.shapes.medium)
-                                    )
-                                }
-                                if (pageConfig.founderBadge.isNotBlank()) {
-                                    StatusPill(label = pageConfig.founderBadge, tone = StatusTone.GOLD)
-                                }
-                                if (pageConfig.founderName.isNotBlank()) {
-                                    Text(
-                                        text = pageConfig.founderName,
-                                        style = MaterialTheme.typography.headlineSmall.copy(
-                                            color = MilaIvory,
-                                            fontWeight = FontWeight.SemiBold
-                                        )
-                                    )
-                                }
-                                if (pageConfig.founderTitle.isNotBlank()) {
-                                    Text(
-                                        text = pageConfig.founderTitle,
-                                        style = MaterialTheme.typography.titleSmall.copy(color = MilaChampagneGold)
-                                    )
-                                }
-                                if (pageConfig.founderCredentials.isNotBlank()) {
-                                    Text(
-                                        text = pageConfig.founderCredentials,
-                                        style = MaterialTheme.typography.labelMedium.copy(color = MilaWarmStone)
-                                    )
-                                }
-                                if (pageConfig.founderBio.isNotBlank()) {
-                                    Text(
-                                        text = pageConfig.founderBio,
-                                        style = MaterialTheme.typography.bodyMedium.copy(color = MilaIvoryMuted)
-                                    )
-                                }
-                            }
+                item(key = "primary_founder_card") {
+                    FounderProfileCard(
+                        profile = primaryFounder,
+                        useHorizontalLayout = isWide,
+                        isPrimary = true,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("about_primary_founder_card")
+                    )
+                }
+            }
 
-                            if (pageConfig.founderQuote.isNotBlank()) {
-                                Row(
+            if (visibleCoFounders.isNotEmpty()) {
+                item(key = "cofounders_heading") {
+                    SectionHeading(
+                        eyebrow = "MILA Leadership",
+                        title = pageConfig.coFoundersHeading.ifBlank { "Co-Founders & Founding Partners" }
+                    )
+                }
+
+                if (isWide) {
+                    items(
+                        items = visibleCoFounders.chunked(2),
+                        key = { row -> row.joinToString("_") { it.id.ifBlank { it.name } } }
+                    ) { rowProfiles ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(16.dp),
+                            verticalAlignment = Alignment.Top
+                        ) {
+                            rowProfiles.forEachIndexed { idx, coFounder ->
+                                FounderProfileCard(
+                                    profile = coFounder,
+                                    useHorizontalLayout = false,
+                                    isPrimary = false,
                                     modifier = Modifier
-                                        .fillMaxWidth()
-                                        .clip(MaterialTheme.shapes.small)
-                                        .background(MilaCharcoalDeep)
-                                        .padding(14.dp),
-                                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                                ) {
-                                    Box(
-                                        modifier = Modifier
-                                            .width(3.dp)
-                                            .height(44.dp)
-                                            .background(MilaChampagneGold)
-                                    )
-                                    Text(
-                                        text = "“${pageConfig.founderQuote}”",
-                                        style = MaterialTheme.typography.bodyMedium.copy(
-                                            color = MilaIvory,
-                                            fontStyle = FontStyle.Italic
-                                        ),
-                                        modifier = Modifier.weight(1f)
-                                    )
-                                }
+                                        .weight(1f)
+                                        .testTag("about_cofounder_card_${coFounder.id.ifBlank { idx.toString() }}")
+                                )
+                            }
+                            if (rowProfiles.size == 1) {
+                                Spacer(modifier = Modifier.weight(1f))
                             }
                         }
+                    }
+                } else {
+                    items(
+                        items = visibleCoFounders,
+                        key = { cf -> cf.id.ifBlank { "${cf.name}_${cf.title}" } }
+                    ) { coFounder ->
+                        FounderProfileCard(
+                            profile = coFounder,
+                            useHorizontalLayout = false,
+                            isPrimary = false,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("about_cofounder_card_${coFounder.id}")
+                        )
                     }
                 }
             }
@@ -431,3 +366,156 @@ fun AboutUsScreen(
         }
     }
 }
+
+@Composable
+private fun FounderProfileCard(
+    profile: FounderProfile,
+    useHorizontalLayout: Boolean,
+    isPrimary: Boolean,
+    modifier: Modifier = Modifier
+) {
+    val portraitBitmap = rememberRemoteOrDataBitmap(profile.imageUrl)
+    val imageHeight = if (isPrimary) 260.dp else 220.dp
+    val nameStyle = if (isPrimary) {
+        MaterialTheme.typography.headlineSmall
+    } else {
+        MaterialTheme.typography.titleLarge
+    }
+
+    Card(
+        colors = CardDefaults.cardColors(containerColor = MilaCharcoalElevated),
+        border = BorderStroke(1.dp, MilaGoldMuted),
+        shape = MaterialTheme.shapes.large,
+        modifier = modifier
+    ) {
+        Column(
+            modifier = Modifier.padding(20.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            if (useHorizontalLayout && portraitBitmap != null) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(18.dp),
+                    verticalAlignment = Alignment.Top
+                ) {
+                    Image(
+                        bitmap = portraitBitmap,
+                        contentDescription = profile.name.ifBlank { if (isPrimary) "MILA Founder" else "MILA Co-Founder" },
+                        contentScale = ContentScale.Crop,
+                        alignment = Alignment.TopCenter,
+                        modifier = Modifier
+                            .size(width = 160.dp, height = 200.dp)
+                            .clip(MaterialTheme.shapes.medium)
+                            .border(1.dp, MilaGoldMuted, MaterialTheme.shapes.medium)
+                    )
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        if (profile.badge.isNotBlank()) {
+                            StatusPill(label = profile.badge, tone = StatusTone.GOLD)
+                        }
+                        if (profile.name.isNotBlank()) {
+                            Text(
+                                text = profile.name,
+                                style = nameStyle.copy(
+                                    color = MilaIvory,
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                            )
+                        }
+                        if (profile.title.isNotBlank()) {
+                            Text(
+                                text = profile.title,
+                                style = MaterialTheme.typography.titleSmall.copy(color = MilaChampagneGold)
+                            )
+                        }
+                        if (profile.credentials.isNotBlank()) {
+                            Text(
+                                text = profile.credentials,
+                                style = MaterialTheme.typography.labelMedium.copy(color = MilaWarmStone)
+                            )
+                        }
+                        if (profile.bio.isNotBlank()) {
+                            Text(
+                                text = profile.bio,
+                                style = MaterialTheme.typography.bodyMedium.copy(color = MilaIvoryMuted)
+                            )
+                        }
+                    }
+                }
+            } else {
+                if (portraitBitmap != null) {
+                    Image(
+                        bitmap = portraitBitmap,
+                        contentDescription = profile.name.ifBlank { if (isPrimary) "MILA Founder" else "MILA Co-Founder" },
+                        contentScale = ContentScale.Crop,
+                        alignment = Alignment.TopCenter,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(imageHeight)
+                            .clip(MaterialTheme.shapes.medium)
+                            .border(1.dp, MilaGoldMuted, MaterialTheme.shapes.medium)
+                    )
+                }
+                if (profile.badge.isNotBlank()) {
+                    StatusPill(label = profile.badge, tone = StatusTone.GOLD)
+                }
+                if (profile.name.isNotBlank()) {
+                    Text(
+                        text = profile.name,
+                        style = nameStyle.copy(
+                            color = MilaIvory,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    )
+                }
+                if (profile.title.isNotBlank()) {
+                    Text(
+                        text = profile.title,
+                        style = MaterialTheme.typography.titleSmall.copy(color = MilaChampagneGold)
+                    )
+                }
+                if (profile.credentials.isNotBlank()) {
+                    Text(
+                        text = profile.credentials,
+                        style = MaterialTheme.typography.labelMedium.copy(color = MilaWarmStone)
+                    )
+                }
+                if (profile.bio.isNotBlank()) {
+                    Text(
+                        text = profile.bio,
+                        style = MaterialTheme.typography.bodyMedium.copy(color = MilaIvoryMuted)
+                    )
+                }
+            }
+
+            if (profile.quote.isNotBlank()) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(MaterialTheme.shapes.small)
+                        .background(MilaCharcoalDeep)
+                        .padding(14.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .width(3.dp)
+                            .height(44.dp)
+                            .background(MilaChampagneGold)
+                    )
+                    Text(
+                        text = "“${profile.quote}”",
+                        style = MaterialTheme.typography.bodyMedium.copy(
+                            color = MilaIvory,
+                            fontStyle = FontStyle.Italic
+                        ),
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+            }
+        }
+    }
+}
+

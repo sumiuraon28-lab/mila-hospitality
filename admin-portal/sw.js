@@ -1,4 +1,4 @@
-const CACHE_NAME = "mila-admin-v20261223e";
+const CACHE_NAME = "mila-admin-v20261224b";
 
 self.addEventListener("install", (event) => {
   self.skipWaiting();

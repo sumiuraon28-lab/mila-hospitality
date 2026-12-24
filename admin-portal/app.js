@@ -6234,6 +6234,17 @@
     };
     container.appendChild(renderModuleHeader("Platform Settings", "Global operational switches for MILA Hospitality."));
 
+    // Load existing public status & festival config from website_content
+    const existingStatusRow = (state.data.pages || []).find(
+      (p) => String(p.page_key || "").toLowerCase() === "platform_status_config"
+    );
+    let existingStatusJson = {};
+    if (existingStatusRow && typeof existingStatusRow.body_copy === "string") {
+      try {
+        existingStatusJson = JSON.parse(existingStatusRow.body_copy) || {};
+      } catch (_) {}
+    }
+
     const fMaint = el("input", { type: "checkbox", checked: Boolean(s.maintenance_mode), disabled: !writable });
     const fClientReg = el("input", { type: "checkbox", checked: Boolean(s.allow_client_registrations), disabled: !writable });
     const fCandReg = el("input", { type: "checkbox", checked: Boolean(s.allow_candidate_registrations), disabled: !writable });
@@ -6241,6 +6252,52 @@
     const fSla = el("input", { type: "number", value: String(s.default_enquiry_sla_hours ?? 24), disabled: !writable });
     const fEmail = el("input", { value: s.support_email || "", disabled: !writable });
     const fRegions = el("input", { value: s.office_regions || "", disabled: !writable });
+
+    const fFestivalMode = el("select", { disabled: !writable }, [
+      el("option", { value: "AUTO", text: "Automatic by Calendar (Diwali, Christmas & New Year)" }),
+      el("option", { value: "OFF", text: "Off (Standard MILA Luxury Theme Only)" }),
+      el("option", { value: "CHRISTMAS", text: "Force / Preview Christmas Theme Now" }),
+      el("option", { value: "NEW_YEAR", text: "Force / Preview New Year Theme Now" }),
+      el("option", { value: "DIWALI", text: "Force / Preview Diwali Theme Now" })
+    ]);
+    fFestivalMode.value = String(existingStatusJson.festival_mode || "AUTO").toUpperCase();
+    const fFestivalHeadline = el("input", {
+      value: existingStatusJson.festival_custom_headline || "",
+      placeholder: "Optional custom greeting title (leave blank for automatic luxury greeting)",
+      disabled: !writable
+    });
+    const fFestivalMessage = el("textarea", {
+      value: existingStatusJson.festival_custom_message || "",
+      placeholder: "Optional custom festive message (leave blank for automatic luxury greeting)",
+      disabled: !writable
+    });
+
+    const syncPublicStatusConfig = async () => {
+      await apiFetch("/rest/v1/website_content?on_conflict=page_key", {
+        method: "POST",
+        headers: { Prefer: "resolution=merge-duplicates,return=minimal" },
+        body: JSON.stringify({
+          page_key: "platform_status_config",
+          page_title: "Platform Status Config",
+          eyebrow: fMaint.checked ? "MAINTENANCE" : "LIVE",
+          headline: fMaint.checked ? "Scheduled Maintenance" : "Operational",
+          subheadline: fEmail.value.trim(),
+          body_copy: JSON.stringify({
+            maintenance_mode: fMaint.checked,
+            allow_client_registrations: fClientReg.checked,
+            allow_candidate_registrations: fCandReg.checked,
+            support_email: fEmail.value.trim(),
+            office_regions: fRegions.value.trim(),
+            festival_mode: fFestivalMode.value || "AUTO",
+            festival_custom_headline: fFestivalHeadline.value.trim(),
+            festival_custom_message: fFestivalMessage.value.trim()
+          }),
+          hero_image_key: "hero_hotel",
+          cta_label: "Refresh",
+          published: true
+        })
+      });
+    };
 
     const card = el("div", { className: "record-card" }, [
       el("label", { className: "checkbox-row" }, [fMaint, "Maintenance Mode"]),
@@ -6271,29 +6328,9 @@
                   },
                   { module: "SETTINGS", action: "UPDATE", targetId: "platform", summary: "Updated platform settings" }
                 );
-                // Mirror public-safe maintenance/registration flags into website_content for the mobile app
+                // Mirror public-safe maintenance, registration, and festival theme flags into website_content
                 try {
-                  await apiFetch("/rest/v1/website_content?on_conflict=page_key", {
-                    method: "POST",
-                    headers: { Prefer: "resolution=merge-duplicates,return=minimal" },
-                    body: JSON.stringify({
-                      page_key: "platform_status_config",
-                      page_title: "Platform Status Config",
-                      eyebrow: fMaint.checked ? "MAINTENANCE" : "LIVE",
-                      headline: fMaint.checked ? "Scheduled Maintenance" : "Operational",
-                      subheadline: fEmail.value.trim(),
-                      body_copy: JSON.stringify({
-                        maintenance_mode: fMaint.checked,
-                        allow_client_registrations: fClientReg.checked,
-                        allow_candidate_registrations: fCandReg.checked,
-                        support_email: fEmail.value.trim(),
-                        office_regions: fRegions.value.trim()
-                      }),
-                      hero_image_key: "hero_hotel",
-                      cta_label: "Refresh",
-                      published: true
-                    })
-                  });
+                  await syncPublicStatusConfig();
                 } catch (_) {}
                 showToast("Platform settings saved.");
                 await refreshAllData(false);
@@ -6305,6 +6342,35 @@
         : null
     ]);
     container.appendChild(card);
+
+    const festivalCard = el("div", { className: "record-card" }, [
+      el("div", { className: "record-title", text: "Automatic Festival Themes (Diwali, Christmas & New Year)" }),
+      el("div", {
+        className: "record-body",
+        text: "Automatically activates luxury festive greetings and subtle animations on Android, iPhone, and Website during Diwali (2026–2035), Christmas (Dec 20–26), and New Year (Dec 27–Jan 5) in IST. Use override below to preview or pause anytime."
+      }),
+      buildFormField("Festival Theme Mode", fFestivalMode),
+      buildFormField("Custom Festive Headline (Optional)", fFestivalHeadline),
+      buildFormField("Custom Festive Message (Optional)", fFestivalMessage),
+      writable
+        ? el("button", {
+            className: "btn btn-gold",
+            type: "button",
+            text: "Save Festival Theme Settings",
+            onClick: async () => {
+              try {
+                await syncPublicStatusConfig();
+                await logAudit("SETTINGS", "UPDATE_FESTIVAL_THEME", "platform_status_config", `Set festival theme mode to ${fFestivalMode.value}`);
+                showToast("Festival theme settings saved live across Android, iPhone & Website!");
+                await refreshAllData(false);
+              } catch (err) {
+                showToast(err.message || "Could not save festival theme settings.");
+              }
+            }
+          })
+        : null
+    ]);
+    container.appendChild(festivalCard);
 
     if (writable) {
       const migrateBtn = el("button", {
