@@ -913,6 +913,75 @@
       renderRegions();
     }
 
+    const aboutCfgRow = pages.find((p) => String(p.page_key || "").toLowerCase() === "page_cfg_about");
+    if (aboutCfgRow) {
+      const heroImg = document.getElementById("about-hero-img");
+      const eyebrowEl = document.getElementById("about-eyebrow");
+      const titleEl = document.getElementById("about-title");
+      const descEl = document.getElementById("about-desc");
+      if (heroImg && isSafeImage(aboutCfgRow.hero_image_url)) heroImg.src = String(aboutCfgRow.hero_image_url).trim();
+      if (eyebrowEl && aboutCfgRow.eyebrow) eyebrowEl.textContent = String(aboutCfgRow.eyebrow).trim();
+      if (titleEl && aboutCfgRow.headline) titleEl.textContent = String(aboutCfgRow.headline).trim();
+      if (descEl && aboutCfgRow.subheadline) descEl.textContent = String(aboutCfgRow.subheadline).trim();
+
+      if (typeof aboutCfgRow.body_copy === "string" && aboutCfgRow.body_copy.trim().startsWith("{")) {
+        try {
+          const parsed = JSON.parse(aboutCfgRow.body_copy);
+          const badgeTitle = document.getElementById("about-badge-title");
+          const badgeBody = document.getElementById("about-badge-body");
+          if (badgeTitle && parsed.bannerTitle) badgeTitle.textContent = String(parsed.bannerTitle).trim();
+          if (badgeBody && parsed.bannerBody) badgeBody.textContent = String(parsed.bannerBody).trim();
+
+          const founderHost = document.getElementById("founder-spotlight-host");
+          if (founderHost) {
+            clear(founderHost);
+            const showFounder = parsed.showFounder !== false;
+            const fName = String(parsed.founderName || "").trim();
+            const fBadge = String(parsed.founderBadge || "FOUNDER & MANAGING PARTNER").trim();
+            const fTitle = String(parsed.founderTitle || "").trim();
+            const fCreds = String(parsed.founderCredentials || "").trim();
+            const fBio = String(parsed.founderBio || "").trim();
+            const fQuote = String(parsed.founderQuote || "").trim();
+            const fImg = isSafeImage(parsed.founderImageUrl) ? String(parsed.founderImageUrl).trim() : "";
+
+            if (showFounder && (fName || fBio || fImg)) {
+              const photoCol = fImg
+                ? el("div", { className: "founder-photo-wrap" }, [
+                    el("img", {
+                      src: fImg,
+                      alt: fName || "MILA Hospitality Founder",
+                      className: "founder-photo",
+                      loading: "lazy"
+                    })
+                  ])
+                : null;
+
+              const copyCol = el("div", { className: "founder-copy" }, [
+                fBadge ? el("div", { className: "eyebrow", text: fBadge }) : null,
+                fName ? el("h3", { className: "founder-name", text: fName }) : null,
+                fTitle ? el("div", { className: "founder-role", text: fTitle }) : null,
+                fCreds ? el("div", { className: "founder-creds", text: fCreds }) : null,
+                fBio ? el("p", { className: "founder-bio", text: fBio }) : null,
+                fQuote ? el("blockquote", { className: "founder-quote", text: "“" + fQuote + "”" }) : null
+              ]);
+
+              founderHost.appendChild(
+                el("article", { className: photoCol ? "founder-card" : "founder-card founder-card-no-photo" }, [
+                  photoCol,
+                  copyCol
+                ])
+              );
+              founderHost.hidden = false;
+            } else {
+              founderHost.hidden = true;
+            }
+          }
+        } catch {
+          // Ignore malformed JSON
+        }
+      }
+    }
+
     const bannerRow = pages.find((p) => String(p.page_key || "").toLowerCase().startsWith("banner_"));
     if (bannerRow) {
       const bar = document.getElementById("live-announcement");

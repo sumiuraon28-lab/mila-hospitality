@@ -42,7 +42,7 @@
     href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
     rel="stylesheet"
   />
-  <link rel="stylesheet" href="./website/styles.css?v=20261218a" />
+  <link rel="stylesheet" href="./website/styles.css?v=20261223e" />
   <script type="application/ld+json">
     {
       "@context": "https://schema.org",
@@ -406,17 +406,17 @@
     <section class="section" id="about">
       <div class="container about-grid">
         <div class="about-media reveal">
-          <img src="./assets/palace-resort.jpg" alt="Luxury heritage hospitality property advised by MILA" loading="lazy" />
+          <img id="about-hero-img" src="./assets/palace-resort.jpg" alt="Luxury heritage hospitality property advised by MILA" loading="lazy" />
           <div class="about-badge-card">
-            <strong>Three Integrated Divisions • One Advisory Standard</strong>
-            <p>Uniting pre-opening discipline, specialist mixology, and executive talent across India.</p>
+            <strong id="about-badge-title">Three Integrated Divisions • One Advisory Standard</strong>
+            <p id="about-badge-body">Uniting pre-opening discipline, specialist mixology, and executive talent across India.</p>
           </div>
         </div>
 
         <div class="reveal">
-          <div class="eyebrow">About MILA Hospitality Consultant</div>
-          <h2 class="section-title">International Consulting Rigor Tailored for Indian Hospitality</h2>
-          <p class="section-desc">
+          <div class="eyebrow" id="about-eyebrow">About MILA Hospitality Consultant</div>
+          <h2 class="section-title" id="about-title">International Consulting Rigor Tailored for Indian Hospitality</h2>
+          <p class="section-desc" id="about-desc">
             Built on 15+ years of operational leadership, MILA partners with hotel owners, heritage palace trusts,
             restaurateurs, and hospitality investors from initial concept blueprint to profitable daily execution.
           </p>
@@ -439,6 +439,9 @@
           <a href="#contact" class="btn btn-gold">Speak With a Senior Partner</a>
         </div>
       </div>
+
+      <!-- Live Founder / Managing Partner Spotlight (hydrated from Admin Portal -> About Us) -->
+      <div class="container" id="founder-spotlight-host" hidden></div>
     </section>
 
     <!-- The MILA Mandate Blueprint (4-Stage Delivery Process) -->
@@ -1361,7 +1364,7 @@
   </div>
 
   <script src="./website/config.js"></script>
-  <script src="./website/app.js?v=20261218a"></script>
+  <script src="./website/app.js?v=20261223e"></script>
   <script src="./website/visitor-ping.js?v=20261204a" defer></script>
 </body>
 </html>
