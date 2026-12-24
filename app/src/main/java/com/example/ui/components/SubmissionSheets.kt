@@ -86,46 +86,54 @@ fun ConsultationRequestSheet(
     onSubmit: (ConsultationInquiry) -> Unit,
     clientProfile: ClientProfile? = null,
     supabaseSession: SupabaseSession? = null,
+    supabaseCandidateSession: SupabaseCandidateSession? = null,
     scrollable: Boolean = true
 ) {
     var selectedService by remember(initialServiceType) { mutableStateOf(initialServiceType) }
-    var propertyName by remember(clientProfile, supabaseSession) {
+    var propertyName by remember(clientProfile, supabaseSession, supabaseCandidateSession) {
         mutableStateOf(
             clientProfile?.companyName?.takeIf { it.isNotBlank() }
                 ?: supabaseSession?.metadata?.companyName
                     ?.takeIf { it.isNotBlank() && !it.equals("MILA Hospitality Member", ignoreCase = true) }
+                ?: supabaseCandidateSession?.profile?.currentEmployer
+                    ?.takeIf { it.isNotBlank() }
                     .orEmpty()
         )
     }
-    var city by remember(clientProfile, supabaseSession) {
+    var city by remember(clientProfile, supabaseSession, supabaseCandidateSession) {
         mutableStateOf(
             clientProfile?.city?.takeIf { it.isNotBlank() }
                 ?: supabaseSession?.metadata?.city
                     ?.takeIf { it.isNotBlank() && !it.equals("India", ignoreCase = true) }
+                ?: supabaseCandidateSession?.profile?.location
+                    ?.takeIf { it.isNotBlank() }
                     .orEmpty()
         )
     }
     var scaleSummary by remember { mutableStateOf("") }
-    var contactName by remember(currentUser, clientProfile, supabaseSession) {
+    var contactName by remember(currentUser, clientProfile, supabaseSession, supabaseCandidateSession) {
         mutableStateOf(
             clientProfile?.fullName?.takeIf { it.isNotBlank() }
                 ?: supabaseSession?.metadata?.fullName
                     ?.takeIf { it.isNotBlank() && !it.equals("MILA Guest", ignoreCase = true) }
+                ?: supabaseCandidateSession?.profile?.fullName?.takeIf { it.isNotBlank() }
                 ?: currentUser?.displayName.orEmpty()
         )
     }
-    var contactEmail by remember(currentUser, clientProfile, supabaseSession) {
+    var contactEmail by remember(currentUser, clientProfile, supabaseSession, supabaseCandidateSession) {
         mutableStateOf(
             clientProfile?.email?.takeIf { it.isNotBlank() }
                 ?: supabaseSession?.email
                     ?.takeIf { it.isNotBlank() && !it.endsWith("@phone.mila.local", ignoreCase = true) }
+                ?: supabaseCandidateSession?.email?.takeIf { it.isNotBlank() }
                 ?: currentUser?.email.orEmpty()
         )
     }
-    var contactPhone by remember(clientProfile, supabaseSession) {
+    var contactPhone by remember(clientProfile, supabaseSession, supabaseCandidateSession) {
         mutableStateOf(
             clientProfile?.mobileNumber?.takeIf { it.isNotBlank() }
-                ?: supabaseSession?.metadata?.mobileNumber.orEmpty()
+                ?: supabaseSession?.metadata?.mobileNumber?.takeIf { it.isNotBlank() }
+                ?: supabaseCandidateSession?.profile?.mobileNumber.orEmpty()
         )
     }
     var briefNotes by remember { mutableStateOf("") }
@@ -161,7 +169,7 @@ fun ConsultationRequestSheet(
             style = MaterialTheme.typography.bodyMedium.copy(color = MilaIvoryMuted)
         )
 
-        if (currentUser == null && supabaseSession == null) {
+        if (currentUser == null && supabaseSession == null && supabaseCandidateSession == null) {
             AuthGateCard(
                 title = "Sign In to Submit Your Enquiry",
                 subtitle = "Sign in with Google or your MILA Client account to select your service category and submit your business requirements securely.",

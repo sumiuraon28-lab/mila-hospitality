@@ -47,6 +47,24 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
+private enum class AdminRefreshScope {
+    ALL,
+    CLIENTS,
+    INQUIRIES,
+    SERVICES,
+    CATEGORIES,
+    VACANCIES,
+    CANDIDATES,
+    APPLICATIONS,
+    NOTIFICATIONS,
+    SITE_PAGES,
+    PORTFOLIO,
+    TESTIMONIALS,
+    TEAM,
+    ADMINS,
+    SETTINGS
+}
+
 class AdminViewModel(
     private val adminRepository: AdminRepository? = null,
     private val cmsRepository: AdminCmsRepository? = null,
@@ -261,95 +279,150 @@ class AdminViewModel(
     fun refreshData() {
         val supaSession = supabaseAdminSession
         if (supaSession != null) {
-            refreshSupabaseAdminData(showSuccessToast = true)
+            refreshSupabaseAdminData(scope = AdminRefreshScope.ALL, showSuccessToast = true)
         } else {
             _feedback.value = "Live data is synchronized in real time."
         }
     }
 
-    private fun refreshSupabaseAdminData(showSuccessToast: Boolean = false) {
-        val session = supabaseAdminSession ?: return
-        val token = session.accessToken
-        val role = session.admin.resolvedRole
+    private fun isSessionExpiredError(error: Throwable?): Boolean {
+        val msg = error?.localizedMessage?.lowercase().orEmpty()
+        return msg.contains("jwt expired") ||
+            msg.contains("invalid jwt") ||
+            msg.contains("invalid claim") ||
+            msg.contains("(401)") ||
+            msg.contains("http 401")
+    }
+
+    private suspend fun ensureFreshAdminSession(forceRotate: Boolean = false): SupabaseAdminSession? {
+        val current = supabaseAdminSession ?: return null
+        if (!forceRotate && !current.needsRefresh()) return current
+        if (current.refreshToken.isBlank()) return current
+        val refreshed = supabaseAdminRepository.refreshAdminSession(current).getOrNull()
+        if (refreshed != null) {
+            supabaseAdminSession = refreshed
+            return refreshed
+        }
+        return current
+    }
+
+    private fun refreshSupabaseAdminData(
+        scope: AdminRefreshScope = AdminRefreshScope.ALL,
+        showSuccessToast: Boolean = false,
+        allowRetryOnExpiry: Boolean = true
+    ) {
+        if (supabaseAdminSession == null) return
 
         viewModelScope.launch {
             _isBusy.value = true
             try {
+                val session = ensureFreshAdminSession() ?: return@launch
+                val token = session.accessToken
+                val role = session.admin.resolvedRole
+                val all = scope == AdminRefreshScope.ALL
+
+                val failures = mutableListOf<Throwable>()
+                fun <T> Result<T>.collectResult(onOk: (T) -> Unit) {
+                    onSuccess(onOk).onFailure { failures += it }
+                }
+
                 coroutineScope {
                     val logsDef = async { supabaseAdminRepository.fetchActivityLogs(token) }
-                    val clientsDef = if (role == AdminRole.SUPER_ADMIN || role == AdminRole.REPORTING_ADMIN) {
+                    val clientsDef = if ((all || scope == AdminRefreshScope.CLIENTS) && (role == AdminRole.SUPER_ADMIN || role == AdminRole.REPORTING_ADMIN)) {
                         async { supabaseAdminRepository.fetchClients(token) }
                     } else null
-                    val adminsDef = if (role == AdminRole.SUPER_ADMIN || role == AdminRole.REPORTING_ADMIN) {
+                    val adminsDef = if ((all || scope == AdminRefreshScope.ADMINS) && (role == AdminRole.SUPER_ADMIN || role == AdminRole.REPORTING_ADMIN)) {
                         async { supabaseAdminRepository.fetchAdminUsers(token) }
                     } else null
-                    val settingsDef = if (role == AdminRole.SUPER_ADMIN || role == AdminRole.REPORTING_ADMIN) {
+                    val settingsDef = if ((all || scope == AdminRefreshScope.SETTINGS) && (role == AdminRole.SUPER_ADMIN || role == AdminRole.REPORTING_ADMIN)) {
                         async { supabaseAdminRepository.fetchPlatformSettings(token) }
                     } else null
-                    val invitesDef = if (role == AdminRole.SUPER_ADMIN) {
+                    val invitesDef = if ((all || scope == AdminRefreshScope.ADMINS) && role == AdminRole.SUPER_ADMIN) {
                         async { supabaseAdminRepository.fetchAdminInvites(token) }
                     } else null
-                    val inquiriesDef = if (role == AdminRole.SUPER_ADMIN || role == AdminRole.REPORTING_ADMIN || role == AdminRole.CONSULTANT) {
+                    val inquiriesDef = if ((all || scope == AdminRefreshScope.INQUIRIES) && (role == AdminRole.SUPER_ADMIN || role == AdminRole.REPORTING_ADMIN || role == AdminRole.CONSULTANT)) {
                         async { supabaseAdminRepository.fetchInquiries(token) }
                     } else null
-                    val vacanciesDef = if (role == AdminRole.SUPER_ADMIN || role == AdminRole.RECRUITMENT_ADMIN || role == AdminRole.REPORTING_ADMIN) {
+                    val vacanciesDef = if ((all || scope == AdminRefreshScope.VACANCIES) && (role == AdminRole.SUPER_ADMIN || role == AdminRole.RECRUITMENT_ADMIN || role == AdminRole.REPORTING_ADMIN)) {
                         async { supabaseAdminRepository.fetchVacancies(token) }
                     } else null
-                    val candidatesDef = if (role == AdminRole.SUPER_ADMIN || role == AdminRole.RECRUITMENT_ADMIN || role == AdminRole.REPORTING_ADMIN) {
+                    val candidatesDef = if ((all || scope == AdminRefreshScope.CANDIDATES) && (role == AdminRole.SUPER_ADMIN || role == AdminRole.RECRUITMENT_ADMIN || role == AdminRole.REPORTING_ADMIN)) {
                         async { supabaseAdminRepository.fetchCandidates(token) }
                     } else null
-                    val appsDef = if (role == AdminRole.SUPER_ADMIN || role == AdminRole.RECRUITMENT_ADMIN || role == AdminRole.REPORTING_ADMIN) {
+                    val appsDef = if ((all || scope == AdminRefreshScope.APPLICATIONS) && (role == AdminRole.SUPER_ADMIN || role == AdminRole.RECRUITMENT_ADMIN || role == AdminRole.REPORTING_ADMIN)) {
                         async { supabaseAdminRepository.fetchApplications(token) }
                     } else null
-                    val notifDef = if (role == AdminRole.SUPER_ADMIN || role == AdminRole.RECRUITMENT_ADMIN || role == AdminRole.REPORTING_ADMIN) {
+                    val notifDef = if ((all || scope == AdminRefreshScope.NOTIFICATIONS || scope == AdminRefreshScope.VACANCIES || scope == AdminRefreshScope.APPLICATIONS) && (role == AdminRole.SUPER_ADMIN || role == AdminRole.RECRUITMENT_ADMIN || role == AdminRole.REPORTING_ADMIN)) {
                         async { supabaseAdminRepository.fetchNotifications(token) }
                     } else null
-                    val notifCtrlDef = if (role == AdminRole.SUPER_ADMIN || role == AdminRole.RECRUITMENT_ADMIN || role == AdminRole.REPORTING_ADMIN) {
+                    val notifCtrlDef = if ((all || scope == AdminRefreshScope.NOTIFICATIONS) && (role == AdminRole.SUPER_ADMIN || role == AdminRole.RECRUITMENT_ADMIN || role == AdminRole.REPORTING_ADMIN)) {
                         async { supabaseAdminRepository.fetchNotificationControls(token) }
                     } else null
-                    val tokensDef = if (role == AdminRole.SUPER_ADMIN || role == AdminRole.RECRUITMENT_ADMIN || role == AdminRole.REPORTING_ADMIN) {
+                    val tokensDef = if ((all || scope == AdminRefreshScope.NOTIFICATIONS) && (role == AdminRole.SUPER_ADMIN || role == AdminRole.RECRUITMENT_ADMIN || role == AdminRole.REPORTING_ADMIN)) {
                         async { supabaseAdminRepository.fetchDeviceTokens(token) }
                     } else null
-                    val servicesDef = if (role == AdminRole.SUPER_ADMIN || role == AdminRole.CONTENT_ADMIN || role == AdminRole.REPORTING_ADMIN) {
+                    val servicesDef = if ((all || scope == AdminRefreshScope.SERVICES) && (role == AdminRole.SUPER_ADMIN || role == AdminRole.CONTENT_ADMIN || role == AdminRole.REPORTING_ADMIN)) {
                         async { supabaseAdminRepository.fetchServices(token) }
                     } else null
-                    val catsDef = if (role == AdminRole.SUPER_ADMIN || role == AdminRole.CONTENT_ADMIN || role == AdminRole.REPORTING_ADMIN) {
+                    val catsDef = if ((all || scope == AdminRefreshScope.CATEGORIES) && (role == AdminRole.SUPER_ADMIN || role == AdminRole.CONTENT_ADMIN || role == AdminRole.REPORTING_ADMIN)) {
                         async { supabaseAdminRepository.fetchCategories(token) }
                     } else null
-                    val pagesDef = if (role == AdminRole.SUPER_ADMIN || role == AdminRole.CONTENT_ADMIN || role == AdminRole.REPORTING_ADMIN) {
+                    val pagesDef = if ((all || scope == AdminRefreshScope.SITE_PAGES) && (role == AdminRole.SUPER_ADMIN || role == AdminRole.CONTENT_ADMIN || role == AdminRole.REPORTING_ADMIN)) {
                         async { supabaseAdminRepository.fetchSitePages(token) }
                     } else null
-                    val portfolioDef = if (role == AdminRole.SUPER_ADMIN || role == AdminRole.CONTENT_ADMIN || role == AdminRole.REPORTING_ADMIN) {
+                    val portfolioDef = if ((all || scope == AdminRefreshScope.PORTFOLIO) && (role == AdminRole.SUPER_ADMIN || role == AdminRole.CONTENT_ADMIN || role == AdminRole.REPORTING_ADMIN)) {
                         async { supabaseAdminRepository.fetchPortfolioItems(token) }
                     } else null
-                    val testDef = if (role == AdminRole.SUPER_ADMIN || role == AdminRole.CONTENT_ADMIN || role == AdminRole.REPORTING_ADMIN) {
+                    val testDef = if ((all || scope == AdminRefreshScope.TESTIMONIALS) && (role == AdminRole.SUPER_ADMIN || role == AdminRole.CONTENT_ADMIN || role == AdminRole.REPORTING_ADMIN)) {
                         async { supabaseAdminRepository.fetchTestimonials(token) }
                     } else null
-                    val teamDef = if (role == AdminRole.SUPER_ADMIN || role == AdminRole.CONTENT_ADMIN || role == AdminRole.REPORTING_ADMIN) {
+                    val teamDef = if ((all || scope == AdminRefreshScope.TEAM) && (role == AdminRole.SUPER_ADMIN || role == AdminRole.CONTENT_ADMIN || role == AdminRole.REPORTING_ADMIN)) {
                         async { supabaseAdminRepository.fetchTeamMembers(token) }
                     } else null
 
-                    logsDef.await().onSuccess { _activityLogs.value = it }
-                    clientsDef?.await()?.onSuccess { _clients.value = it }
-                    adminsDef?.await()?.onSuccess { _adminUsers.value = it }
-                    settingsDef?.await()?.onSuccess { s -> if (s != null) _settings.value = s }
-                    invitesDef?.await()?.onSuccess { _adminInvites.value = it }
-                    inquiriesDef?.await()?.onSuccess { _inquiries.value = it }
-                    vacanciesDef?.await()?.onSuccess { _vacancies.value = it }
-                    candidatesDef?.await()?.onSuccess { _candidates.value = it }
-                    appsDef?.await()?.onSuccess { _applications.value = it }
-                    notifDef?.await()?.onSuccess { _notifications.value = it }
-                    notifCtrlDef?.await()?.onSuccess { c -> if (c != null) _notificationControls.value = c }
-                    tokensDef?.await()?.onSuccess { _deviceTokens.value = it }
-                    servicesDef?.await()?.onSuccess { _services.value = it }
-                    catsDef?.await()?.onSuccess { _categories.value = it }
-                    pagesDef?.await()?.onSuccess { _sitePages.value = it }
-                    portfolioDef?.await()?.onSuccess { _portfolioItems.value = it }
-                    testDef?.await()?.onSuccess { _testimonials.value = it }
-                    teamDef?.await()?.onSuccess { _teamMembers.value = it }
+                    logsDef.await().collectResult { _activityLogs.value = it }
+                    clientsDef?.await()?.collectResult { _clients.value = it }
+                    adminsDef?.await()?.collectResult { _adminUsers.value = it }
+                    settingsDef?.await()?.collectResult { s -> if (s != null) _settings.value = s }
+                    invitesDef?.await()?.collectResult { _adminInvites.value = it }
+                    inquiriesDef?.await()?.collectResult { _inquiries.value = it }
+                    vacanciesDef?.await()?.collectResult { _vacancies.value = it }
+                    candidatesDef?.await()?.collectResult { _candidates.value = it }
+                    appsDef?.await()?.collectResult { _applications.value = it }
+                    notifDef?.await()?.collectResult { _notifications.value = it }
+                    notifCtrlDef?.await()?.collectResult { c -> if (c != null) _notificationControls.value = c }
+                    tokensDef?.await()?.collectResult { _deviceTokens.value = it }
+                    servicesDef?.await()?.collectResult { _services.value = it }
+                    catsDef?.await()?.collectResult { _categories.value = it }
+                    pagesDef?.await()?.collectResult { _sitePages.value = it }
+                    portfolioDef?.await()?.collectResult { _portfolioItems.value = it }
+                    testDef?.await()?.collectResult { _testimonials.value = it }
+                    teamDef?.await()?.collectResult { _teamMembers.value = it }
                 }
-                if (showSuccessToast) {
-                    _feedback.value = "Dashboard refreshed with latest live records."
+
+                val expiredError = failures.firstOrNull { isSessionExpiredError(it) }
+                if (expiredError != null) {
+                    if (allowRetryOnExpiry && session.refreshToken.isNotBlank()) {
+                        val rotated = supabaseAdminRepository.refreshAdminSession(session).getOrNull()
+                        if (rotated != null) {
+                            supabaseAdminSession = rotated
+                            _isBusy.value = false
+                            refreshSupabaseAdminData(
+                                scope = scope,
+                                showSuccessToast = showSuccessToast,
+                                allowRetryOnExpiry = false
+                            )
+                            return@launch
+                        }
+                    }
+                    _feedback.value = "Your admin session expired. Please sign in again."
+                    clearSupabaseAdminSession()
+                } else if (showSuccessToast) {
+                    _feedback.value = if (failures.isEmpty()) {
+                        "Dashboard refreshed with latest live records."
+                    } else {
+                        "Some admin sections could not refresh (${failures.first().localizedMessage ?: "network error"}). Please try again."
+                    }
                 }
             } finally {
                 _isBusy.value = false
@@ -439,22 +512,38 @@ class AdminViewModel(
 
     private fun launchDualMutation(
         successMsg: String,
+        refreshScope: AdminRefreshScope = AdminRefreshScope.ALL,
         supabaseAction: suspend (SupabaseAdminSession) -> Result<Unit>,
         firestoreAction: suspend (AdminUser) -> Result<Unit>
     ) {
         val actor = currentActor() ?: return
-        val supaSession = supabaseAdminSession
         viewModelScope.launch {
             _isBusy.value = true
-            val res = if (supaSession != null) {
+            var supaSession = ensureFreshAdminSession()
+            var res = if (supaSession != null) {
                 supabaseAction(supaSession)
             } else {
                 firestoreAction(actor)
             }
+            var err = res.exceptionOrNull()
+            if (err != null && isSessionExpiredError(err) && supaSession != null && supaSession.refreshToken.isNotBlank()) {
+                val rotated = supabaseAdminRepository.refreshAdminSession(supaSession).getOrNull()
+                if (rotated != null) {
+                    supabaseAdminSession = rotated
+                    supaSession = rotated
+                    res = supabaseAction(rotated)
+                    err = res.exceptionOrNull()
+                }
+            }
             _isBusy.value = false
-            _feedback.value = if (res.isSuccess) successMsg else (res.exceptionOrNull()?.message ?: "Operation failed.")
+            if (err != null && isSessionExpiredError(err)) {
+                _feedback.value = "Your admin session expired. Please sign in again."
+                clearSupabaseAdminSession()
+                return@launch
+            }
+            _feedback.value = if (res.isSuccess) successMsg else (err?.message ?: "Operation failed.")
             if (res.isSuccess && supaSession != null) {
-                refreshSupabaseAdminData()
+                refreshSupabaseAdminData(scope = refreshScope)
             }
         }
     }
@@ -464,12 +553,14 @@ class AdminViewModel(
 
     fun updateClient(client: ClientProfile) = launchDualMutation(
         successMsg = "Updated ${client.companyName}.",
+        refreshScope = AdminRefreshScope.CLIENTS,
         supabaseAction = { supabaseAdminRepository.updateClient(it, client) },
         firestoreAction = { adminRepository?.updateClientProfileAdmin(it, client) ?: missingBackend() }
     )
 
     fun deleteClient(client: ClientProfile) = launchDualMutation(
         successMsg = "Removed client record.",
+        refreshScope = AdminRefreshScope.CLIENTS,
         supabaseAction = { supabaseAdminRepository.deleteClient(it, client) },
         firestoreAction = { adminRepository?.deleteClientProfileAdmin(it, client) ?: missingBackend() }
     )
@@ -481,36 +572,42 @@ class AdminViewModel(
         consultant: AdminUser?
     ) = launchDualMutation(
         successMsg = "Updated enquiry ${inquiry.propertyName}.",
+        refreshScope = AdminRefreshScope.INQUIRIES,
         supabaseAction = { supabaseAdminRepository.updateInquiry(it, inquiry, status, notes, consultant) },
         firestoreAction = { adminRepository?.updateInquiryAdmin(it, inquiry, status, notes, consultant) ?: missingBackend() }
     )
 
     fun deleteInquiry(inquiry: ConsultationInquiry) = launchDualMutation(
         successMsg = "Deleted enquiry.",
+        refreshScope = AdminRefreshScope.INQUIRIES,
         supabaseAction = { supabaseAdminRepository.deleteInquiry(it, inquiry) },
         firestoreAction = { adminRepository?.deleteInquiryAdmin(it, inquiry) ?: missingBackend() }
     )
 
     fun saveService(service: ServiceOffering) = launchDualMutation(
         successMsg = "Saved service ${service.title}.",
+        refreshScope = AdminRefreshScope.SERVICES,
         supabaseAction = { supabaseAdminRepository.saveService(it, service) },
         firestoreAction = { cmsRepository?.saveService(it, service) ?: missingBackend() }
     )
 
     fun deleteService(service: ServiceOffering) = launchDualMutation(
         successMsg = "Deleted service ${service.title}.",
+        refreshScope = AdminRefreshScope.SERVICES,
         supabaseAction = { supabaseAdminRepository.deleteService(it, service) },
         firestoreAction = { cmsRepository?.deleteService(it, service) ?: missingBackend() }
     )
 
     fun saveCategory(cat: ServiceCategoryRecord) = launchDualMutation(
         successMsg = "Saved category ${cat.title}.",
+        refreshScope = AdminRefreshScope.CATEGORIES,
         supabaseAction = { supabaseAdminRepository.saveCategory(it, cat) },
         firestoreAction = { cmsRepository?.saveCategory(it, cat) ?: missingBackend() }
     )
 
     fun deleteCategory(cat: ServiceCategoryRecord) = launchDualMutation(
         successMsg = "Deleted category.",
+        refreshScope = AdminRefreshScope.CATEGORIES,
         supabaseAction = { supabaseAdminRepository.deleteCategory(it, cat) },
         firestoreAction = { cmsRepository?.deleteCategory(it, cat) ?: missingBackend() }
     )
@@ -548,7 +645,7 @@ class AdminViewModel(
                 }
                 _isBusy.value = false
                 _feedback.value = autoMsg
-                refreshSupabaseAdminData()
+                refreshSupabaseAdminData(scope = AdminRefreshScope.VACANCIES)
             }
             return
         }
@@ -616,7 +713,7 @@ class AdminViewModel(
                 }
                 _isBusy.value = false
                 _feedback.value = "Notified ${eligible.size} eligible candidate(s) for ${vacancy.title} (${evaluated.size - eligible.size} excluded)."
-                refreshSupabaseAdminData()
+                refreshSupabaseAdminData(scope = AdminRefreshScope.NOTIFICATIONS)
             }
             return
         }
@@ -650,36 +747,42 @@ class AdminViewModel(
 
     fun saveNotificationControls(controls: NotificationControlSettings) = launchDualMutation(
         successMsg = "Saved notification channel & matching controls.",
+        refreshScope = AdminRefreshScope.NOTIFICATIONS,
         supabaseAction = { supabaseAdminRepository.saveNotificationControls(it, controls) },
         firestoreAction = { notificationRepository?.saveControls(it, controls) ?: missingBackend() }
     )
 
     fun deleteVacancy(vacancy: JobVacancyRecord) = launchDualMutation(
         successMsg = "Deleted vacancy.",
+        refreshScope = AdminRefreshScope.VACANCIES,
         supabaseAction = { supabaseAdminRepository.deleteVacancy(it, vacancy) },
         firestoreAction = { cmsRepository?.deleteVacancy(it, vacancy) ?: missingBackend() }
     )
 
     fun updateCandidate(candidate: CandidateProfile) = launchDualMutation(
         successMsg = "Updated candidate ${candidate.fullName}.",
+        refreshScope = AdminRefreshScope.CANDIDATES,
         supabaseAction = { supabaseAdminRepository.updateCandidate(it, candidate) },
         firestoreAction = { adminRepository?.updateCandidateProfileAdmin(it, candidate) ?: missingBackend() }
     )
 
     fun deleteCandidate(candidate: CandidateProfile) = launchDualMutation(
         successMsg = "Deleted candidate ${candidate.fullName}.",
+        refreshScope = AdminRefreshScope.CANDIDATES,
         supabaseAction = { supabaseAdminRepository.deleteCandidate(it, candidate) },
         firestoreAction = { adminRepository?.deleteCandidateProfileAdmin(it, candidate) ?: missingBackend() }
     )
 
     fun toggleCandidateAlerts(candidate: CandidateProfile) = launchDualMutation(
         successMsg = "Updated alert preference for ${candidate.fullName}.",
+        refreshScope = AdminRefreshScope.CANDIDATES,
         supabaseAction = { supabaseAdminRepository.toggleCandidateAlerts(it, candidate) },
         firestoreAction = { adminRepository?.toggleCandidateAlertsAdmin(it, candidate) ?: missingBackend() }
     )
 
     fun clearCandidateCv(candidate: CandidateProfile) = launchDualMutation(
         successMsg = "Cleared CV vault record for ${candidate.fullName}.",
+        refreshScope = AdminRefreshScope.CANDIDATES,
         supabaseAction = { supabaseAdminRepository.clearCandidateCv(it, candidate) },
         firestoreAction = { adminRepository?.removeCandidateCvAdmin(it, candidate) ?: missingBackend() }
     )
@@ -762,6 +865,7 @@ class AdminViewModel(
         supabaseAccessToken: String? = null
     ) = launchDualMutation(
         successMsg = "Updated application to ${status.label}.",
+        refreshScope = AdminRefreshScope.APPLICATIONS,
         supabaseAction = {
             val shouldNotify = notifyCandidate && _notificationControls.value.enableApplicationStatusAlerts
             supabaseAdminRepository.updateApplicationStatus(it, app, status, shouldNotify)
@@ -787,6 +891,7 @@ class AdminViewModel(
 
     fun deleteApplication(app: JobApplication) = launchDualMutation(
         successMsg = "Deleted application.",
+        refreshScope = AdminRefreshScope.APPLICATIONS,
         supabaseAction = { supabaseAdminRepository.deleteApplication(it, app) },
         firestoreAction = { adminRepository?.deleteApplicationAdmin(it, app) ?: missingBackend() }
     )
@@ -800,6 +905,7 @@ class AdminViewModel(
         location: String
     ) = launchDualMutation(
         successMsg = "Dispatched job notification.",
+        refreshScope = AdminRefreshScope.NOTIFICATIONS,
         supabaseAction = {
             supabaseAdminRepository.sendNotification(it, targetUserId, roleId, title, message, department, location)
         },
@@ -811,60 +917,70 @@ class AdminViewModel(
 
     fun deleteNotification(notification: JobNotification) = launchDualMutation(
         successMsg = "Deleted notification.",
+        refreshScope = AdminRefreshScope.NOTIFICATIONS,
         supabaseAction = { supabaseAdminRepository.deleteNotification(it, notification) },
         firestoreAction = { adminRepository?.deleteNotificationAdmin(it, notification) ?: missingBackend() }
     )
 
     fun saveSitePage(page: SitePageContent) = launchDualMutation(
         successMsg = "Updated page ${page.pageTitle}.",
+        refreshScope = AdminRefreshScope.SITE_PAGES,
         supabaseAction = { supabaseAdminRepository.saveSitePage(it, page) },
         firestoreAction = { cmsRepository?.saveSitePage(it, page) ?: missingBackend() }
     )
 
     fun deleteSitePage(page: SitePageContent) = launchDualMutation(
         successMsg = "Deleted site page.",
+        refreshScope = AdminRefreshScope.SITE_PAGES,
         supabaseAction = { supabaseAdminRepository.deleteSitePage(it, page) },
         firestoreAction = { cmsRepository?.deleteSitePage(it, page) ?: missingBackend() }
     )
 
     fun savePortfolioItem(item: PortfolioItemRecord) = launchDualMutation(
         successMsg = "Saved portfolio item ${item.propertyName}.",
+        refreshScope = AdminRefreshScope.PORTFOLIO,
         supabaseAction = { supabaseAdminRepository.savePortfolioItem(it, item) },
         firestoreAction = { cmsRepository?.savePortfolioItem(it, item) ?: missingBackend() }
     )
 
     fun deletePortfolioItem(item: PortfolioItemRecord) = launchDualMutation(
         successMsg = "Deleted portfolio item.",
+        refreshScope = AdminRefreshScope.PORTFOLIO,
         supabaseAction = { supabaseAdminRepository.deletePortfolioItem(it, item) },
         firestoreAction = { cmsRepository?.deletePortfolioItem(it, item) ?: missingBackend() }
     )
 
     fun saveTestimonial(item: TestimonialRecord) = launchDualMutation(
         successMsg = "Saved testimonial.",
+        refreshScope = AdminRefreshScope.TESTIMONIALS,
         supabaseAction = { supabaseAdminRepository.saveTestimonial(it, item) },
         firestoreAction = { cmsRepository?.saveTestimonial(it, item) ?: missingBackend() }
     )
 
     fun deleteTestimonial(item: TestimonialRecord) = launchDualMutation(
         successMsg = "Deleted testimonial.",
+        refreshScope = AdminRefreshScope.TESTIMONIALS,
         supabaseAction = { supabaseAdminRepository.deleteTestimonial(it, item) },
         firestoreAction = { cmsRepository?.deleteTestimonial(it, item) ?: missingBackend() }
     )
 
     fun saveTeamMember(member: TeamMemberRecord) = launchDualMutation(
         successMsg = "Saved team profile ${member.fullName}.",
+        refreshScope = AdminRefreshScope.TEAM,
         supabaseAction = { supabaseAdminRepository.saveTeamMember(it, member) },
         firestoreAction = { cmsRepository?.saveTeamMember(it, member) ?: missingBackend() }
     )
 
     fun deleteTeamMember(member: TeamMemberRecord) = launchDualMutation(
         successMsg = "Deleted team profile.",
+        refreshScope = AdminRefreshScope.TEAM,
         supabaseAction = { supabaseAdminRepository.deleteTeamMember(it, member) },
         firestoreAction = { cmsRepository?.deleteTeamMember(it, member) ?: missingBackend() }
     )
 
     fun inviteAdmin(email: String, displayName: String, role: AdminRole) = launchDualMutation(
         successMsg = "Saved admin invite for $email.",
+        refreshScope = AdminRefreshScope.ADMINS,
         supabaseAction = {
             supabaseAdminRepository.saveAdminInvite(it, AdminInvite(email = email, displayName = displayName, role = role.name, active = true))
         },
@@ -876,19 +992,55 @@ class AdminViewModel(
 
     fun revokeInvite(invite: AdminInvite) = launchDualMutation(
         successMsg = "Revoked invite.",
+        refreshScope = AdminRefreshScope.ADMINS,
         supabaseAction = { supabaseAdminRepository.deleteAdminInvite(it, invite) },
         firestoreAction = { adminRepository?.deleteAdminInvite(it, invite) ?: missingBackend() }
     )
 
     fun updateAdminRoleAndStatus(target: AdminUser, role: AdminRole, active: Boolean) = launchDualMutation(
         successMsg = "Updated ${target.email}.",
+        refreshScope = AdminRefreshScope.ADMINS,
         supabaseAction = { supabaseAdminRepository.updateAdminUser(it, target.copy(role = role.name, active = active)) },
         firestoreAction = { adminRepository?.updateAdminUser(it, target.copy(role = role.name, active = active)) ?: missingBackend() }
     )
 
     fun savePlatformSettings(settings: AdminSettings) = launchDualMutation(
         successMsg = "Saved platform settings.",
+        refreshScope = AdminRefreshScope.SETTINGS,
         supabaseAction = { supabaseAdminRepository.savePlatformSettings(it, settings) },
         firestoreAction = { adminRepository?.saveSettings(it, settings) ?: missingBackend() }
     )
+
+    fun migrateLegacyMediaToStorage() {
+        val actor = currentActor() ?: return
+        if (actor.resolvedRole != AdminRole.SUPER_ADMIN) {
+            _feedback.value = "Only Super Administrators can run cloud storage optimization."
+            return
+        }
+        viewModelScope.launch {
+            val session = ensureFreshAdminSession()
+            if (session == null) {
+                _feedback.value = "Sign in with your Supabase Admin account to optimize cloud media."
+                return@launch
+            }
+            _isBusy.value = true
+            val result = supabaseAdminRepository.migrateLegacyEmbeddedMediaToStorage(session)
+            _isBusy.value = false
+            result.fold(
+                onSuccess = { count ->
+                    _feedback.value = if (count > 0) {
+                        "Optimized $count embedded image(s) into cloud storage."
+                    } else {
+                        "All portfolio and CMS images are already optimized."
+                    }
+                    if (count > 0) {
+                        refreshSupabaseAdminData(scope = AdminRefreshScope.PORTFOLIO)
+                    }
+                },
+                onFailure = { err ->
+                    _feedback.value = err.localizedMessage ?: "Media optimization failed. Please try again."
+                }
+            )
+        }
+    }
 }

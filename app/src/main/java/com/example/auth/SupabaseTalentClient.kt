@@ -1,5 +1,6 @@
 package com.example.auth
 
+import android.content.Context
 import com.example.BuildConfig
 import com.example.data.CandidateAvailability
 import com.example.data.CandidateProfile
@@ -134,7 +135,7 @@ object CandidateValidator {
     }
 
     fun inferMimeType(fileName: String, providedMimeType: String?): String {
-        if (providedMimeType in ALLOWED_CV_MIME_TYPES) return providedMimeType!!
+        if (providedMimeType != null && providedMimeType in ALLOWED_CV_MIME_TYPES) return providedMimeType
         return when (fileName.substringAfterLast('.', "").lowercase()) {
             "doc" -> "application/msword"
             "docx" -> "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
@@ -168,8 +169,14 @@ class SupabaseTalentClient(
     private val httpClient: OkHttpClient = OkHttpClient.Builder()
         .connectTimeout(15, TimeUnit.SECONDS)
         .readTimeout(25, TimeUnit.SECONDS)
-        .build()
+        .build(),
+    private val appContext: Context? = null
 ) {
+    private val prefs by lazy {
+        appContext?.applicationContext?.getSharedPreferences(TALENT_PREFS_NAME, Context.MODE_PRIVATE)
+    }
+    private var lastRefreshSuccessAtMs: Long = 0L
+
     private val dbClient: SupabaseDatabaseClient = SupabaseDatabaseClient(
         supabaseUrl = supabaseUrl,
         supabaseAnonKey = supabaseAnonKey,
@@ -192,6 +199,130 @@ class SupabaseTalentClient(
     val myNotifications: StateFlow<List<JobNotification>> = _myNotifications.asStateFlow()
 
     fun isConfigured(): Boolean = SupabaseConfig.isConfigured(supabaseUrl, supabaseAnonKey)
+
+    fun hasSavedSession(): Boolean =
+        !prefs?.getString(KEY_ACCESS_TOKEN, null).isNullOrBlank() ||
+            !prefs?.getString(KEY_REFRESH_TOKEN, null).isNullOrBlank()
+
+    private fun persistCandidateSession(session: SupabaseCandidateSession, expiresInSec: Long = 3600L) {
+        val store = prefs ?: return
+        store.edit()
+            .putString(KEY_ACCESS_TOKEN, session.accessToken)
+            .putString(KEY_REFRESH_TOKEN, session.refreshToken)
+            .putString(KEY_USER_ID, session.userId)
+            .putString(KEY_EMAIL, session.email)
+            .putString(KEY_FULL_NAME, session.profile.fullName)
+            .putString(KEY_MOBILE, session.profile.mobileNumber)
+            .putString(KEY_LOCATION, session.profile.location)
+            .putLong(KEY_EXPIRES_AT_MS, System.currentTimeMillis() + expiresInSec.coerceAtLeast(300L) * 1000L)
+            .apply()
+    }
+
+    private fun clearPersistedCandidateSession() {
+        prefs?.edit()?.clear()?.apply()
+        lastRefreshSuccessAtMs = 0L
+    }
+
+    /**
+     * Restores a standalone Job Seeker session across app restarts and silently rotates the
+     * JWT via `refresh_token` whenever it is expired or within 10 minutes of expiry.
+     */
+    suspend fun restoreSavedSession(): Boolean {
+        val store = prefs ?: return false
+        val savedAccess = store.getString(KEY_ACCESS_TOKEN, null).orEmpty().trim()
+        val savedRefresh = store.getString(KEY_REFRESH_TOKEN, null).orEmpty().trim()
+        val savedUid = store.getString(KEY_USER_ID, null).orEmpty().trim()
+        val savedEmail = store.getString(KEY_EMAIL, null).orEmpty().trim()
+        val savedExpiresAt = store.getLong(KEY_EXPIRES_AT_MS, 0L)
+        if (savedAccess.isBlank() && savedRefresh.isBlank()) return false
+
+        val cachedProfile = CandidateProfile(
+            userId = savedUid,
+            fullName = store.getString(KEY_FULL_NAME, null).orEmpty(),
+            email = savedEmail,
+            mobileNumber = store.getString(KEY_MOBILE, null).orEmpty(),
+            location = store.getString(KEY_LOCATION, null).orEmpty(),
+            jobAlertsEnabled = true
+        )
+
+        val now = System.currentTimeMillis()
+        val needsRotation = savedAccess.isBlank() ||
+            (savedExpiresAt > 0L && now >= savedExpiresAt - 10 * 60 * 1000L) ||
+            (lastRefreshSuccessAtMs > 0L && (now - lastRefreshSuccessAtMs) >= 40 * 60 * 1000L)
+
+        if (!needsRotation && savedAccess.isNotBlank() && savedUid.isNotBlank()) {
+            if (_session.value == null) {
+                val restored = SupabaseCandidateSession(
+                    accessToken = savedAccess,
+                    refreshToken = savedRefresh,
+                    userId = savedUid,
+                    email = savedEmail,
+                    profile = cachedProfile
+                )
+                _session.value = restored
+                withContext(Dispatchers.IO) {
+                    val remoteProfile = dbClient.fetchCandidateProfile(savedAccess, savedUid).getOrNull()
+                    if (remoteProfile != null) {
+                        _session.value = restored.copy(profile = remoteProfile)
+                    }
+                    refreshCandidatePortalData()
+                }
+            }
+            return true
+        }
+
+        if (savedRefresh.isBlank() || !isConfigured()) {
+            return _session.value != null
+        }
+
+        return withContext(Dispatchers.IO) {
+            try {
+                val payload = JSONObject().put("refresh_token", savedRefresh)
+                val req = Request.Builder()
+                    .url("${normalizedBaseUrl()}/auth/v1/token?grant_type=refresh_token")
+                    .addHeader("apikey", supabaseAnonKey.trim())
+                    .addHeader("Content-Type", "application/json")
+                    .post(payload.toString().toRequestBody(JSON_MEDIA_TYPE))
+                    .build()
+                httpClient.newCall(req).execute().use { res ->
+                    val json = parseJsonOrNull(res.body?.string().orEmpty())
+                    if (!res.isSuccessful || json == null) {
+                        if (res.code == 400 || res.code == 401) {
+                            clearPersistedCandidateSession()
+                            _session.value = null
+                        }
+                        return@withContext false
+                    }
+                    var refreshed = parseCandidateSession(json, cachedProfile)
+                    if (refreshed.refreshToken.isBlank()) {
+                        refreshed = refreshed.copy(refreshToken = savedRefresh)
+                    }
+                    val remoteProfile = dbClient.fetchCandidateProfile(refreshed.accessToken, refreshed.userId).getOrNull()
+                    if (remoteProfile != null) {
+                        refreshed = refreshed.copy(profile = remoteProfile)
+                    }
+                    val expiresIn = json.optLong("expires_in", 3600L)
+                    lastRefreshSuccessAtMs = System.currentTimeMillis()
+                    persistCandidateSession(refreshed, expiresIn)
+                    _session.value = refreshed
+                    refreshCandidatePortalData()
+                    true
+                }
+            } catch (_: Exception) {
+                // Keep existing in-memory/cached session on transient offline resume.
+                if (_session.value == null && savedAccess.isNotBlank() && savedUid.isNotBlank()) {
+                    _session.value = SupabaseCandidateSession(
+                        accessToken = savedAccess,
+                        refreshToken = savedRefresh,
+                        userId = savedUid,
+                        email = savedEmail,
+                        profile = cachedProfile
+                    )
+                }
+                _session.value != null
+            }
+        }
+    }
 
     fun clearPendingDraftCandidate() {
         _pendingDraftCandidate.value = null
@@ -289,8 +420,10 @@ class SupabaseTalentClient(
                         )
                     }
                     val accessToken = json?.optString("access_token").orEmpty()
-                    if (accessToken.isNotBlank()) {
-                        val parsed = parseCandidateSession(json!!, profile)
+                    if (json != null && accessToken.isNotBlank()) {
+                        val parsed = parseCandidateSession(json, profile)
+                        lastRefreshSuccessAtMs = System.currentTimeMillis()
+                        persistCandidateSession(parsed, json.optLong("expires_in", 3600L))
                         _session.value = parsed
                         _pendingDraftCandidate.value = parsed.profile
                         dbClient.upsertUserProfile(
@@ -358,6 +491,8 @@ class SupabaseTalentClient(
                     if (remoteProfile != null) {
                         parsed = parsed.copy(profile = remoteProfile)
                     }
+                    lastRefreshSuccessAtMs = System.currentTimeMillis()
+                    persistCandidateSession(parsed, json.optLong("expires_in", 3600L))
                     _session.value = parsed
                     _pendingDraftCandidate.value = parsed.profile
                     refreshCandidatePortalData()
@@ -644,6 +779,7 @@ class SupabaseTalentClient(
 
     suspend fun signOut() {
         val activeToken = _session.value?.accessToken
+        clearPersistedCandidateSession()
         _session.value = null
         _pendingDraftCandidate.value = null
         _myApplications.value = emptyList()
@@ -763,5 +899,14 @@ class SupabaseTalentClient(
 
     companion object {
         private val JSON_MEDIA_TYPE = "application/json; charset=utf-8".toMediaType()
+        private const val TALENT_PREFS_NAME = "mila_supabase_talent_session"
+        private const val KEY_ACCESS_TOKEN = "access_token"
+        private const val KEY_REFRESH_TOKEN = "refresh_token"
+        private const val KEY_USER_ID = "user_id"
+        private const val KEY_EMAIL = "email"
+        private const val KEY_FULL_NAME = "full_name"
+        private const val KEY_MOBILE = "mobile_number"
+        private const val KEY_LOCATION = "location"
+        private const val KEY_EXPIRES_AT_MS = "expires_at_ms"
     }
 }

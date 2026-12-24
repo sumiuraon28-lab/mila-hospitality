@@ -21,10 +21,13 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Login
 import androidx.compose.material.icons.outlined.Apartment
@@ -80,6 +83,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.credentials.CredentialManager
 import androidx.lifecycle.Lifecycle
@@ -126,15 +131,18 @@ import com.example.data.MilaRepository
 import com.example.data.PromoBanner
 import com.example.data.PublicCmsRepository
 import com.example.data.ServiceCatalogRepository
+import com.example.data.SupabaseDatabaseClient
 import com.example.data.Testimonial
 import com.example.notifications.MilaNotificationChannels
 import com.example.notifications.PushTokenManager
 import com.example.ui.MandatesViewModel
+import com.example.ui.PublicPlatformStatus
 import com.example.ui.ServiceCatalogViewModel
 import com.example.ui.UiState
 import com.example.ui.components.ApplicationSubmittedGrowthDialog
 import com.example.ui.components.ConsultationRequestSheet
 import com.example.ui.components.DrawerNavEntry
+import com.example.ui.components.GoldFilledButton
 import com.example.ui.components.JobApplicationSheet
 import com.example.ui.components.MILA_PRIVACY_POLICY_URL
 import com.example.ui.components.MilaBrandHeader
@@ -161,8 +169,10 @@ import com.example.ui.theme.MilaCharcoal
 import com.example.ui.theme.MilaCharcoalDeep
 import com.example.ui.theme.MilaCharcoalElevated
 import com.example.ui.theme.MilaCharcoalSurface
+import com.example.ui.theme.MilaGoldSubtle
 import com.example.ui.theme.MilaHospitalityTheme
 import com.example.ui.theme.MilaIvory
+import com.example.ui.theme.MilaIvoryMuted
 import com.example.ui.theme.MilaWarmStone
 import com.google.firebase.auth.FirebaseUser
 import com.google.firebase.firestore.FirebaseFirestore
@@ -291,7 +301,7 @@ fun MilaAppRoot(
     val supabaseAuthClient = remember(context) { SupabaseAuthClient.getInstance(context) }
     val supabaseSession by supabaseAuthClient.session.collectAsStateWithLifecycle()
     val pendingDraftProfile by supabaseAuthClient.pendingDraftProfile.collectAsStateWithLifecycle()
-    val supabaseTalentClient = remember { SupabaseTalentClient() }
+    val supabaseTalentClient = remember(context) { SupabaseTalentClient(appContext = context) }
     val supabaseCandidateSession by supabaseTalentClient.session.collectAsStateWithLifecycle()
     val pendingDraftCandidate by supabaseTalentClient.pendingDraftCandidate.collectAsStateWithLifecycle()
     val firebaseAuth = remember { firebaseAuthOrNull() }
@@ -331,7 +341,13 @@ fun MilaAppRoot(
 
     LaunchedEffect(Unit) {
         supabaseAuthClient.restoreSavedSession()
-        if (!supabaseAuthClient.isConfigured() && supabaseAuthClient.session.value == null) {
+        if (supabaseAuthClient.session.value == null) {
+            supabaseTalentClient.restoreSavedSession()
+        }
+        if (!supabaseAuthClient.isConfigured() &&
+            supabaseAuthClient.session.value == null &&
+            supabaseTalentClient.session.value == null
+        ) {
             attemptAutoSignIn(
                 context = context,
                 credentialManager = credentialManager,
@@ -344,12 +360,16 @@ fun MilaAppRoot(
     }
 
     // Silently keep the Supabase session token fresh whenever the user returns from another app
-    DisposableEffect(lifecycleOwner, supabaseAuthClient) {
+    DisposableEffect(lifecycleOwner, supabaseAuthClient, supabaseTalentClient) {
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME) {
                 if (supabaseAuthClient.hasSavedSession()) {
                     scope.launch {
                         supabaseAuthClient.restoreSavedSession()
+                    }
+                } else if (supabaseAuthClient.session.value == null && supabaseTalentClient.hasSavedSession()) {
+                    scope.launch {
+                        supabaseTalentClient.restoreSavedSession()
                     }
                 }
             }
@@ -391,20 +411,12 @@ fun MilaAppRoot(
     val trackRecord by catalogViewModel.trackRecord.collectAsStateWithLifecycle()
     val homeFrontEnd by catalogViewModel.homeFrontEnd.collectAsStateWithLifecycle()
     val innerPages by catalogViewModel.innerPages.collectAsStateWithLifecycle()
+    val platformStatus by catalogViewModel.platformStatus.collectAsStateWithLifecycle()
 
     DisposableEffect(lifecycleOwner, catalogViewModel) {
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME) {
-                catalogViewModel.refreshServices()
-                catalogViewModel.refreshPortfolio()
-                catalogViewModel.refreshTestimonials()
-                catalogViewModel.refreshBanners()
-                catalogViewModel.refreshHomeHero()
-                catalogViewModel.refreshDivisions()
-                catalogViewModel.refreshTrackRecord()
-                catalogViewModel.refreshHomeFrontEnd()
-                catalogViewModel.refreshInnerPages()
-                catalogViewModel.refreshContactDetails()
+                catalogViewModel.refreshIfStale()
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
@@ -445,7 +457,12 @@ fun MilaAppRoot(
         }
     }
 
-    if (!isAuthenticated) {
+    if (platformStatus.maintenanceMode) {
+        MaintenanceNoticeScreen(
+            platformStatus = platformStatus,
+            onRetry = { catalogViewModel.refreshWebsiteContent(force = true) }
+        )
+    } else if (!isAuthenticated) {
         MilaAuthEntryScreen(
             supabaseAuthClient = supabaseAuthClient,
             supabaseTalentClient = supabaseTalentClient,
@@ -509,7 +526,7 @@ fun MilaAppRoot(
                     onRefreshServices = { catalogViewModel.refreshServices() },
                     vacancies = vacancies,
                     isRefreshingVacancies = isRefreshingVacancies,
-                    onRefreshVacancies = { catalogViewModel.refreshVacancies() },
+                    onRefreshVacancies = { catalogViewModel.refreshVacancies(force = true) },
                     portfolio = portfolio,
                     onRefreshPortfolio = { catalogViewModel.refreshPortfolio() },
                     testimonials = testimonials,
@@ -550,7 +567,7 @@ fun MilaAppRoot(
                 onRefreshServices = { catalogViewModel.refreshServices() },
                 vacancies = vacancies,
                 isRefreshingVacancies = isRefreshingVacancies,
-                onRefreshVacancies = { catalogViewModel.refreshVacancies() },
+                onRefreshVacancies = { catalogViewModel.refreshVacancies(force = true) },
                 portfolio = portfolio,
                 onRefreshPortfolio = { catalogViewModel.refreshPortfolio() },
                 testimonials = testimonials,
@@ -582,6 +599,101 @@ fun MilaAppRoot(
         }
     }
 }
+
+@Composable
+private fun MaintenanceNoticeScreen(
+    platformStatus: PublicPlatformStatus,
+    onRetry: () -> Unit
+) {
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(MilaCharcoalDeep)
+            .padding(24.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .widthIn(max = 460.dp)
+                .clip(MaterialTheme.shapes.large)
+                .background(MilaCharcoalSurface)
+                .border(1.dp, MilaGoldSubtle, MaterialTheme.shapes.large)
+                .padding(horizontal = 24.dp, vertical = 32.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(64.dp)
+                    .clip(CircleShape)
+                    .background(MilaCharcoalElevated)
+                    .border(1.dp, MilaGoldSubtle, CircleShape),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = Icons.Outlined.WorkspacePremium,
+                    contentDescription = stringResource(R.string.maintenance_icon_desc),
+                    tint = MilaChampagneGold,
+                    modifier = Modifier.size(30.dp)
+                )
+            }
+            Text(
+                text = stringResource(R.string.maintenance_badge),
+                style = MaterialTheme.typography.labelMedium,
+                color = MilaChampagneGold,
+                textAlign = TextAlign.Center
+            )
+            Text(
+                text = stringResource(R.string.maintenance_title),
+                style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.SemiBold),
+                color = MilaIvory,
+                textAlign = TextAlign.Center
+            )
+            Text(
+                text = stringResource(R.string.maintenance_body),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MilaIvoryMuted,
+                textAlign = TextAlign.Center
+            )
+            if (platformStatus.supportEmail.isNotBlank()) {
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    Text(
+                        text = stringResource(R.string.maintenance_support_label),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MilaWarmStone,
+                        textAlign = TextAlign.Center
+                    )
+                    Text(
+                        text = platformStatus.supportEmail,
+                        style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
+                        color = MilaChampagneGold,
+                        textAlign = TextAlign.Center
+                    )
+                    if (platformStatus.officeRegions.isNotBlank()) {
+                        Text(
+                            text = platformStatus.officeRegions,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MilaWarmStone,
+                            textAlign = TextAlign.Center
+                        )
+                    }
+                }
+            }
+            Spacer(modifier = Modifier.height(4.dp))
+            GoldFilledButton(
+                text = stringResource(R.string.maintenance_retry_cta),
+                onClick = onRetry,
+                testTag = "maintenance_retry_button",
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
+    }
+}
+
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -1036,7 +1148,12 @@ private fun MilaAppShell(
                                 }
                                 val reviewerDefaultName = clientProfile?.fullName?.takeIf { it.isNotBlank() }
                                     ?: supabaseSession?.metadata?.fullName?.takeIf { it.isNotBlank() && !it.equals("MILA Guest", ignoreCase = true) }
+                                    ?: supabaseCandidateSession?.profile?.fullName?.takeIf { it.isNotBlank() }
                                     ?: currentUser?.displayName.orEmpty()
+                                val reviewAccessToken = supabaseSession?.accessToken ?: supabaseCandidateSession?.accessToken
+                                val reviewUserId = supabaseSession?.userId ?: supabaseCandidateSession?.userId
+                                val reviewEmail = supabaseSession?.email?.takeIf { it.isNotBlank() }
+                                    ?: supabaseCandidateSession?.email.orEmpty()
                                 AtelierScreen(
                                     services = services,
                                     openRoles = vacancies,
@@ -1049,23 +1166,22 @@ private fun MilaAppShell(
                                     homeFrontEnd = homeFrontEnd,
                                     shouldShowAutoPopup = shouldShowAutoPopup,
                                     onAutoPopupShown = onAutoPopupShown,
-                                    canWriteReview = supabaseSession != null,
+                                    canWriteReview = reviewAccessToken != null && !reviewUserId.isNullOrBlank(),
                                     defaultReviewerName = reviewerDefaultName,
                                     isSubmittingReview = isSubmittingReview,
                                     onSubmitReview = { name, contextText, rating, quote, onSuccess ->
-                                        val activeSession = supabaseSession
-                                        if (activeSession == null) {
+                                        if (reviewAccessToken.isNullOrBlank() || reviewUserId.isNullOrBlank()) {
                                             scope.launch {
-                                                snackbarHostState.showSnackbar("Please sign in with Email OTP to submit a review.")
+                                                snackbarHostState.showSnackbar("Please sign in to submit a review.")
                                             }
                                         } else {
                                             scope.launch {
                                                 isSubmittingReview = true
                                                 val res = onSubmitReview(
-                                                    activeSession.accessToken,
-                                                    activeSession.userId,
+                                                    reviewAccessToken,
+                                                    reviewUserId,
                                                     name,
-                                                    activeSession.email,
+                                                    reviewEmail,
                                                     contextText,
                                                     rating,
                                                     quote
@@ -1179,7 +1295,6 @@ private fun MilaAppShell(
                             }
                             composable(ROUTE_CAREERS) {
                                 LaunchedEffect(Unit) {
-                                    onRefreshVacancies()
                                     onRefreshInnerPages()
                                 }
                                 TalentScreen(
@@ -1401,6 +1516,14 @@ private fun MilaAppShell(
                         }
                         if (supabaseSession != null) {
                             scope.launch { supabaseAuthClient.submitServiceEnquiry(inquiry) }
+                        } else if (supabaseCandidateSession != null) {
+                            scope.launch {
+                                SupabaseDatabaseClient().createServiceEnquiry(
+                                    accessToken = supabaseCandidateSession.accessToken,
+                                    userId = supabaseCandidateSession.userId,
+                                    inquiry = inquiry
+                                )
+                            }
                         }
                     } else if (supabaseSession != null) {
                         scope.launch {
@@ -1417,10 +1540,42 @@ private fun MilaAppShell(
                                 }
                             )
                         }
+                    } else if (supabaseCandidateSession != null) {
+                        scope.launch {
+                            isSupabaseSubmitting = true
+                            val res = SupabaseDatabaseClient().createServiceEnquiry(
+                                accessToken = supabaseCandidateSession.accessToken,
+                                userId = supabaseCandidateSession.userId,
+                                inquiry = inquiry
+                            )
+                            isSupabaseSubmitting = false
+                            res.fold(
+                                onSuccess = { refCode ->
+                                    consultationSheetType = null
+                                    supabaseEnquiryConfirmation = EnquiryConfirmation(
+                                        referenceCode = refCode,
+                                        serviceType = inquiry.resolvedServiceType,
+                                        propertyName = inquiry.propertyName,
+                                        city = inquiry.city,
+                                        scaleSummary = inquiry.scaleSummary,
+                                        contactName = inquiry.contactName,
+                                        contactEmail = inquiry.contactEmail
+                                    )
+                                },
+                                onFailure = { err ->
+                                    snackbarHostState.showSnackbar(err.localizedMessage ?: "Failed to submit enquiry.")
+                                }
+                            )
+                        }
+                    } else {
+                        scope.launch {
+                            snackbarHostState.showSnackbar("Please sign in to submit your enquiry.")
+                        }
                     }
                 },
                 clientProfile = clientProfile,
-                supabaseSession = supabaseSession
+                supabaseSession = supabaseSession,
+                supabaseCandidateSession = supabaseCandidateSession
             )
         }
     }
@@ -1519,3 +1674,4 @@ private fun MilaAppShell(
         }
     }
 }
+

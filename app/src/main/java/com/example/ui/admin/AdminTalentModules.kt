@@ -94,7 +94,7 @@ private suspend fun compressVacancyGalleryImage(context: Context, uri: Uri): Str
             BitmapFactory.decodeStream(stream, null, boundsOpts)
         }
         val srcW = boundsOpts.outWidth.coerceAtLeast(1)
-        val maxDim = 960
+        val maxDim = 720
         var sample = 1
         while (srcW / (sample * 2) >= maxDim) {
             sample *= 2
@@ -114,7 +114,13 @@ private suspend fun compressVacancyGalleryImage(context: Context, uri: Uri): Str
             decoded
         }
         val out = ByteArrayOutputStream()
-        targetBitmap.compress(Bitmap.CompressFormat.JPEG, 78, out)
+        var quality = 70
+        targetBitmap.compress(Bitmap.CompressFormat.JPEG, quality, out)
+        while (out.size() > 95 * 1024 && quality > 45) {
+            out.reset()
+            quality -= 8
+            targetBitmap.compress(Bitmap.CompressFormat.JPEG, quality, out)
+        }
         targetBitmap.recycle()
         val encoded = Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP)
         "data:image/jpeg;base64,$encoded"

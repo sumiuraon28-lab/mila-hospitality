@@ -54,18 +54,19 @@ class PushTokenManager(
         if (!supabaseUserId.isNullOrBlank() &&
             !supabaseAccessToken.isNullOrBlank() &&
             !token.isNullOrBlank() &&
+            token.trim().length in 20..512 &&
             SupabaseConfig.isConfigured()
         ) {
             runCatching {
                 val payload = JSONObject().apply {
                     put("user_id", supabaseUserId)
-                    put("fcm_token", token)
+                    put("fcm_token", token.trim())
                     put("platform", "ANDROID")
                     put("device_label", deviceLabel)
                     put("is_active", pushEnabled)
                 }
                 val req = Request.Builder()
-                    .url("${SupabaseConfig.normalizedBaseUrl()}/rest/v1/device_push_tokens")
+                    .url("${SupabaseConfig.normalizedBaseUrl()}/rest/v1/device_push_tokens?on_conflict=user_id,fcm_token")
                     .addHeader("apikey", com.example.BuildConfig.SUPABASE_ANON_KEY.trim())
                     .addHeader("Authorization", "Bearer $supabaseAccessToken")
                     .addHeader("Content-Type", "application/json")
@@ -78,11 +79,13 @@ class PushTokenManager(
             runCatching {
                 val prefPayload = JSONObject().apply {
                     put("user_id", supabaseUserId)
+                    put("push_alerts", pushEnabled)
+                    put("email_alerts", emailEnabled)
                     put("push_notifications_enabled", pushEnabled)
                     put("email_notifications_enabled", emailEnabled)
                 }
                 val prefReq = Request.Builder()
-                    .url("${SupabaseConfig.normalizedBaseUrl()}/rest/v1/candidate_preferences")
+                    .url("${SupabaseConfig.normalizedBaseUrl()}/rest/v1/candidate_preferences?on_conflict=user_id")
                     .addHeader("apikey", com.example.BuildConfig.SUPABASE_ANON_KEY.trim())
                     .addHeader("Authorization", "Bearer $supabaseAccessToken")
                     .addHeader("Content-Type", "application/json")

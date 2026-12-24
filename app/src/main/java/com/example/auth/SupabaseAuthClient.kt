@@ -1301,8 +1301,8 @@ class SupabaseAuthClient(
                     }
 
                     val accessToken = json?.optString("access_token").orEmpty()
-                    if (accessToken.isNotBlank()) {
-                        val parsedSession = parseSession(json!!, fallbackMetadata = metadata)
+                    if (json != null && accessToken.isNotBlank()) {
+                        val parsedSession = parseSession(json, fallbackMetadata = metadata)
                         persistSession(parsedSession)
                         lastRefreshSuccessAtMs = System.currentTimeMillis()
                         _session.value = parsedSession
@@ -1374,8 +1374,8 @@ class SupabaseAuthClient(
                     }
 
                     val accessToken = json?.optString("access_token").orEmpty()
-                    if (accessToken.isNotBlank()) {
-                        val parsedSession = parseSession(json!!, fallbackMetadata = metadata)
+                    if (json != null && accessToken.isNotBlank()) {
+                        val parsedSession = parseSession(json, fallbackMetadata = metadata)
                         persistSession(parsedSession)
                         lastRefreshSuccessAtMs = System.currentTimeMillis()
                         _session.value = parsedSession
@@ -1694,7 +1694,16 @@ class SupabaseAuthClient(
                             IllegalAccessException("This account is not authorised as a MILA administrator. Ordinary client and candidate accounts cannot access the Admin Portal.")
                         )
                     } else {
-                        Result.success(SupabaseAdminSession(admin = verified, accessToken = token))
+                        val refreshTok = json.optString("refresh_token").trim()
+                        val expiresInSec = json.optLong("expires_in", 3600L).coerceAtLeast(300L)
+                        Result.success(
+                            SupabaseAdminSession(
+                                admin = verified,
+                                accessToken = token,
+                                refreshToken = refreshTok,
+                                tokenExpiresAtMs = System.currentTimeMillis() + expiresInSec * 1000L
+                            )
+                        )
                     }
                 }
             } catch (e: Exception) {
@@ -1754,6 +1763,7 @@ class SupabaseAuthClient(
      * and clears the local session on this device.
      */
     suspend fun deleteOwnAccount(): Result<Unit> {
+        runCatching { restoreSavedSession() }
         val currentSession = _session.value ?: run {
             clearPersistedSession()
             clearPendingGoogleProfile()

@@ -9,14 +9,21 @@ import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
+import android.util.Base64
 import org.json.JSONArray
 import org.json.JSONObject
+import java.util.UUID
 import java.util.concurrent.TimeUnit
 
 data class SupabaseAdminSession(
     val admin: AdminUser,
-    val accessToken: String
-)
+    val accessToken: String,
+    val refreshToken: String = "",
+    val tokenExpiresAtMs: Long = 0L
+) {
+    fun needsRefresh(nowMs: Long = System.currentTimeMillis()): Boolean =
+        refreshToken.isNotBlank() && tokenExpiresAtMs > 0L && nowMs >= (tokenExpiresAtMs - 5 * 60 * 1000L)
+}
 
 /**
  * Authenticated Supabase PostgREST repository for the MILA Admin Portal.
@@ -35,6 +42,52 @@ class SupabaseAdminRepository(
 
     private fun baseUrl(): String = SupabaseConfig.normalizedBaseUrl(supabaseUrl)
     private fun anonKey(): String = supabaseAnonKey.trim()
+
+    /**
+     * Silently rotates an administrator's Supabase JWT using its refresh token so active
+     * admin sessions never expire mid-work after 60 minutes.
+     */
+    suspend fun refreshAdminSession(session: SupabaseAdminSession): Result<SupabaseAdminSession> =
+        withContext(Dispatchers.IO) {
+            if (!isConfigured() || session.refreshToken.isBlank()) {
+                return@withContext Result.failure(IllegalStateException("Admin refresh token unavailable."))
+            }
+            try {
+                val payload = JSONObject().apply {
+                    put("refresh_token", session.refreshToken)
+                }
+                val req = Request.Builder()
+                    .url("${baseUrl()}/auth/v1/token?grant_type=refresh_token")
+                    .addHeader("apikey", anonKey())
+                    .addHeader("Content-Type", "application/json")
+                    .post(payload.toString().toRequestBody(JSON_MEDIA_TYPE))
+                    .build()
+                httpClient.newCall(req).execute().use { res ->
+                    val raw = res.body?.string().orEmpty()
+                    if (!res.isSuccessful) {
+                        return@withContext Result.failure(
+                            IllegalStateException(extractError(raw, "Admin session refresh failed (${res.code})."))
+                        )
+                    }
+                    val json = JSONObject(raw)
+                    val nextToken = json.optString("access_token").trim()
+                    if (nextToken.isBlank()) {
+                        return@withContext Result.failure(IllegalStateException("Missing refreshed access token."))
+                    }
+                    val nextRefresh = json.optString("refresh_token").trim().ifBlank { session.refreshToken }
+                    val expiresInSec = json.optLong("expires_in", 3600L).coerceAtLeast(300L)
+                    Result.success(
+                        session.copy(
+                            accessToken = nextToken,
+                            refreshToken = nextRefresh,
+                            tokenExpiresAtMs = System.currentTimeMillis() + expiresInSec * 1000L
+                        )
+                    )
+                }
+            } catch (e: Exception) {
+                Result.failure(e)
+            }
+        }
 
     // =========================================================================
     // READS (RBAC-SCOPED BY POSTGRESQL RLS)
@@ -418,6 +471,7 @@ class SupabaseAdminRepository(
         )
 
     suspend fun saveService(session: SupabaseAdminSession, service: ServiceOffering): Result<Unit> {
+        val resolvedImageUrl = uploadPublicCmsDataUrlIfPossible(session, "services", service.imageUrl)
         val payload = JSONObject().apply {
             put("service_type", service.resolvedServiceType.name)
             put("slug", service.slug.trim().ifBlank { service.resolvedServiceType.slug })
@@ -432,7 +486,7 @@ class SupabaseAdminRepository(
             put("deliverables", JSONArray(service.deliverables))
             put("typical_timeline", service.typicalTimeline.trim())
             put("image_key", service.imageKey.trim())
-            put("image_url", service.imageUrl?.trim()?.takeIf { it.isNotEmpty() } ?: JSONObject.NULL)
+            put("image_url", resolvedImageUrl?.trim()?.takeIf { it.isNotEmpty() } ?: JSONObject.NULL)
             put("published", service.published)
         }
         val path = if (service.id.isNotBlank()) "/rest/v1/services?id=eq.${enc(service.id)}" else "/rest/v1/services?on_conflict=service_type"
@@ -490,6 +544,7 @@ class SupabaseAdminRepository(
     suspend fun saveVacancy(session: SupabaseAdminSession, vacancy: JobVacancyRecord): Result<Unit> {
         val slug = vacancy.title.lowercase().replace(Regex("[^a-z0-9]+"), "-").trim('-')
             .ifBlank { "role-${System.currentTimeMillis()}" }
+        val resolvedBannerUrl = uploadPublicCmsDataUrlIfPossible(session, "vacancies", vacancy.bannerImageUrl)
         val payload = JSONObject().apply {
             if (vacancy.id.isBlank()) put("slug", "$slug-${System.currentTimeMillis() % 10000}")
             put("title", vacancy.title.trim())
@@ -501,7 +556,7 @@ class SupabaseAdminRepository(
             put("min_experience_years", vacancy.minExperienceYears.coerceIn(0L, 50L))
             put("category", vacancy.resolvedCategory.name)
             put("summary", vacancy.summary.trim())
-            put("key_mandates", JSONArray(packVacancyMandates(vacancy.keyMandates, vacancy.bannerImageUrl, vacancy.tagline)))
+            put("key_mandates", JSONArray(packVacancyMandates(vacancy.keyMandates, resolvedBannerUrl, vacancy.tagline)))
             put("desired_skills", JSONArray(vacancy.desiredSkills.filter { it.isNotBlank() }))
             put("is_urgent", vacancy.urgent)
             put("published", vacancy.published)
@@ -734,6 +789,7 @@ class SupabaseAdminRepository(
     }
 
     suspend fun saveSitePage(session: SupabaseAdminSession, page: SitePageContent): Result<Unit> {
+        val resolvedHeroUrl = uploadPublicCmsDataUrlIfPossible(session, "pages", page.heroImageUrl)
         val payload = JSONObject().apply {
             put("page_key", page.pageKey.trim().ifBlank { "page_${System.currentTimeMillis()}" })
             put("page_title", page.pageTitle.trim())
@@ -742,7 +798,7 @@ class SupabaseAdminRepository(
             put("subheadline", page.subheadline.trim())
             put("body_copy", page.bodyCopy.trim())
             put("hero_image_key", page.heroImageKey.trim())
-            put("hero_image_url", page.heroImageUrl?.trim()?.takeIf { it.isNotEmpty() } ?: JSONObject.NULL)
+            put("hero_image_url", resolvedHeroUrl?.trim()?.takeIf { it.isNotEmpty() } ?: JSONObject.NULL)
             put("cta_label", page.ctaLabel.trim())
             put("published", page.published)
         }
@@ -768,6 +824,7 @@ class SupabaseAdminRepository(
     suspend fun savePortfolioItem(session: SupabaseAdminSession, item: PortfolioItemRecord): Result<Unit> {
         val slug = item.propertyName.lowercase().replace(Regex("[^a-z0-9]+"), "-").trim('-')
             .ifBlank { "portfolio-${System.currentTimeMillis()}" }
+        val resolvedImageUrl = uploadPublicCmsDataUrlIfPossible(session, "portfolio", item.imageUrl)
         val payload = JSONObject().apply {
             if (item.id.isBlank()) put("slug", "$slug-${System.currentTimeMillis() % 10000}")
             put("property_name", item.propertyName.trim())
@@ -778,7 +835,7 @@ class SupabaseAdminRepository(
             put("summary", item.summary.trim())
             put("outcomes", JSONArray(item.outcomes.filter { it.isNotBlank() }))
             put("image_key", item.imageKey.trim())
-            put("image_url", item.imageUrl?.trim()?.takeIf { it.isNotEmpty() } ?: JSONObject.NULL)
+            put("image_url", resolvedImageUrl?.trim()?.takeIf { it.isNotEmpty() } ?: JSONObject.NULL)
             put("sort_order", item.sortOrder)
             put("published", item.published)
         }
@@ -825,6 +882,7 @@ class SupabaseAdminRepository(
         )
 
     suspend fun saveTeamMember(session: SupabaseAdminSession, member: TeamMemberRecord): Result<Unit> {
+        val resolvedImageUrl = uploadPublicCmsDataUrlIfPossible(session, "team", member.imageUrl)
         val payload = JSONObject().apply {
             put("full_name", member.fullName.trim())
             put("designation", member.designation.trim())
@@ -833,7 +891,7 @@ class SupabaseAdminRepository(
             put("years_experience", member.yearsExperience.coerceIn(0L, 60L))
             put("credentials", member.credentials.trim())
             put("image_key", member.imageKey.trim())
-            put("image_url", member.imageUrl?.trim()?.takeIf { it.isNotEmpty() } ?: JSONObject.NULL)
+            put("image_url", resolvedImageUrl?.trim()?.takeIf { it.isNotEmpty() } ?: JSONObject.NULL)
             put("sort_order", member.sortOrder)
             put("published", member.published)
         }
@@ -900,16 +958,222 @@ class SupabaseAdminRepository(
             put("support_email", settings.supportEmail.trim())
             put("office_regions", settings.officeRegions.trim())
         }
-        return mutateAndLog(
+        val res = mutateAndLog(
             session, "PATCH", "/rest/v1/platform_settings?id=eq.platform", payload.toString(),
             module = "SETTINGS", action = "UPDATE", targetId = "platform",
             summary = "Updated platform settings"
         )
+        if (res.isSuccess) {
+            // Mirror public-safe maintenance/registration flags into website_content so the public
+            // app reads them inside its existing cached fetch with zero extra egress or SQL changes.
+            runCatching {
+                val publicStatusJson = JSONObject().apply {
+                    put("maintenance_mode", settings.maintenanceMode)
+                    put("allow_client_registrations", settings.allowClientRegistrations)
+                    put("allow_candidate_registrations", settings.allowCandidateRegistrations)
+                    put("support_email", settings.supportEmail.trim())
+                    put("office_regions", settings.officeRegions.trim())
+                }.toString()
+                val statusRow = JSONObject().apply {
+                    put("page_key", "platform_status_config")
+                    put("page_title", "Platform Status Config")
+                    put("eyebrow", if (settings.maintenanceMode) "MAINTENANCE" else "LIVE")
+                    put("headline", if (settings.maintenanceMode) "Scheduled Maintenance" else "Operational")
+                    put("subheadline", settings.supportEmail.trim())
+                    put("body_copy", publicStatusJson)
+                    put("hero_image_key", "hero_hotel")
+                    put("cta_label", "Refresh")
+                    put("published", true)
+                }
+                executeMutation(
+                    method = "POST",
+                    path = "/rest/v1/website_content?on_conflict=page_key",
+                    accessToken = session.accessToken,
+                    body = statusRow.toString(),
+                    prefer = "resolution=merge-duplicates,return=minimal"
+                )
+            }
+        }
+        return res
     }
+
+    /**
+     * Scans existing CMS tables (`portfolio_projects`, `services`, `team_members`,
+     * `website_content`, `job_vacancies`) for legacy inline Base64 images, uploads each one
+     * to the `cms-media` Storage bucket, and replaces the row value with the lightweight public URL.
+     * Existing non-Base64 rows are left completely untouched.
+     */
+    suspend fun migrateLegacyEmbeddedMediaToStorage(session: SupabaseAdminSession): Result<Int> =
+        withContext(Dispatchers.IO) {
+            if (!isConfigured()) {
+                return@withContext Result.failure(IllegalStateException("Admin backend is not configured."))
+            }
+            var migratedCount = 0
+
+            // 1. portfolio_projects.image_url
+            fetchPortfolioItems(session.accessToken).onSuccess { items ->
+                items.filter { it.imageUrl?.startsWith("data:image/", ignoreCase = true) == true }
+                    .forEach { item ->
+                        val uploaded = uploadPublicCmsDataUrlIfPossible(session, "portfolio", item.imageUrl)
+                        if (uploaded != null && !uploaded.startsWith("data:image/", ignoreCase = true) && item.id.isNotBlank()) {
+                            val r = executeMutation(
+                                method = "PATCH",
+                                path = "/rest/v1/portfolio_projects?id=eq.${enc(item.id)}",
+                                accessToken = session.accessToken,
+                                body = JSONObject().put("image_url", uploaded).toString(),
+                                prefer = "return=minimal"
+                            )
+                            if (r.isSuccess) migratedCount++
+                        }
+                    }
+            }
+
+            // 2. services.image_url
+            fetchServices(session.accessToken).onSuccess { list ->
+                list.filter { it.imageUrl?.startsWith("data:image/", ignoreCase = true) == true }
+                    .forEach { svc ->
+                        val uploaded = uploadPublicCmsDataUrlIfPossible(session, "services", svc.imageUrl)
+                        if (uploaded != null && !uploaded.startsWith("data:image/", ignoreCase = true) && svc.id.isNotBlank()) {
+                            val r = executeMutation(
+                                method = "PATCH",
+                                path = "/rest/v1/services?id=eq.${enc(svc.id)}",
+                                accessToken = session.accessToken,
+                                body = JSONObject().put("image_url", uploaded).toString(),
+                                prefer = "return=minimal"
+                            )
+                            if (r.isSuccess) migratedCount++
+                        }
+                    }
+            }
+
+            // 3. team_members.image_url
+            fetchTeamMembers(session.accessToken).onSuccess { list ->
+                list.filter { it.imageUrl?.startsWith("data:image/", ignoreCase = true) == true }
+                    .forEach { member ->
+                        val uploaded = uploadPublicCmsDataUrlIfPossible(session, "team", member.imageUrl)
+                        if (uploaded != null && !uploaded.startsWith("data:image/", ignoreCase = true) && member.id.isNotBlank()) {
+                            val r = executeMutation(
+                                method = "PATCH",
+                                path = "/rest/v1/team_members?id=eq.${enc(member.id)}",
+                                accessToken = session.accessToken,
+                                body = JSONObject().put("image_url", uploaded).toString(),
+                                prefer = "return=minimal"
+                            )
+                            if (r.isSuccess) migratedCount++
+                        }
+                    }
+            }
+
+            // 4. website_content.hero_image_url
+            fetchSitePages(session.accessToken).onSuccess { list ->
+                list.filter { it.heroImageUrl?.startsWith("data:image/", ignoreCase = true) == true }
+                    .forEach { page ->
+                        val uploaded = uploadPublicCmsDataUrlIfPossible(session, "pages", page.heroImageUrl)
+                        if (uploaded != null && !uploaded.startsWith("data:image/", ignoreCase = true) && page.id.isNotBlank()) {
+                            val r = executeMutation(
+                                method = "PATCH",
+                                path = "/rest/v1/website_content?id=eq.${enc(page.id)}",
+                                accessToken = session.accessToken,
+                                body = JSONObject().put("hero_image_url", uploaded).toString(),
+                                prefer = "return=minimal"
+                            )
+                            if (r.isSuccess) migratedCount++
+                        }
+                    }
+            }
+
+            // 5. job_vacancies banner inside key_mandates
+            fetchVacancies(session.accessToken).onSuccess { list ->
+                list.filter { it.bannerImageUrl?.startsWith("data:image/", ignoreCase = true) == true }
+                    .forEach { vac ->
+                        val uploaded = uploadPublicCmsDataUrlIfPossible(session, "vacancies", vac.bannerImageUrl)
+                        if (uploaded != null && !uploaded.startsWith("data:image/", ignoreCase = true) && vac.id.isNotBlank()) {
+                            val packed = packVacancyMandates(vac.keyMandates, uploaded, vac.tagline)
+                            val r = executeMutation(
+                                method = "PATCH",
+                                path = "/rest/v1/job_vacancies?id=eq.${enc(vac.id)}",
+                                accessToken = session.accessToken,
+                                body = JSONObject().put("key_mandates", JSONArray(packed)).toString(),
+                                prefer = "return=minimal"
+                            )
+                            if (r.isSuccess) migratedCount++
+                        }
+                    }
+            }
+
+            if (migratedCount > 0 && !session.admin.resolvedRole.isReadOnly) {
+                runCatching {
+                    val logPayload = JSONObject().apply {
+                        if (session.admin.uid.isNotBlank()) put("actor_uid", session.admin.uid)
+                        put("actor_email", session.admin.email.ifBlank { "admin@milahospitality.in" })
+                        put("actor_role", session.admin.resolvedRole.name)
+                        put("module", "SETTINGS")
+                        put("action", "OPTIMIZE_MEDIA")
+                        put("target_id", "cms-media")
+                        put("summary", "Migrated $migratedCount legacy embedded image(s) to cms-media storage")
+                    }
+                    executeMutation("POST", "/rest/v1/activity_logs", session.accessToken, logPayload.toString(), "return=minimal")
+                }
+            }
+            Result.success(migratedCount)
+        }
 
     // =========================================================================
     // INTERNAL HTTP HELPERS
     // =========================================================================
+
+    /**
+     * Offloads inline Base64 gallery images (`data:image/...;base64,...`) to the public
+     * `cms-media` Supabase Storage bucket so Postgres rows stay lightweight and egress stays low.
+     * Falls back seamlessly to the original URL/data string if upload fails or bucket is unavailable.
+     */
+    private suspend fun uploadPublicCmsDataUrlIfPossible(
+        session: SupabaseAdminSession,
+        folder: String,
+        rawImageUrl: String?
+    ): String? = withContext(Dispatchers.IO) {
+        val trimmed = rawImageUrl?.trim()?.takeIf { it.isNotEmpty() } ?: return@withContext null
+        if (!trimmed.startsWith("data:image/", ignoreCase = true)) return@withContext trimmed
+        if (!isConfigured()) return@withContext trimmed
+
+        val commaIdx = trimmed.indexOf(',')
+        if (commaIdx <= 0 || commaIdx >= trimmed.length - 1) return@withContext trimmed
+        val header = trimmed.substring(0, commaIdx).lowercase()
+        val mimeType = when {
+            header.contains("image/png") -> "image/png"
+            header.contains("image/webp") -> "image/webp"
+            else -> "image/jpeg"
+        }
+        val ext = when (mimeType) {
+            "image/png" -> "png"
+            "image/webp" -> "webp"
+            else -> "jpg"
+        }
+
+        val bytes = runCatching {
+            Base64.decode(trimmed.substring(commaIdx + 1), Base64.DEFAULT)
+        }.getOrNull()?.takeIf { it.isNotEmpty() } ?: return@withContext trimmed
+
+        val safeFolder = folder.replace(Regex("[^a-zA-Z0-9_\\-]"), "").ifBlank { "cms" }
+        val objectPath = "$safeFolder/${UUID.randomUUID()}.$ext"
+        runCatching {
+            val req = Request.Builder()
+                .url("${baseUrl()}/storage/v1/object/cms-media/$objectPath")
+                .addHeader("apikey", anonKey())
+                .addHeader("Authorization", "Bearer ${session.accessToken}")
+                .addHeader("Content-Type", mimeType)
+                .addHeader("x-upsert", "true")
+                .post(bytes.toRequestBody(mimeType.toMediaType()))
+                .build()
+            httpClient.newCall(req).execute().use { res ->
+                if (res.isSuccessful) {
+                    "${baseUrl()}/storage/v1/object/public/cms-media/$objectPath"
+                } else {
+                    trimmed
+                }
+            }
+        }.getOrDefault(trimmed)
+    }
 
     private suspend fun <T> getList(
         path: String,

@@ -65,4 +65,10 @@
     <string name="whatsapp_cta_service">WhatsApp About This Service</string>
     <string name="whatsapp_prefill_general">Hi MILA Hospitality Consultant, I would like to discuss hospitality consultancy or staffing for my property.</string>
     <string name="whatsapp_prefill_service">Hi MILA Hospitality Consultant, I would like to discuss %1$s for my hospitality property.</string>
+    <string name="maintenance_badge">SCHEDULED MAINTENANCE</string>
+    <string name="maintenance_title">We Are Upgrading Your Experience</string>
+    <string name="maintenance_body">MILA Hospitality Consultant is currently performing scheduled platform updates to serve you better. Please check back in a few minutes.</string>
+    <string name="maintenance_support_label">Need urgent advisory support?</string>
+    <string name="maintenance_retry_cta">Check Again</string>
+    <string name="maintenance_icon_desc">MILA scheduled maintenance notice</string>
 </resources>

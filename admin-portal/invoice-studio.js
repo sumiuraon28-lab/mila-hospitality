@@ -3789,11 +3789,27 @@
                     className: "mila-inv-btn mila-inv-btn-outline" + (activeIsProposalOnly ? " is-on" : ""),
                     text: "+ Only Proposal",
                     onClick: () => {
-                      state.draft = createBlankDraft({ docType: "PROPOSAL_ONLY" });
+                      const issue = KATHE_COFFEE_PROPOSAL_TEMPLATE.issueDate || todayIso();
+                      const fresh = createBlankDraft({ docType: "PROPOSAL_ONLY" });
+                      fresh.issueDate = issue;
+                      fresh.dueDate = addDaysIso(issue, 15);
+                      fresh.clientCompany = KATHE_COFFEE_PROPOSAL_TEMPLATE.clientCompany;
+                      fresh.clientName = KATHE_COFFEE_PROPOSAL_TEMPLATE.clientName || "";
+                      fresh.clientAddress = KATHE_COFFEE_PROPOSAL_TEMPLATE.clientAddress;
+                      fresh.projectTitle = KATHE_COFFEE_PROPOSAL_TEMPLATE.projectTitle;
+                      fresh.notes = KATHE_COFFEE_PROPOSAL_TEMPLATE.notes;
+                      fresh.acceptanceNote = KATHE_COFFEE_PROPOSAL_TEMPLATE.acceptanceNote;
+                      fresh.items = KATHE_COFFEE_PROPOSAL_TEMPLATE.items.map((it) => Object.assign({ id: uid() }, it));
+                      fresh.termsClauses = KATHE_COFFEE_PROPOSAL_TEMPLATE.termsClauses.map((cl) => ({
+                        id: uid(),
+                        title: cl.title,
+                        body: cl.body
+                      }));
+                      state.draft = fresh;
                       persistDraft();
                       state.cleanPreview = false;
                       render();
-                      notify(`Started new Only Proposal ${state.draft.invoiceNumber} (Scope & Deliverables — No Pricing)`);
+                      notify(`Opened Only Proposal ${state.draft.invoiceNumber} with Kathe Specialty Coffee Scope & Deliverables (No Pricing)!`);
                     }
                   })
                 : null,
@@ -3907,7 +3923,24 @@
                     ? "Executive Bond Paper Sheet — tap anywhere to edit Work & Quotation, Terms & Conditions, or Acceptance & Confirmation. Save, Edit, Delete, Download PDF, or Share directly!"
                     : "Executive Bond Paper Invoice — tap anywhere to edit text, logo, client, rates, GST, bank/UPI, or signature. Save, Download PDF, or Share directly to WhatsApp!")
             }),
-            el("strong", { text: d.id ? `Editing: ${d.invoiceNumber}` : (isProposalOnly ? "Proposal Draft (No Pricing)" : "Auto-Saved Draft") })
+            el("div", { style: "display:flex;align-items:center;gap:8px;flex-wrap:wrap;" }, [
+              isProposalOnly
+                ? el("button", {
+                    type: "button",
+                    className: "mila-inv-btn mila-inv-btn-outline",
+                    style: "padding:4px 10px;font-size:11.5px;",
+                    text: "Blank Only Proposal",
+                    onClick: () => {
+                      state.draft = createBlankDraft({ docType: "PROPOSAL_ONLY" });
+                      persistDraft();
+                      state.cleanPreview = false;
+                      render();
+                      notify(`Started blank Only Proposal ${state.draft.invoiceNumber}`);
+                    }
+                  })
+                : null,
+              el("strong", { text: d.id ? `Editing: ${d.invoiceNumber}` : (isProposalOnly ? "Proposal Draft (No Pricing)" : "Auto-Saved Draft") })
+            ])
           ])
         );
         if (isQuoteMode) {

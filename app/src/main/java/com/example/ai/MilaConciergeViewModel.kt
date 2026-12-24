@@ -379,6 +379,32 @@ class MilaConciergeViewModel(
                 }
                 if (isTransientAiFailure(e)) {
                     shouldTryFallbackModel = true
+                } else if (supabaseFallback.isAvailable()) {
+                    Log.w(TAG, "Primary MILA AI model failed; attempting server concierge fallback.", e)
+                    val fallbackRes = supabaseFallback.sendMessage(
+                        sessionId = sessionId,
+                        prompt = trimmed,
+                        history = priorHistory,
+                        userContext = userContext
+                    )
+                    fallbackRes.onSuccess { result ->
+                        finalizeAssistantReply(
+                            assistantPlaceholderId = assistantPlaceholderId,
+                            prompt = trimmed,
+                            reply = result.reply,
+                            userContext = userContext,
+                            precomputedService = result.recommendedService,
+                            logReplyToSupabase = false
+                        )
+                    }.onFailure { fallbackErr ->
+                        Log.e(TAG, "MILA server concierge fallback also failed", fallbackErr)
+                        removeMessageAndReportError(
+                            messageId = assistantPlaceholderId,
+                            failedPrompt = trimmed,
+                            error = formatFriendlyError(e)
+                        )
+                    }
+                    return@launch
                 } else {
                     removeMessageAndReportError(
                         messageId = assistantPlaceholderId,
@@ -390,6 +416,8 @@ class MilaConciergeViewModel(
             }
 
             if (shouldTryFallbackModel) {
+                var fallbackFailureError: Exception? = null
+                var fallbackTimedOut = false
                 try {
                     val fallbackReply = streamFromModel(
                         model = getFallbackModel(),
@@ -407,28 +435,49 @@ class MilaConciergeViewModel(
                         )
                         return@launch
                     }
-                    removeMessageAndReportError(
-                        messageId = assistantPlaceholderId,
-                        failedPrompt = trimmed,
-                        error = "MILA AI returned an empty response. Please try again."
-                    )
                 } catch (e: TimeoutCancellationException) {
                     Log.e(TAG, "MILA AI fallback timed out after ${FALLBACK_TIMEOUT_MS}ms", e)
-                    removeMessageAndReportError(
-                        messageId = assistantPlaceholderId,
-                        failedPrompt = trimmed,
-                        error = "MILA AI took too long to respond. Please check your connection and tap Retry."
-                    )
+                    fallbackTimedOut = true
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
                     Log.e(TAG, "MILA AI fallback model failed", e)
-                    removeMessageAndReportError(
-                        messageId = assistantPlaceholderId,
-                        failedPrompt = trimmed,
-                        error = formatFriendlyError(primaryError ?: e)
-                    )
+                    fallbackFailureError = e
                 }
+
+                if (supabaseFallback.isAvailable()) {
+                    Log.w(TAG, "Fallback Gemini model did not return a reply; routing via MILA server concierge.")
+                    val serverRes = supabaseFallback.sendMessage(
+                        sessionId = sessionId,
+                        prompt = trimmed,
+                        history = priorHistory,
+                        userContext = userContext
+                    )
+                    serverRes.onSuccess { result ->
+                        finalizeAssistantReply(
+                            assistantPlaceholderId = assistantPlaceholderId,
+                            prompt = trimmed,
+                            reply = result.reply,
+                            userContext = userContext,
+                            precomputedService = result.recommendedService,
+                            logReplyToSupabase = false
+                        )
+                        return@launch
+                    }.onFailure { serverErr ->
+                        Log.e(TAG, "MILA server concierge secondary fallback also failed", serverErr)
+                    }
+                }
+
+                val finalError = when {
+                    fallbackTimedOut -> "MILA AI took too long to respond. Please check your connection and tap Retry."
+                    fallbackFailureError != null -> formatFriendlyError(primaryError ?: fallbackFailureError)
+                    else -> "MILA AI returned an empty response. Please try again."
+                }
+                removeMessageAndReportError(
+                    messageId = assistantPlaceholderId,
+                    failedPrompt = trimmed,
+                    error = finalError
+                )
             }
         }
     }

@@ -140,13 +140,19 @@ fun AdminPortalShell(
                     addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                 }
                 context.startActivity(chooser)
+            }.onFailure {
+                scope.launch {
+                    snackbarHostState.showSnackbar(
+                        "CV saved to Downloads/MILA_CVs. Install a PDF or Document viewer app to open it directly."
+                    )
+                }
             }
         }
     }
 
     LaunchedEffect(feedback) {
-        if (feedback != null) {
-            snackbarHostState.showSnackbar(feedback!!)
+        feedback?.let { message ->
+            snackbarHostState.showSnackbar(message)
             viewModel.clearFeedback()
         }
     }
@@ -268,14 +274,21 @@ fun AdminPortalShell(
                                 }
                             }
                         }
-                        if (isBusy) {
-                            LinearProgressIndicator(
-                                color = MilaChampagneGold,
-                                trackColor = MilaCharcoalSurface,
-                                modifier = Modifier.fillMaxWidth()
-                            )
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(3.dp)
+                        ) {
+                            if (isBusy) {
+                                LinearProgressIndicator(
+                                    color = MilaChampagneGold,
+                                    trackColor = MilaCharcoalSurface,
+                                    modifier = Modifier.fillMaxSize()
+                                )
+                            } else {
+                                HorizontalDivider(color = MilaGoldSubtle)
+                            }
                         }
-                        HorizontalDivider(color = MilaGoldSubtle)
                     }
                 }
             ) { innerPadding ->
@@ -418,7 +431,8 @@ fun AdminPortalShell(
                             AdminModule.SETTINGS -> AdminSettingsModule(
                                 actor = actor,
                                 settings = settings,
-                                onSaveSettings = viewModel::savePlatformSettings
+                                onSaveSettings = viewModel::savePlatformSettings,
+                                onMigrateLegacyMedia = viewModel::migrateLegacyMediaToStorage
                             )
                             AdminModule.ACTIVITY_LOGS -> AdminActivityLogsModule(logs = activityLogs)
                         }

@@ -1,7 +1,9 @@
 package com.example.ui.screens
 
+import android.content.Context
 import android.graphics.BitmapFactory
 import android.util.Base64
+import android.util.LruCache
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -58,6 +60,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -81,15 +84,45 @@ import com.example.ui.theme.MilaTerracotta
 import com.example.ui.theme.MilaWarmStone
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import okhttp3.Cache
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import java.io.File
 import java.util.concurrent.TimeUnit
 
-private val bannerImageClient: OkHttpClient by lazy {
-    OkHttpClient.Builder()
-        .connectTimeout(12, TimeUnit.SECONDS)
-        .readTimeout(20, TimeUnit.SECONDS)
-        .build()
+private const val IMAGE_MEM_CACHE_MAX_KB = 24 * 1024
+private const val IMAGE_DISK_CACHE_BYTES = 30L * 1024L * 1024L
+
+private val decodedImageMemoryCache = object : LruCache<String, ImageBitmap>(IMAGE_MEM_CACHE_MAX_KB) {
+    override fun sizeOf(key: String, value: ImageBitmap): Int {
+        val bytes = value.width.toLong() * value.height.toLong() * 4L
+        return (bytes / 1024L).toInt().coerceAtLeast(1)
+    }
+}
+
+@Volatile
+private var cachedBannerImageClient: OkHttpClient? = null
+
+private fun getBannerImageClient(appContext: Context): OkHttpClient {
+    cachedBannerImageClient?.let { return it }
+    return synchronized(decodedImageMemoryCache) {
+        cachedBannerImageClient ?: OkHttpClient.Builder()
+            .cache(Cache(File(appContext.cacheDir, "mila_image_cache"), IMAGE_DISK_CACHE_BYTES))
+            .addNetworkInterceptor { chain ->
+                val response = chain.proceed(chain.request())
+                if (response.isSuccessful && response.header("Cache-Control").isNullOrBlank()) {
+                    response.newBuilder()
+                        .header("Cache-Control", "public, max-age=86400")
+                        .build()
+                } else {
+                    response
+                }
+            }
+            .connectTimeout(12, TimeUnit.SECONDS)
+            .readTimeout(20, TimeUnit.SECONDS)
+            .build()
+            .also { cachedBannerImageClient = it }
+    }
 }
 
 private data class BannerPalette(
@@ -128,10 +161,20 @@ private fun paletteForTheme(theme: PromoBannerTheme): BannerPalette = when (them
 
 @Composable
 internal fun rememberRemoteOrDataBitmap(imageUrl: String?): ImageBitmap? {
-    val bitmap by produceState<ImageBitmap?>(initialValue = null, key1 = imageUrl) {
-        value = null
-        val src = imageUrl?.trim().orEmpty()
-        if (src.isBlank()) return@produceState
+    val appContext = LocalContext.current.applicationContext
+    val src = imageUrl?.trim().orEmpty()
+    val cachedNow = remember(src) {
+        if (src.isBlank()) null else decodedImageMemoryCache.get(src)
+    }
+    val bitmap by produceState<ImageBitmap?>(initialValue = cachedNow, key1 = src) {
+        if (src.isBlank()) {
+            value = null
+            return@produceState
+        }
+        decodedImageMemoryCache.get(src)?.let { hit ->
+            value = hit
+            return@produceState
+        }
         value = withContext(Dispatchers.IO) {
             runCatching {
                 val bytes = when {
@@ -142,14 +185,16 @@ internal fun rememberRemoteOrDataBitmap(imageUrl: String?): ImageBitmap? {
                     }
                     src.startsWith("https://", ignoreCase = true) -> {
                         val req = Request.Builder().url(src).get().build()
-                        bannerImageClient.newCall(req).execute().use { res ->
+                        getBannerImageClient(appContext).newCall(req).execute().use { res ->
                             if (!res.isSuccessful) return@runCatching null
                             res.body?.bytes()
                         }
                     }
                     else -> null
                 } ?: return@runCatching null
-                BitmapFactory.decodeByteArray(bytes, 0, bytes.size)?.asImageBitmap()
+                BitmapFactory.decodeByteArray(bytes, 0, bytes.size)?.asImageBitmap()?.also { decoded ->
+                    decodedImageMemoryCache.put(src, decoded)
+                }
             }.getOrNull()
         }
     }

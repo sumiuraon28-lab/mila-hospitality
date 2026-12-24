@@ -35,6 +35,14 @@
       headline: "Elevating Standards Across Hospitality",
       subheadline: "A serious business platform serving the Indian hospitality industry across luxury pre-openings, café & restaurant setups, executive recruitment, and specialist mixology.",
       heroImageUrl: "",
+      showFounder: true,
+      founderBadge: "FOUNDER & MANAGING PARTNER",
+      founderName: "",
+      founderTitle: "Founder — MILA Hospitality Consultant",
+      founderCredentials: "15+ Years Hospitality Leadership • 3× Champion Mixologist",
+      founderBio: "",
+      founderQuote: "",
+      founderImageUrl: "",
       showBanner: true,
       bannerBadge: "Three-Time Champion Mixologist",
       bannerTitle: "Three Integrated Divisions Under One Advisory Standard",
@@ -289,6 +297,14 @@
           headline: String(row.headline || "").trim() || def.headline,
           subheadline: row.subheadline != null ? String(row.subheadline).trim() : def.subheadline,
           heroImageUrl: isSafeImg(row.hero_image_url) ? row.hero_image_url : "",
+          showFounder: j.showFounder !== false,
+          founderBadge: j.founderBadge != null ? String(j.founderBadge).trim() : def.founderBadge,
+          founderName: j.founderName != null ? String(j.founderName).trim() : def.founderName,
+          founderTitle: j.founderTitle != null ? String(j.founderTitle).trim() : def.founderTitle,
+          founderCredentials: j.founderCredentials != null ? String(j.founderCredentials).trim() : def.founderCredentials,
+          founderBio: j.founderBio != null ? String(j.founderBio).trim() : def.founderBio,
+          founderQuote: j.founderQuote != null ? String(j.founderQuote).trim() : def.founderQuote,
+          founderImageUrl: isSafeImg(j.founderImageUrl) ? j.founderImageUrl : "",
           showBanner: j.showBanner !== false,
           bannerBadge: j.bannerBadge != null ? String(j.bannerBadge).trim() : def.bannerBadge,
           bannerTitle: (j.bannerTitle && String(j.bannerTitle).trim()) || def.bannerTitle,
@@ -459,14 +475,21 @@
     let currentUrl = isSafeImg(opts.initialUrl) ? opts.initialUrl : "";
     const fallbackSrc = opts.fallbackSrc || "./hero-hotel.jpg";
 
+    const allowEmpty = Boolean(opts.allowEmpty);
+    const isPortrait = Boolean(opts.isPortrait);
+    const previewStyle = isPortrait
+      ? "width:140px;height:170px;object-fit:cover;object-position:top center;border-radius:14px;border:1px solid rgba(212,175,122,0.45);background:#121514;display:" + (currentUrl || !allowEmpty ? "block" : "none") + ";"
+      : "width:100%;max-height:190px;object-fit:cover;border-radius:10px;border:1px solid rgba(212,175,122,0.28);background:#121514;";
+
     const previewImg = el("img", {
-      src: currentUrl || fallbackSrc,
+      src: currentUrl || (allowEmpty ? "" : fallbackSrc),
       alt: opts.label || "Section photo preview",
-      style: "width:100%;max-height:190px;object-fit:cover;border-radius:10px;border:1px solid rgba(212,175,122,0.28);background:#121514;"
+      style: previewStyle
     });
+    const emptyText = allowEmpty ? "No photo uploaded yet. Tap Upload Photo From Phone to add one." : "Using MILA built-in default photo.";
     const statusText = el("div", {
       className: "record-small",
-      text: currentUrl ? "Custom uploaded/linked photo active." : "Using MILA built-in default photo."
+      text: currentUrl ? "Custom uploaded/linked photo active." : emptyText
     });
     const urlInput = el("input", {
       type: "text",
@@ -479,11 +502,13 @@
       if (isSafeImg(v)) {
         currentUrl = v;
         previewImg.src = v;
+        previewImg.style.display = "block";
         statusText.textContent = "Custom image URL ready to save.";
       } else if (!v) {
         currentUrl = "";
-        previewImg.src = fallbackSrc;
-        statusText.textContent = "Using MILA built-in default photo.";
+        previewImg.src = allowEmpty ? "" : fallbackSrc;
+        if (allowEmpty) previewImg.style.display = "none";
+        statusText.textContent = emptyText;
       }
     });
 
@@ -491,13 +516,16 @@
     fileInput.addEventListener("change", async () => {
       const file = fileInput.files && fileInput.files[0];
       if (!file) return;
-      statusText.textContent = "Optimizing photo from gallery...";
+      statusText.textContent = "Uploading & optimizing photo to Cloud Storage...";
       try {
-        const dataUrl = await ctx.compressBannerImageFile(file);
-        currentUrl = dataUrl;
-        urlInput.value = "";
-        previewImg.src = dataUrl;
-        statusText.textContent = "New photo ready! Tap Save below to publish live.";
+        const uploadedUrl = await ctx.compressBannerImageFile(file);
+        currentUrl = uploadedUrl;
+        urlInput.value = uploadedUrl.startsWith("http") ? uploadedUrl : "";
+        previewImg.src = uploadedUrl;
+        previewImg.style.display = "block";
+        statusText.textContent = uploadedUrl.startsWith("http")
+          ? "Photo uploaded to Cloud Storage! Tap Save below to publish live."
+          : "New photo ready! Tap Save below to publish live.";
         ctx.showToast("Photo loaded! Tap Save to publish live.");
       } catch (err) {
         statusText.textContent = err.message || "Could not process photo.";
@@ -512,12 +540,15 @@
           el("button", {
             className: "btn btn-ghost btn-sm",
             type: "button",
-            text: "Use Default Photo",
+            text: allowEmpty ? "Remove Photo" : "Use Default Photo",
             onClick: () => {
               currentUrl = "";
               urlInput.value = "";
-              previewImg.src = fallbackSrc;
-              statusText.textContent = "Reset to MILA built-in default photo. Tap Save to apply.";
+              previewImg.src = allowEmpty ? "" : fallbackSrc;
+              if (allowEmpty) previewImg.style.display = "none";
+              statusText.textContent = allowEmpty
+                ? "Photo removed. Tap Save to apply."
+                : "Reset to MILA built-in default photo. Tap Save to apply.";
             }
           })
         ])
@@ -592,6 +623,21 @@
       writable
     });
 
+    const fShowFounder = el("input", { type: "checkbox", checked: working.showFounder !== false, disabled: !writable });
+    const fFounderBadge = el("input", { value: working.founderBadge || "", placeholder: "e.g. FOUNDER & MANAGING PARTNER", disabled: !writable });
+    const fFounderName = el("input", { value: working.founderName || "", placeholder: "Enter Founder Full Name", disabled: !writable });
+    const fFounderTitle = el("input", { value: working.founderTitle || "", placeholder: "e.g. Founder — MILA Hospitality Consultant", disabled: !writable });
+    const fFounderCredentials = el("input", { value: working.founderCredentials || "", placeholder: "e.g. 15+ Years Hospitality Leadership • 3× Champion Mixologist", disabled: !writable });
+    const fFounderBio = el("textarea", { value: working.founderBio || "", placeholder: "Share the founder's hospitality journey, vision, and expertise...", disabled: !writable });
+    const fFounderQuote = el("textarea", { value: working.founderQuote || "", placeholder: "Optional signature founder message or philosophy...", disabled: !writable });
+    const founderPhoto = buildPhotoPickerWidget(ctx, {
+      label: "Founder Portrait Photo",
+      initialUrl: working.founderImageUrl,
+      allowEmpty: true,
+      isPortrait: true,
+      writable
+    });
+
     const fShowBanner = el("input", { type: "checkbox", checked: working.showBanner !== false, disabled: !writable });
     const fBannerBadge = el("input", { value: working.bannerBadge, disabled: !writable });
     const fBannerTitle = el("input", { value: working.bannerTitle, disabled: !writable });
@@ -611,6 +657,14 @@
         subheadline: fSub.value.trim(),
         hero_image_url: heroPhoto.getUrl() || null,
         body_copy: JSON.stringify({
+          showFounder: fShowFounder.checked,
+          founderBadge: fFounderBadge.value.trim(),
+          founderName: fFounderName.value.trim(),
+          founderTitle: fFounderTitle.value.trim(),
+          founderCredentials: fFounderCredentials.value.trim(),
+          founderBio: fFounderBio.value.trim(),
+          founderQuote: fFounderQuote.value.trim(),
+          founderImageUrl: founderPhoto.getUrl() || "",
           showBanner: fShowBanner.checked,
           bannerBadge: fBannerBadge.value.trim(),
           bannerTitle: fBannerTitle.value.trim() || DEFAULTS.about.bannerTitle,
@@ -638,10 +692,34 @@
       ])
     );
 
+    // Founder Profile & Photo Card
+    container.appendChild(
+      el("div", { className: "panel" }, [
+        el("h3", { className: "serif", text: "2. MILA Founder Details & Photo" }),
+        el("div", {
+          className: "record-small",
+          style: "margin-bottom:12px;",
+          text: "Add the MILA Founder's portrait photo, name, credentials, bio, and quote. Once saved, this card appears prominently on the About Us screen in both Android and iPhone apps."
+        }),
+        el("label", { className: "check-row", style: "margin-bottom:12px;" }, [fShowFounder, el("span", { text: "Show Founder Profile Card on About Us screen" })]),
+        founderPhoto.node,
+        el("div", { className: "grid-2" }, [
+          fieldBox(el, "Founder Name", fFounderName),
+          fieldBox(el, "Role Badge (e.g. FOUNDER & MANAGING PARTNER)", fFounderBadge)
+        ]),
+        el("div", { className: "grid-2" }, [
+          fieldBox(el, "Designation / Title", fFounderTitle),
+          fieldBox(el, "Experience & Honors Line", fFounderCredentials)
+        ]),
+        fieldBox(el, "Founder Biography", fFounderBio),
+        fieldBox(el, "Founder's Quote / Message (optional)", fFounderQuote)
+      ])
+    );
+
     // Highlight Banner Card
     container.appendChild(
       el("div", { className: "panel" }, [
-        el("h3", { className: "serif", text: "2. Three Divisions Highlight Card" }),
+        el("h3", { className: "serif", text: "3. Three Divisions Highlight Card" }),
         el("label", { className: "check-row", style: "margin-bottom:12px;" }, [fShowBanner, el("span", { text: "Show Highlight Card on About Us screen" })]),
         fieldBox(el, "Gold Badge Pill", fBannerBadge),
         fieldBox(el, "Card Heading", fBannerTitle),
@@ -696,7 +774,7 @@
     container.appendChild(
       el("div", { className: "panel" }, [
         el("div", { className: "record-top" }, [
-          el("h3", { className: "serif", text: "3. Our Charter & Principles (" + working.principles.length + ")" }),
+          el("h3", { className: "serif", text: "4. Our Charter & Principles (" + working.principles.length + ")" }),
           writable ? el("button", { className: "btn btn-gold btn-sm", type: "button", text: "+ Add Principle", onClick: () => openPrincipleModal(null) }) : null
         ]),
         el("div", { className: "grid-2" }, [
@@ -754,7 +832,7 @@
     container.appendChild(
       el("div", { className: "panel" }, [
         el("div", { className: "record-top" }, [
-          el("h3", { className: "serif", text: "4. Coverage Regions & Bottom Buttons (" + working.regions.length + ")" }),
+          el("h3", { className: "serif", text: "5. Coverage Regions & Bottom Buttons (" + working.regions.length + ")" }),
           writable ? el("button", { className: "btn btn-gold btn-sm", type: "button", text: "+ Add Region", onClick: () => openRegionModal(null) }) : null
         ]),
         fieldBox(el, "Coverage Box Heading", fCoverageHeading),

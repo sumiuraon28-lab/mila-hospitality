@@ -276,7 +276,7 @@
     { id: "mixology_spotlight", label: "Mixology & Cocktail Card", shortLabel: "Mixology", icon: "sparkle", desc: "Change cocktail photo, edit writing or delete card", group: "Front-End & Home", roles: ["SUPER_ADMIN", "CONTENT_ADMIN", "REPORTING_ADMIN"], writeRoles: ["SUPER_ADMIN", "CONTENT_ADMIN"] },
     { id: "contact_info", label: "Contact & Regional Coverage", shortLabel: "Contact", icon: "phone", desc: "Phone, email, enquiry desk & regions", group: "Front-End & Home", roles: ["SUPER_ADMIN", "CONTENT_ADMIN", "REPORTING_ADMIN"], writeRoles: ["SUPER_ADMIN", "CONTENT_ADMIN"] },
 
-    { id: "cms_about", label: "About Us", shortLabel: "About", icon: "building", desc: "Hero photo, banner, charter & regions", group: "App Pages (6 Sections)", roles: ["SUPER_ADMIN", "CONTENT_ADMIN", "REPORTING_ADMIN"], writeRoles: ["SUPER_ADMIN", "CONTENT_ADMIN"] },
+    { id: "cms_about", label: "About Us", shortLabel: "About", icon: "building", desc: "Founder photo & bio, hero, charter & regions", group: "App Pages (6 Sections)", roles: ["SUPER_ADMIN", "CONTENT_ADMIN", "REPORTING_ADMIN"], writeRoles: ["SUPER_ADMIN", "CONTENT_ADMIN"] },
     { id: "cms_services_page", label: "Our Services Page", shortLabel: "Svc Page", icon: "briefcase", desc: "Header, Mixology Atelier & honors", group: "App Pages (6 Sections)", roles: ["SUPER_ADMIN", "CONTENT_ADMIN", "REPORTING_ADMIN"], writeRoles: ["SUPER_ADMIN", "CONTENT_ADMIN"] },
     { id: "cms_industries", label: "Industries We Serve", shortLabel: "Industries", icon: "layers", desc: "Sectors, photos, regions & focus", group: "App Pages (6 Sections)", roles: ["SUPER_ADMIN", "CONTENT_ADMIN", "REPORTING_ADMIN"], writeRoles: ["SUPER_ADMIN", "CONTENT_ADMIN"] },
     { id: "cms_expertise", label: "Our Expertise", shortLabel: "Expertise", icon: "sparkle", desc: "Disciplines, Lab photo & cocktails", group: "App Pages (6 Sections)", roles: ["SUPER_ADMIN", "CONTENT_ADMIN", "REPORTING_ADMIN"], writeRoles: ["SUPER_ADMIN", "CONTENT_ADMIN"] },
@@ -1474,6 +1474,25 @@
       if (role === "SUPER_ADMIN") {
         tasks.push(safeFetchList("/rest/v1/admin_invites?order=created_at.desc").then((r) => (state.data.invites = r)));
       }
+      const nowMs = Date.now();
+      const heavyCacheTtlMs = 5 * 60 * 1000;
+      const forceHeavy = Boolean(notifyUser) || !state.hasInitialSync;
+      const needVisits =
+        forceHeavy ||
+        ["website_visitors", "overview", "analytics"].includes(state.activeModule) ||
+        !state.lastVisitsFetchAt ||
+        nowMs - state.lastVisitsFetchAt > heavyCacheTtlMs;
+      const needPortfolio =
+        forceHeavy ||
+        ["portfolio", "overview"].includes(state.activeModule) ||
+        !state.lastPortfolioFetchAt ||
+        nowMs - state.lastPortfolioFetchAt > heavyCacheTtlMs;
+      const needBillingVault =
+        forceHeavy ||
+        ["invoices", "quotations", "service_proposal", "service_agreement", "shareholder_agreement", "terms_pdf"].includes(state.activeModule) ||
+        !state.lastBillingFetchAt ||
+        nowMs - state.lastBillingFetchAt > heavyCacheTtlMs;
+
       if (["SUPER_ADMIN", "CONSULTANT", "REPORTING_ADMIN"].includes(role)) {
         tasks.push(safeFetchList("/rest/v1/service_enquiries?order=created_at.desc").then((r) => (state.data.enquiries = r)));
         tasks.push(
@@ -1487,26 +1506,29 @@
               state.data.aiChats = [];
             })
         );
-        tasks.push(
-          (async () => {
-            const pageSize = 1000;
-            const maxRows = 10000;
-            const collected = [];
-            for (let offset = 0; offset < maxRows; offset += pageSize) {
-              const batch = await apiFetch(
-                `/rest/v1/website_visits?order=created_at.desc&limit=${pageSize}&offset=${offset}`
-              );
-              if (!Array.isArray(batch) || batch.length === 0) break;
-              collected.push(...batch);
-              if (batch.length < pageSize) break;
-            }
-            state.websiteVisitsTableReady = true;
-            state.data.websiteVisits = collected;
-          })().catch(() => {
-            state.websiteVisitsTableReady = false;
-            state.data.websiteVisits = [];
-          })
-        );
+        if (needVisits) {
+          tasks.push(
+            (async () => {
+              const pageSize = 1000;
+              const maxRows = notifyUser ? 5000 : 2000;
+              const collected = [];
+              for (let offset = 0; offset < maxRows; offset += pageSize) {
+                const batch = await apiFetch(
+                  `/rest/v1/website_visits?order=created_at.desc&limit=${pageSize}&offset=${offset}`
+                );
+                if (!Array.isArray(batch) || batch.length === 0) break;
+                collected.push(...batch);
+                if (batch.length < pageSize) break;
+              }
+              state.websiteVisitsTableReady = true;
+              state.data.websiteVisits = collected;
+              state.lastVisitsFetchAt = Date.now();
+            })().catch(() => {
+              state.websiteVisitsTableReady = false;
+              state.data.websiteVisits = [];
+            })
+          );
+        }
       }
       if (["SUPER_ADMIN", "RECRUITMENT_ADMIN", "REPORTING_ADMIN"].includes(role)) {
         tasks.push(safeFetchList("/rest/v1/job_vacancies?order=created_at.desc").then((r) => (state.data.vacancies = r)));
@@ -1516,7 +1538,14 @@
       }
       if (["SUPER_ADMIN", "CONTENT_ADMIN", "REPORTING_ADMIN"].includes(role)) {
         tasks.push(safeFetchList("/rest/v1/services?order=sort_order.asc").then((r) => (state.data.services = r)));
-        tasks.push(safeFetchList("/rest/v1/portfolio_projects?order=sort_order.asc").then((r) => (state.data.portfolio = r)));
+        if (needPortfolio) {
+          tasks.push(
+            safeFetchList("/rest/v1/portfolio_projects?order=sort_order.asc").then((r) => {
+              state.data.portfolio = r;
+              state.lastPortfolioFetchAt = Date.now();
+            })
+          );
+        }
         tasks.push(safeFetchList("/rest/v1/testimonials?order=created_at.desc,sort_order.asc").then((r) => (state.data.testimonials = r)));
         tasks.push(safeFetchList("/rest/v1/team_members?order=sort_order.asc").then((r) => (state.data.team = r)));
         tasks.push(safeFetchList("/rest/v1/website_content?order=updated_at.desc").then((r) => (state.data.pages = r)));
@@ -1532,7 +1561,15 @@
             }
           }
         });
-        tasks.push(window.MilaBillingCloudSync.pullAllFromCloud().catch(() => {}));
+        if (needBillingVault) {
+          tasks.push(
+            window.MilaBillingCloudSync.pullAllFromCloud()
+              .then(() => {
+                state.lastBillingFetchAt = Date.now();
+              })
+              .catch(() => {})
+          );
+        }
       }
       await Promise.all(tasks);
 
@@ -6234,6 +6271,30 @@
                   },
                   { module: "SETTINGS", action: "UPDATE", targetId: "platform", summary: "Updated platform settings" }
                 );
+                // Mirror public-safe maintenance/registration flags into website_content for the mobile app
+                try {
+                  await apiFetch("/rest/v1/website_content?on_conflict=page_key", {
+                    method: "POST",
+                    headers: { Prefer: "resolution=merge-duplicates,return=minimal" },
+                    body: JSON.stringify({
+                      page_key: "platform_status_config",
+                      page_title: "Platform Status Config",
+                      eyebrow: fMaint.checked ? "MAINTENANCE" : "LIVE",
+                      headline: fMaint.checked ? "Scheduled Maintenance" : "Operational",
+                      subheadline: fEmail.value.trim(),
+                      body_copy: JSON.stringify({
+                        maintenance_mode: fMaint.checked,
+                        allow_client_registrations: fClientReg.checked,
+                        allow_candidate_registrations: fCandReg.checked,
+                        support_email: fEmail.value.trim(),
+                        office_regions: fRegions.value.trim()
+                      }),
+                      hero_image_key: "hero_hotel",
+                      cta_label: "Refresh",
+                      published: true
+                    })
+                  });
+                } catch (_) {}
                 showToast("Platform settings saved.");
                 await refreshAllData(false);
               } catch (err) {
@@ -6244,6 +6305,96 @@
         : null
     ]);
     container.appendChild(card);
+
+    if (writable) {
+      const migrateBtn = el("button", {
+        className: "btn btn-outline",
+        type: "button",
+        text: "Optimize Legacy Images to Cloud Storage",
+        onClick: async () => {
+          migrateBtn.disabled = true;
+          migrateBtn.textContent = "Optimizing...";
+          try {
+            const uploadDataUrlToCmsBucket = async (folder, dataUrl) => {
+              if (!dataUrl || typeof dataUrl !== "string" || !dataUrl.toLowerCase().startsWith("data:image/")) {
+                return null;
+              }
+              const comma = dataUrl.indexOf(",");
+              if (comma <= 0) return null;
+              const header = dataUrl.slice(0, comma).toLowerCase();
+              const mime = header.includes("image/png")
+                ? "image/png"
+                : header.includes("image/webp")
+                  ? "image/webp"
+                  : "image/jpeg";
+              const ext = mime === "image/png" ? "png" : mime === "image/webp" ? "webp" : "jpg";
+              const binStr = atob(dataUrl.slice(comma + 1));
+              const bytes = new Uint8Array(binStr.length);
+              for (let i = 0; i < binStr.length; i++) bytes[i] = binStr.charCodeAt(i);
+              const blob = new Blob([bytes], { type: mime });
+              const fileName = `${folder}/${Date.now()}-${Math.random().toString(36).slice(2, 10)}.${ext}`;
+              const uploadRes = await fetch(`${state.supabaseUrl}/storage/v1/object/cms-media/${fileName}`, {
+                method: "POST",
+                headers: {
+                  apikey: state.supabaseAnonKey,
+                  Authorization: `Bearer ${state.token}`,
+                  "Content-Type": mime,
+                  "x-upsert": "true"
+                },
+                body: blob
+              });
+              if (!uploadRes.ok) return null;
+              return `${state.supabaseUrl}/storage/v1/object/public/cms-media/${fileName}`;
+            };
+
+            let migrated = 0;
+            const targets = [
+              { table: "portfolio_projects", field: "image_url", folder: "portfolio", rows: state.data.portfolio || [] },
+              { table: "services", field: "image_url", folder: "services", rows: state.data.services || [] },
+              { table: "team_members", field: "image_url", folder: "team", rows: state.data.team || [] },
+              { table: "website_content", field: "hero_image_url", folder: "pages", rows: state.data.pages || [] }
+            ];
+            for (const t of targets) {
+              for (const row of t.rows) {
+                const rawVal = row && row[t.field];
+                if (typeof rawVal === "string" && rawVal.toLowerCase().startsWith("data:image/") && row.id) {
+                  const publicUrl = await uploadDataUrlToCmsBucket(t.folder, rawVal);
+                  if (publicUrl) {
+                    await apiFetch(`/rest/v1/${t.table}?id=eq.${encodeURIComponent(row.id)}`, {
+                      method: "PATCH",
+                      headers: { Prefer: "return=minimal" },
+                      body: JSON.stringify({ [t.field]: publicUrl })
+                    });
+                    migrated++;
+                  }
+                }
+              }
+            }
+            if (migrated > 0) {
+              showToast(`Optimized ${migrated} legacy image(s) to cloud storage.`);
+              state.lastPortfolioFetchAt = 0;
+              await refreshAllData(false);
+            } else {
+              showToast("All portfolio and CMS images are already optimized.");
+            }
+          } catch (err) {
+            showToast(err.message || "Media optimization failed.");
+          } finally {
+            migrateBtn.disabled = false;
+            migrateBtn.textContent = "Optimize Legacy Images to Cloud Storage";
+          }
+        }
+      });
+      const optCard = el("div", { className: "card", style: { marginTop: "16px" } }, [
+        el("h3", { text: "Cloud Media & Egress Optimization", style: { marginBottom: "6px" } }),
+        el("p", {
+          text: "Moves older embedded Base64 images in Portfolio, Services, Team, and Site Pages into your cms-media Storage bucket to keep database bandwidth low.",
+          style: { color: "var(--text-muted)", marginBottom: "12px", fontSize: "13px" }
+        }),
+        migrateBtn
+      ]);
+      container.appendChild(optCard);
+    }
   }
 
   function renderLogs(container) {
@@ -8942,7 +9093,7 @@
       reader.onload = () => {
         const img = new Image();
         img.onerror = () => reject(new Error("Unsupported image format. Please choose a JPG, PNG, or WebP photo."));
-        img.onload = () => {
+        img.onload = async () => {
           try {
             const maxWidth = 960;
             const scale = img.width > maxWidth ? maxWidth / img.width : 1;
@@ -8955,6 +9106,36 @@
             ctx.fillStyle = "#121614";
             ctx.fillRect(0, 0, targetW, targetH);
             ctx.drawImage(img, 0, 0, targetW, targetH);
+
+            // Prefer uploading compressed JPEG straight to cms-media Cloud Storage to minimize DB egress
+            const token = state.session && state.session.access_token;
+            if (token && state.supabaseUrl && state.supabaseAnonKey) {
+              const blob = await new Promise((res) => canvas.toBlob(res, "image/jpeg", 0.78));
+              if (blob && blob.size > 0) {
+                try {
+                  const rand = Math.random().toString(36).slice(2, 8);
+                  const storagePath = `cms/${Date.now()}_${rand}.jpg`;
+                  const upRes = await fetch(`${state.supabaseUrl}/storage/v1/object/cms-media/${storagePath}`, {
+                    method: "POST",
+                    headers: {
+                      apikey: state.supabaseAnonKey,
+                      Authorization: `Bearer ${token}`,
+                      "Content-Type": "image/jpeg",
+                      "x-upsert": "true",
+                      "Cache-Control": "public, max-age=31536000, immutable"
+                    },
+                    body: blob
+                  });
+                  if (upRes.ok) {
+                    resolve(`${state.supabaseUrl}/storage/v1/object/public/cms-media/${storagePath}`);
+                    return;
+                  }
+                } catch (_) {
+                  // Fall back safely to compressed data URL if Storage upload fails
+                }
+              }
+            }
+
             const dataUrl = canvas.toDataURL("image/jpeg", 0.75);
             resolve(dataUrl);
           } catch (e) {

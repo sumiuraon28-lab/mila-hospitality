@@ -666,7 +666,7 @@ class SupabaseDatabaseClient(
 
     suspend fun fetchPublishedDivisions(): Result<DivisionsSection?> = withContext(Dispatchers.IO) {
         if (!isConfigured()) return@withContext Result.success(null)
-        executeGetArray("/rest/v1/website_content?or=(page_key.like.division_*,page_key.eq.$DIVISIONS_CONFIG_PAGE_KEY)&published=eq.true&order=eyebrow.asc,created_at.asc", null)
+        executeGetArray("/rest/v1/website_content?or=(page_key.like.division_*,page_key.eq.$DIVISIONS_CONFIG_PAGE_KEY)&published=eq.true&order=eyebrow.asc,updated_at.asc", null)
             .map { arr ->
                 if (arr.length() == 0) {
                     null
@@ -694,7 +694,7 @@ class SupabaseDatabaseClient(
 
     suspend fun fetchPublishedTrackRecord(): Result<TrackRecordSection?> = withContext(Dispatchers.IO) {
         if (!isConfigured()) return@withContext Result.success(null)
-        executeGetArray("/rest/v1/website_content?or=(page_key.like.track_metric_*,page_key.eq.$TRACK_RECORD_CONFIG_PAGE_KEY)&published=eq.true&order=eyebrow.asc,created_at.asc", null)
+        executeGetArray("/rest/v1/website_content?or=(page_key.like.track_metric_*,page_key.eq.$TRACK_RECORD_CONFIG_PAGE_KEY)&published=eq.true&order=eyebrow.asc,updated_at.asc", null)
             .map { arr ->
                 if (arr.length() == 0) {
                     null
@@ -733,7 +733,7 @@ class SupabaseDatabaseClient(
 
     suspend fun fetchPublishedHomeFrontEndConfig(): Result<HomeFrontEndConfig?> = withContext(Dispatchers.IO) {
         if (!isConfigured()) return@withContext Result.success(null)
-        executeGetArray("/rest/v1/website_content?or=(page_key.like.home_block_*,page_key.like.home_custom_*)&published=eq.true&order=eyebrow.asc,created_at.asc", null)
+        executeGetArray("/rest/v1/website_content?or=(page_key.like.home_block_*,page_key.like.home_custom_*)&published=eq.true&order=eyebrow.asc,updated_at.asc", null)
             .map { arr ->
                 if (arr.length() == 0) {
                     null

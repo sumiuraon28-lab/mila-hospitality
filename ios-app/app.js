@@ -994,6 +994,14 @@
           title: String(rAbout.headline || "").trim() || nextInner.about.title,
           subtitle: String(rAbout.subheadline || "").trim(),
           heroImageUrl: isSafeImageSrc(rAbout.hero_image_url) ? rAbout.hero_image_url : nextInner.about.heroImageUrl,
+          showFounder: j.showFounder !== false,
+          founderBadge: j.founderBadge !== undefined ? String(j.founderBadge).trim() : "FOUNDER & MANAGING PARTNER",
+          founderName: j.founderName !== undefined ? String(j.founderName).trim() : "",
+          founderTitle: j.founderTitle !== undefined ? String(j.founderTitle).trim() : "",
+          founderCredentials: j.founderCredentials !== undefined ? String(j.founderCredentials).trim() : "",
+          founderBio: j.founderBio !== undefined ? String(j.founderBio).trim() : "",
+          founderQuote: j.founderQuote !== undefined ? String(j.founderQuote).trim() : "",
+          founderImageUrl: isSafeImageSrc(j.founderImageUrl) ? j.founderImageUrl : "",
           showBanner: j.showBanner !== false,
           bannerBadge: j.bannerBadge !== undefined ? String(j.bannerBadge).trim() : nextInner.about.bannerBadge,
           bannerTitle: (j.bannerTitle && String(j.bannerTitle).trim()) || nextInner.about.bannerTitle,
@@ -2265,6 +2273,35 @@
       ])
     );
     root.appendChild(el("img", { src: cfgA.heroImageUrl || "./hero-hotel.jpg", alt: cfgA.title, className: "service-cover", style: "height:200px;object-fit:cover;border-radius:16px;" }));
+
+    const hasFounder = cfgA.showFounder !== false && (cfgA.founderName || cfgA.founderBio || cfgA.founderImageUrl);
+    if (hasFounder) {
+      const founderChildren = [];
+      if (cfgA.founderImageUrl) {
+        founderChildren.push(
+          el("img", {
+            src: cfgA.founderImageUrl,
+            alt: cfgA.founderName || "MILA Founder",
+            className: "service-cover",
+            style: "height:250px;object-fit:cover;object-position:top center;border-radius:14px;border:1px solid rgba(212,175,122,0.4);"
+          })
+        );
+      }
+      if (cfgA.founderBadge) founderChildren.push(el("span", { className: "pill pill-gold", text: cfgA.founderBadge }));
+      if (cfgA.founderName) founderChildren.push(el("div", { className: "serif", style: "font-size:22px;color:#f5f2eb;font-weight:700;", text: cfgA.founderName }));
+      if (cfgA.founderTitle) founderChildren.push(el("div", { style: "font-size:14px;color:#d6bd96;font-weight:600;", text: cfgA.founderTitle }));
+      if (cfgA.founderCredentials) founderChildren.push(el("div", { style: "font-size:12px;color:#989082;", text: cfgA.founderCredentials }));
+      if (cfgA.founderBio) founderChildren.push(el("p", { className: "muted-copy", style: "margin:4px 0 0;white-space:pre-line;", text: cfgA.founderBio }));
+      if (cfgA.founderQuote) {
+        founderChildren.push(
+          el("div", {
+            style: "margin-top:6px;padding:12px 14px;border-left:3px solid #d6bd96;background:rgba(12,15,14,0.65);border-radius:8px;font-style:italic;color:#f5f2eb;font-size:13px;",
+            text: "“" + cfgA.founderQuote + "”"
+          })
+        );
+      }
+      root.appendChild(el("div", { className: "card card-elevated", style: "gap:10px;" }, founderChildren));
+    }
 
     if (cfgA.showBanner !== false) {
       root.appendChild(

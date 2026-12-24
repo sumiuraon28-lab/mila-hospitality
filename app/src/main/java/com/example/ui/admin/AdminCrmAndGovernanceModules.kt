@@ -491,7 +491,8 @@ fun AdminUsersModule(
 fun AdminSettingsModule(
     actor: AdminUser,
     settings: AdminSettings,
-    onSaveSettings: (AdminSettings) -> Unit
+    onSaveSettings: (AdminSettings) -> Unit,
+    onMigrateLegacyMedia: (() -> Unit)? = null
 ) {
     val canWrite = actor.resolvedRole == AdminRole.SUPER_ADMIN
     var maintenance by remember(settings) { mutableStateOf(settings.maintenanceMode) }
@@ -546,6 +547,32 @@ fun AdminSettingsModule(
                                 )
                             },
                             testTag = "save_platform_settings",
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
+                }
+            }
+        }
+        if (canWrite && onMigrateLegacyMedia != null) {
+            item {
+                Card(
+                    colors = CardDefaults.cardColors(containerColor = MilaCharcoalSurface),
+                    border = BorderStroke(1.dp, MilaGoldSubtle),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Text(
+                            text = "Cloud Media & Egress Optimization",
+                            style = MaterialTheme.typography.titleSmall.copy(color = MilaChampagneGold)
+                        )
+                        Text(
+                            text = "Moves any older embedded portfolio or CMS images into your cloud storage bucket to keep the app fast and database data usage low.",
+                            style = MaterialTheme.typography.bodySmall.copy(color = MilaIvoryMuted)
+                        )
+                        GoldOutlineButton(
+                            text = "Optimize Legacy Images to Storage",
+                            onClick = onMigrateLegacyMedia,
+                            testTag = "optimize_legacy_media_button",
                             modifier = Modifier.fillMaxWidth()
                         )
                     }

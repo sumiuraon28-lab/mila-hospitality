@@ -2,7 +2,10 @@ package com.example.ui.screens
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -13,6 +16,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
@@ -31,6 +35,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -65,6 +70,12 @@ fun AboutUsScreen(
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
         val isWide = maxWidth >= 600.dp
         val heroBitmap = rememberRemoteOrDataBitmap(pageConfig.heroImageUrl)
+        val founderBitmap = rememberRemoteOrDataBitmap(pageConfig.founderImageUrl)
+        val hasFounderContent = pageConfig.showFounder && (
+            pageConfig.founderName.isNotBlank() ||
+                pageConfig.founderBio.isNotBlank() ||
+                founderBitmap != null
+            )
 
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
@@ -117,6 +128,146 @@ fun AboutUsScreen(
                                 }
                                 repeat(columns - rowMetrics.size) {
                                     Spacer(modifier = Modifier.weight(1f))
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            if (hasFounderContent) {
+                item {
+                    Card(
+                        colors = CardDefaults.cardColors(containerColor = MilaCharcoalElevated),
+                        border = BorderStroke(1.dp, MilaGoldMuted),
+                        shape = MaterialTheme.shapes.large,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(20.dp),
+                            verticalArrangement = Arrangement.spacedBy(14.dp)
+                        ) {
+                            if (isWide && founderBitmap != null) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(18.dp),
+                                    verticalAlignment = Alignment.Top
+                                ) {
+                                    Image(
+                                        bitmap = founderBitmap,
+                                        contentDescription = pageConfig.founderName.ifBlank { "MILA Founder" },
+                                        contentScale = ContentScale.Crop,
+                                        alignment = Alignment.TopCenter,
+                                        modifier = Modifier
+                                            .size(width = 160.dp, height = 200.dp)
+                                            .clip(MaterialTheme.shapes.medium)
+                                            .border(1.dp, MilaGoldMuted, MaterialTheme.shapes.medium)
+                                    )
+                                    Column(
+                                        modifier = Modifier.weight(1f),
+                                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                                    ) {
+                                        if (pageConfig.founderBadge.isNotBlank()) {
+                                            StatusPill(label = pageConfig.founderBadge, tone = StatusTone.GOLD)
+                                        }
+                                        if (pageConfig.founderName.isNotBlank()) {
+                                            Text(
+                                                text = pageConfig.founderName,
+                                                style = MaterialTheme.typography.headlineSmall.copy(
+                                                    color = MilaIvory,
+                                                    fontWeight = FontWeight.SemiBold
+                                                )
+                                            )
+                                        }
+                                        if (pageConfig.founderTitle.isNotBlank()) {
+                                            Text(
+                                                text = pageConfig.founderTitle,
+                                                style = MaterialTheme.typography.titleSmall.copy(color = MilaChampagneGold)
+                                            )
+                                        }
+                                        if (pageConfig.founderCredentials.isNotBlank()) {
+                                            Text(
+                                                text = pageConfig.founderCredentials,
+                                                style = MaterialTheme.typography.labelMedium.copy(color = MilaWarmStone)
+                                            )
+                                        }
+                                        if (pageConfig.founderBio.isNotBlank()) {
+                                            Text(
+                                                text = pageConfig.founderBio,
+                                                style = MaterialTheme.typography.bodyMedium.copy(color = MilaIvoryMuted)
+                                            )
+                                        }
+                                    }
+                                }
+                            } else {
+                                if (founderBitmap != null) {
+                                    Image(
+                                        bitmap = founderBitmap,
+                                        contentDescription = pageConfig.founderName.ifBlank { "MILA Founder" },
+                                        contentScale = ContentScale.Crop,
+                                        alignment = Alignment.TopCenter,
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .height(260.dp)
+                                            .clip(MaterialTheme.shapes.medium)
+                                            .border(1.dp, MilaGoldMuted, MaterialTheme.shapes.medium)
+                                    )
+                                }
+                                if (pageConfig.founderBadge.isNotBlank()) {
+                                    StatusPill(label = pageConfig.founderBadge, tone = StatusTone.GOLD)
+                                }
+                                if (pageConfig.founderName.isNotBlank()) {
+                                    Text(
+                                        text = pageConfig.founderName,
+                                        style = MaterialTheme.typography.headlineSmall.copy(
+                                            color = MilaIvory,
+                                            fontWeight = FontWeight.SemiBold
+                                        )
+                                    )
+                                }
+                                if (pageConfig.founderTitle.isNotBlank()) {
+                                    Text(
+                                        text = pageConfig.founderTitle,
+                                        style = MaterialTheme.typography.titleSmall.copy(color = MilaChampagneGold)
+                                    )
+                                }
+                                if (pageConfig.founderCredentials.isNotBlank()) {
+                                    Text(
+                                        text = pageConfig.founderCredentials,
+                                        style = MaterialTheme.typography.labelMedium.copy(color = MilaWarmStone)
+                                    )
+                                }
+                                if (pageConfig.founderBio.isNotBlank()) {
+                                    Text(
+                                        text = pageConfig.founderBio,
+                                        style = MaterialTheme.typography.bodyMedium.copy(color = MilaIvoryMuted)
+                                    )
+                                }
+                            }
+
+                            if (pageConfig.founderQuote.isNotBlank()) {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clip(MaterialTheme.shapes.small)
+                                        .background(MilaCharcoalDeep)
+                                        .padding(14.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                                ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .width(3.dp)
+                                            .height(44.dp)
+                                            .background(MilaChampagneGold)
+                                    )
+                                    Text(
+                                        text = "“${pageConfig.founderQuote}”",
+                                        style = MaterialTheme.typography.bodyMedium.copy(
+                                            color = MilaIvory,
+                                            fontStyle = FontStyle.Italic
+                                        ),
+                                        modifier = Modifier.weight(1f)
+                                    )
                                 }
                             }
                         }
