@@ -496,36 +496,112 @@
     });
     container.appendChild(kpiGrid);
 
-    // 2-Column Pan-India State & City Breakdown (Top Priority!)
-    const geoGrid = el("div", {
-      style: "display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:16px;margin-bottom:18px;"
+    // Full-Width State-Wise Visitors Breakdown (Primary View)
+    const stateCard = el("div", { className: "record-card", style: "padding:18px;margin-bottom:18px;" });
+    const stateHead = el("div", {
+      style: "display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px;"
     });
-    geoGrid.appendChild(
-      renderBreakdownCard(
-        el,
-        "Visitors by State",
-        "Which Indian states & regions visitors come from (tap a state to filter)",
-        stateCounts,
-        geoViews.length,
-        "State tracking is live now — new website visits will show their State & City here immediately.",
-        (clickedState) => {
-          uiState = uiState === clickedState ? "ALL" : clickedState;
+    const stateTitleWrap = el("div");
+    stateTitleWrap.appendChild(el("h3", { className: "serif", text: "State-Wise Website Visitors", style: "margin:0 0 4px;" }));
+    stateTitleWrap.appendChild(
+      el("p", {
+        className: "record-small",
+        text: "Exact visits, unique sessions, and WhatsApp/Call taps from each Indian state (tap any state to filter).",
+        style: "margin:0;"
+      })
+    );
+    stateHead.appendChild(stateTitleWrap);
+    if (uiState !== "ALL") {
+      stateHead.appendChild(
+        el("button", {
+          type: "button",
+          className: "btn btn-outline btn-sm",
+          text: "Show All States",
+          onClick: () => {
+            uiState = "ALL";
+            container.replaceChildren();
+            renderWebsiteVisitors(container, ctx);
+          }
+        })
+      );
+    }
+    stateCard.appendChild(stateHead);
+
+    const stateStatsMap = new Map();
+    let totalStateViews = 0;
+    baseFiltered.forEach((r) => {
+      const loc = extractLocation(r);
+      if (!loc.stateLabel) return;
+      if (!stateStatsMap.has(loc.stateLabel)) {
+        stateStatsMap.set(loc.stateLabel, { views: 0, leads: 0, sessions: new Set() });
+      }
+      const entry = stateStatsMap.get(loc.stateLabel);
+      if ((r.event_type || "page_view") === "page_view") {
+        entry.views += 1;
+        totalStateViews += 1;
+      }
+      if (r.event_type === "whatsapp_click" || r.event_type === "call_click") entry.leads += 1;
+      if (r.session_id) entry.sessions.add(r.session_id);
+    });
+    const stateRows = Array.from(stateStatsMap.entries()).sort((a, b) => b[1].views - a[1].views);
+
+    if (!stateRows.length) {
+      stateCard.appendChild(
+        el("p", {
+          className: "record-small",
+          text: "State-wise tracking is active now. Every new visitor after deployment will appear here grouped by Indian State (e.g., Karnataka, Maharashtra, Delhi, Goa, Rajasthan)."
+        })
+      );
+    } else {
+      stateRows.forEach(([stateName, stats]) => {
+        const pct = totalStateViews > 0 ? Math.round((stats.views / totalStateViews) * 100) : 0;
+        const row = el("div", {
+          style:
+            "margin-bottom:12px;cursor:pointer;padding:8px 10px;border-radius:10px;background:" +
+            (uiState === stateName ? "rgba(212,180,122,0.16)" : "rgba(255,255,255,0.02)") +
+            ";border:1px solid rgba(212,180,122," +
+            (uiState === stateName ? "0.45" : "0.12") +
+            ");"
+        });
+        row.addEventListener("click", () => {
+          uiState = uiState === stateName ? "ALL" : stateName;
           container.replaceChildren();
           renderWebsiteVisitors(container, ctx);
-        }
-      )
-    );
-    geoGrid.appendChild(
-      renderBreakdownCard(
-        el,
-        "Visitors by City",
-        "Exact cities opening milahospitalityconsultant.in (" + mobilePct + "% mobile)",
-        cityCounts,
-        geoViews.length,
-        "City breakdown populates automatically on every new visit."
-      )
-    );
-    container.appendChild(geoGrid);
+        });
+        const topLine = el("div", {
+          style: "display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;font-size:0.9rem;margin-bottom:6px;"
+        });
+        topLine.appendChild(el("strong", { text: stateName, style: "color:var(--ivory,#f6f1e8);" }));
+        topLine.appendChild(
+          el("span", {
+            text:
+              stats.views +
+              " views (" +
+              pct +
+              "%) • " +
+              stats.sessions.size +
+              " visitors" +
+              (stats.leads ? " • " + stats.leads + " WA/Calls" : ""),
+            style: "color:var(--gold-bright,#ead09f);font-weight:600;"
+          })
+        );
+        const barTrack = el("div", {
+          style: "height:6px;border-radius:999px;background:rgba(212,180,122,0.14);overflow:hidden;"
+        });
+        barTrack.appendChild(
+          el("div", {
+            style:
+              "height:100%;width:" +
+              Math.max(4, pct) +
+              "%;background:linear-gradient(90deg,#ad884b,#ead09f);border-radius:999px;"
+          })
+        );
+        row.appendChild(topLine);
+        row.appendChild(barTrack);
+        stateCard.appendChild(row);
+      });
+    }
+    container.appendChild(stateCard);
 
     // 2-Column Top Pages & Traffic Sources
     const splitGrid = el("div", {
