@@ -299,8 +299,14 @@
       return;
     }
 
+    const lastMsg = aiState.messages[aiState.messages.length - 1];
+    const isRetryingSameLastPrompt = Boolean(lastMsg && lastMsg.isUser && lastMsg.text === trimmed);
+
     // Build prior conversation history before appending the new user message
-    const history = aiState.messages
+    const baseHistorySource = isRetryingSameLastPrompt
+      ? aiState.messages.slice(0, -1)
+      : aiState.messages;
+    const history = baseHistorySource
       .filter((m) => !m.isLoading && m.text)
       .slice(-12)
       .map((m) => ({
@@ -311,7 +317,9 @@
     const userMsgId = "u-" + Date.now();
     const botMsgId = "a-" + Date.now();
 
-    aiState.messages.push({ id: userMsgId, isUser: true, text: trimmed, isLoading: false });
+    if (!isRetryingSameLastPrompt) {
+      aiState.messages.push({ id: userMsgId, isUser: true, text: trimmed, isLoading: false });
+    }
     aiState.messages.push({ id: botMsgId, isUser: false, text: "", isLoading: true, recommendedService: null });
     aiState.isGenerating = true;
     aiState.errorMessage = "";

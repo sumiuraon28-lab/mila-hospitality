@@ -65,9 +65,13 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -571,9 +575,15 @@ private fun ConciergeBubble(
                             color = MilaWarmStone
                         )
                     }
-                } else {
+                } else if (message.isUser) {
                     Text(
                         text = message.text,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MilaIvory
+                    )
+                } else {
+                    Text(
+                        text = buildFormattedConciergeText(message.text),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MilaIvory
                     )
@@ -603,6 +613,32 @@ private fun ConciergeBubble(
                     }
                 }
             }
+        }
+    }
+}
+
+private val BOLD_SEGMENT_REGEX = Regex("\\*\\*([^*]+)\\*\\*")
+private val BULLET_PREFIX_REGEX = Regex("^[-*]\\s+")
+
+private fun buildFormattedConciergeText(raw: String): AnnotatedString = buildAnnotatedString {
+    val lines = raw.replace("\r\n", "\n").split("\n")
+    lines.forEachIndexed { lineIdx, rawLine ->
+        val normalized = BULLET_PREFIX_REGEX.replaceFirst(rawLine.trimStart(), "• ")
+        var cursor = 0
+        for (match in BOLD_SEGMENT_REGEX.findAll(normalized)) {
+            if (match.range.first > cursor) {
+                append(normalized.substring(cursor, match.range.first))
+            }
+            withStyle(SpanStyle(fontWeight = FontWeight.SemiBold, color = MilaChampagneGold)) {
+                append(match.groupValues[1])
+            }
+            cursor = match.range.last + 1
+        }
+        if (cursor < normalized.length) {
+            append(normalized.substring(cursor))
+        }
+        if (lineIdx < lines.lastIndex) {
+            append("\n")
         }
     }
 }

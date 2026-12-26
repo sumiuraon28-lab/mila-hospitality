@@ -279,23 +279,23 @@ fun FestiveGreetingBanner(
                     when (festival.season) {
                         FestivalSeason.CHRISTMAS -> {
                             // Gentle snowfall drifting downward with soft horizontal sway
-                            px = (p.xFraction * w) + sin((t * 2f * PI + p.phase).toDouble()).toFloat() * 14f
+                            px = (p.xFraction * w) + sin(t * 2.0 * PI + p.phase).toFloat() * 14f
                             py = t * h
                             drawAlpha = p.alpha * (1f - (t * 0.35f))
                             drawColor = MilaIvory
                         }
                         FestivalSeason.DIWALI -> {
                             // Warm golden diya embers rising gently upward
-                            px = (p.xFraction * w) + cos((t * 2f * PI + p.phase).toDouble()).toFloat() * 10f
+                            px = (p.xFraction * w) + cos(t * 2.0 * PI + p.phase).toFloat() * 10f
                             py = (1f - t) * h
-                            drawAlpha = p.alpha * sin((t * PI).toDouble()).toFloat().coerceIn(0.15f, 1f)
+                            drawAlpha = p.alpha * sin(t * PI).toFloat().coerceIn(0.15f, 1f)
                             drawColor = if (p.radiusDp > 2f) festival.accentColor else festival.secondaryAccent
                         }
                         else -> {
                             // Champagne-gold New Year shimmer sparkles twinkling softly
                             px = p.xFraction * w
                             py = p.yOffset * h
-                            val pulse = (0.35f + 0.65f * ((sin((progress * 4f * PI + p.phase).toDouble()).toFloat() + 1f) / 2f))
+                            val pulse = (0.35f + 0.65f * ((sin(progress * 4.0 * PI + p.phase).toFloat() + 1f) / 2f))
                             drawAlpha = p.alpha * pulse
                             drawColor = festival.accentColor
                         }

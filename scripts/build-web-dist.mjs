@@ -29,8 +29,23 @@ copyRecursive(path.join(root, "services"), path.join(outDir, "services"));
 copyRecursive(path.join(root, "guides"), path.join(outDir, "guides"));
 copyRecursive(path.join(root, "tools"), path.join(outDir, "tools"));
 copyRecursive(path.join(root, "profile"), path.join(outDir, "profile"));
+if (fs.existsSync(path.join(root, "invoice"))) {
+  copyRecursive(path.join(root, "invoice"), path.join(outDir, "invoice"));
+  copyFileSafe("admin-portal/icon-192.png", "invoice/icon-192.png");
+  copyFileSafe("admin-portal/icon-512.png", "invoice/icon-512.png");
+  copyFileSafe("admin-portal/apple-touch-icon.png", "invoice/apple-touch-icon.png");
+}
 copyRecursive(path.join(root, "whatsapp-catalog"), path.join(outDir, "whatsapp-catalog"));
-copyRecursive(path.join(root, "src/assets/images"), path.join(outDir, "whatsapp-catalog/images"));
+const catalogImgDest = path.join(outDir, "whatsapp-catalog/images");
+fs.mkdirSync(catalogImgDest, { recursive: true });
+const srcAssetsDir = path.join(root, "src/assets/images");
+if (fs.existsSync(srcAssetsDir)) {
+  for (const name of fs.readdirSync(srcAssetsDir)) {
+    if ((name.startsWith("mila_") && name.endsWith(".jpg")) || name.endsWith(".mp4") || name.endsWith(".pdf")) {
+      fs.copyFileSync(path.join(srcAssetsDir, name), path.join(catalogImgDest, name));
+    }
+  }
+}
 copyFileSafe("index.html", "index.html");
 copyFileSafe("website/app-download.html", "app/index.html");
 copyFileSafe("robots.txt", "robots.txt");

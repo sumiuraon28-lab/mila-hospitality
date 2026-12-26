@@ -60,11 +60,10 @@ function isRateLimitedIp(req: Request): boolean {
   return false;
 }
 
-// Ordered by fastest live availability on the Gemini Developer API
+// Ordered by fastest live availability on the Gemini Developer API (current supported models)
 const MODEL_CANDIDATES = [
-  "gemini-2.5-flash-lite",
-  "gemini-2.5-flash",
   "gemini-3.5-flash-lite",
+  "gemini-4-hydrogen",
   "gemini-3.8-flash",
 ];
 
@@ -199,14 +198,13 @@ function buildSystemInstruction(
 }
 
 function buildGenerationConfig(model: string): Record<string, unknown> {
+  const isFlashLite = /flash-lite/i.test(model);
   const cfg: Record<string, unknown> = {
     temperature: 0.45,
-    maxOutputTokens: 550,
+    // Thinking tokens share maxOutputTokens; give generous headroom so replies never truncate.
+    maxOutputTokens: isFlashLite ? 1600 : 3000,
   };
-  if (/gemini-2\.5-flash/i.test(model)) {
-    // Eliminate 10-20s hidden thinking delay on 2.5 Flash models
-    cfg.thinkingConfig = { thinkingBudget: 0 };
-  } else if (/flash-lite/i.test(model)) {
+  if (isFlashLite) {
     cfg.thinkingConfig = { thinkingLevel: "MINIMAL" };
   } else if (/gemini-3|gemini-4/i.test(model)) {
     cfg.thinkingConfig = { thinkingLevel: "LOW" };
@@ -233,7 +231,7 @@ async function callGemini(
   ];
 
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 12_000);
+  const timer = setTimeout(() => controller.abort(), 18_000);
 
   try {
     const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;

@@ -89,14 +89,14 @@ class MilaConciergeViewModel(
         cachedPrimaryModel ?: createModel(
             modelName = PRIMARY_MODEL_NAME,
             level = ThinkingLevel.MINIMAL,
-            maxTokens = 700
+            maxTokens = 2048
         ).also { cachedPrimaryModel = it }
 
     private fun getFallbackModel(): GenerativeModel =
         cachedFallbackModel ?: createModel(
             modelName = FALLBACK_MODEL_NAME,
             level = ThinkingLevel.LOW,
-            maxTokens = 1024
+            maxTokens = 4096
         ).also { cachedFallbackModel = it }
 
     private fun createModel(
@@ -264,12 +264,22 @@ class MilaConciergeViewModel(
             isStreaming = true
         )
 
-        val priorHistory = _uiState.value.messages
+        val existingMessages = _uiState.value.messages
+        val isRetryingSameLastPrompt = existingMessages.lastOrNull()?.let { last ->
+            last.isUser && last.text == trimmed
+        } == true
+
+        val priorHistory = (if (isRetryingSameLastPrompt) existingMessages.dropLast(1) else existingMessages)
             .filter { !it.isStreaming && it.text.isNotBlank() }
 
         _uiState.update { state ->
+            val baseMessages = if (isRetryingSameLastPrompt) {
+                state.messages
+            } else {
+                state.messages + userMessage
+            }
             state.copy(
-                messages = state.messages + userMessage + assistantPlaceholder,
+                messages = baseMessages + assistantPlaceholder,
                 isGenerating = true,
                 errorMessage = null,
                 lastFailedPrompt = null
@@ -277,13 +287,15 @@ class MilaConciergeViewModel(
         }
 
         // Record the client's message immediately in background for Admin Portal visibility.
-        viewModelScope.launch {
-            chatLogger.logMessage(
-                sessionId = sessionId,
-                sender = "user",
-                message = trimmed,
-                userContext = userContext
-            )
+        if (!isRetryingSameLastPrompt) {
+            viewModelScope.launch {
+                chatLogger.logMessage(
+                    sessionId = sessionId,
+                    sender = "user",
+                    message = trimmed,
+                    userContext = userContext
+                )
+            }
         }
 
         viewModelScope.launch {
@@ -593,8 +605,8 @@ class MilaConciergeViewModel(
         private const val TAG = "MilaConciergeViewModel"
         private const val PRIMARY_MODEL_NAME = "gemini-3.5-flash-lite"
         private const val FALLBACK_MODEL_NAME = "gemini-4-hydrogen"
-        private const val PRIMARY_TIMEOUT_MS = 14_000L
-        private const val FALLBACK_TIMEOUT_MS = 22_000L
+        private const val PRIMARY_TIMEOUT_MS = 20_000L
+        private const val FALLBACK_TIMEOUT_MS = 30_000L
 
         private val TRANSIENT_HTTP_REGEX = Regex("\\b(?:429|503|504)\\b")
         private val NON_TRANSIENT_HTTP_REGEX = Regex("\\b(?:400|401|403)\\b")
