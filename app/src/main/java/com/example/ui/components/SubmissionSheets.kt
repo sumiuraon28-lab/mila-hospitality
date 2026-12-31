@@ -553,7 +553,7 @@ fun JobApplicationSheet(
                     } else {
                         "Specific Role / Designation (Optional)"
                     },
-                    placeholder = "e.g., CDP, Commi 1, Sous Chef, Captain, Steward",
+                    placeholder = "e.g., CDP, Commis 1, Sous Chef, Captain, Steward",
                     testTag = "apply_input_custom_department"
                 )
             }
@@ -712,7 +712,7 @@ fun JobApplicationSheet(
                     val trimmedCustomDept = customDepartmentRole.trim()
                     validationError = when {
                         isCustomDepartment && trimmedCustomDept.length < 2 ->
-                            "Please write your department or role (e.g., CDP, Commi 1)."
+                            "Please write your department or role (e.g., CDP, Commis 1)."
                         else -> validateApplication(
                             candidateName, candidateEmail, candidatePhone, years
                         )

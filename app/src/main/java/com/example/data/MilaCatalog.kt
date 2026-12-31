@@ -456,7 +456,7 @@ object MilaCatalog {
             keyMandates = listOf(
                 "Train front office, concierge, and housekeeping associates",
                 "Implement PMS and luxury arrival service standards",
-                "Coordinate pre-opening OS&E linen and guest amenity staging"
+                "Coordinate pre-opening OS&E, linen, and guest amenity staging"
             ),
             desiredSkills = listOf("Rooms Division Ops", "Guest Concierge", "PMS Setup", "OS&E Staging")
         ),

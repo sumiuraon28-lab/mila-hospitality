@@ -12,22 +12,46 @@ const ALLOWED_ADMIN_ROLES = new Set([
   "REPORTING_ADMIN",
 ]);
 
+const ALLOWED_ORIGINS = new Set([
+  "https://milahospitalityconsultant.in",
+  "https://www.milahospitalityconsultant.in",
+  "https://sumiuraon28-lab.github.io",
+  "http://localhost:3000",
+  "http://localhost:5173",
+  "http://127.0.0.1:3000",
+  "http://127.0.0.1:5173",
+]);
+
+function getCorsHeaders(req: Request): Record<string, string> {
+  const origin = (req.headers.get("origin") ?? "").trim();
+  const allowedOrigin = ALLOWED_ORIGINS.has(origin)
+    ? origin
+    : "https://milahospitalityconsultant.in";
+  return {
+    "Access-Control-Allow-Origin": allowedOrigin,
+    "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+    "Access-Control-Allow-Methods": "POST, GET, OPTIONS",
+    "Vary": "Origin",
+  };
+}
+
 Deno.serve(async (req: Request) => {
+  const corsHeaders = getCorsHeaders(req);
   if (req.method === "OPTIONS") {
-    return new Response(null, { status: 204 });
+    return new Response(null, { status: 204, headers: corsHeaders });
   }
 
   try {
     const authHeader = req.headers.get("Authorization") ?? "";
     if (!authHeader.startsWith("Bearer ")) {
-      return jsonResponse({ authorized: false, error: "Missing bearer token." }, 401);
+      return jsonResponse({ authorized: false, error: "Missing bearer token." }, 401, corsHeaders);
     }
     const jwt = authHeader.slice("Bearer ".length).trim();
 
     const supabaseUrl = Deno.env.get("SUPABASE_URL");
     const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
     if (!supabaseUrl || !serviceRoleKey) {
-      return jsonResponse({ authorized: false, error: "Server environment not configured." }, 500);
+      return jsonResponse({ authorized: false, error: "Server environment not configured." }, 500, corsHeaders);
     }
 
     const adminClient = createClient(supabaseUrl, serviceRoleKey, {
@@ -36,7 +60,7 @@ Deno.serve(async (req: Request) => {
 
     const { data: userData, error: userErr } = await adminClient.auth.getUser(jwt);
     if (userErr || !userData?.user) {
-      return jsonResponse({ authorized: false, error: "Invalid or expired session token." }, 401);
+      return jsonResponse({ authorized: false, error: "Invalid or expired session token." }, 401, corsHeaders);
     }
 
     const user = userData.user;
@@ -73,7 +97,7 @@ Deno.serve(async (req: Request) => {
     }
 
     if (!adminRecord || !adminRecord.active || !ALLOWED_ADMIN_ROLES.has(adminRecord.role)) {
-      return jsonResponse({ authorized: false, error: "Administrator access denied." }, 403);
+      return jsonResponse({ authorized: false, error: "Administrator access denied." }, 403, corsHeaders);
     }
 
     // Optional action: generate a 60-second signed URL strictly for authorised Recruitment/Super Admins
@@ -82,7 +106,7 @@ Deno.serve(async (req: Request) => {
       if (body?.action === "sign_cv_download") {
         const storagePath = String(body?.storage_path ?? "").trim();
         if (adminRecord.role !== "SUPER_ADMIN" && adminRecord.role !== "RECRUITMENT_ADMIN") {
-          return jsonResponse({ authorized: false, error: "CV access restricted to Recruitment Admins." }, 403);
+          return jsonResponse({ authorized: false, error: "CV access restricted to Recruitment Admins." }, 403, corsHeaders);
         }
         if (
           !storagePath ||
@@ -90,7 +114,7 @@ Deno.serve(async (req: Request) => {
           storagePath.toLowerCase().startsWith("http") ||
           storagePath.includes("/object/public/")
         ) {
-          return jsonResponse({ authorized: false, error: "Invalid CV storage path." }, 400);
+          return jsonResponse({ authorized: false, error: "Invalid CV storage path." }, 400, corsHeaders);
         }
 
         const { data: signed, error: signErr } = await adminClient.storage
@@ -98,7 +122,7 @@ Deno.serve(async (req: Request) => {
           .createSignedUrl(storagePath, 60);
 
         if (signErr || !signed?.signedUrl) {
-          return jsonResponse({ authorized: true, error: "Unable to create short-lived CV URL." }, 404);
+          return jsonResponse({ authorized: true, error: "Unable to create short-lived CV URL." }, 404, corsHeaders);
         }
 
         await adminClient.from("activity_logs").insert({
@@ -116,22 +140,26 @@ Deno.serve(async (req: Request) => {
           role: adminRecord.role,
           signed_url: signed.signedUrl,
           expires_in_seconds: 60,
-        }, 200);
+        }, 200, corsHeaders);
       }
     }
 
     return jsonResponse({
       authorized: true,
       admin: adminRecord,
-    }, 200);
+    }, 200, corsHeaders);
   } catch (_err) {
-    return jsonResponse({ authorized: false, error: "Internal verification error." }, 500);
+    return jsonResponse({ authorized: false, error: "Internal verification error." }, 500, corsHeaders);
   }
 });
 
-function jsonResponse(payload: Record<string, unknown>, status: number): Response {
+function jsonResponse(
+  payload: Record<string, unknown>,
+  status: number,
+  cors: Record<string, string> = {},
+): Response {
   return new Response(JSON.stringify(payload), {
     status,
-    headers: { "Content-Type": "application/json; charset=utf-8" },
+    headers: { ...cors, "Content-Type": "application/json; charset=utf-8" },
   });
 }

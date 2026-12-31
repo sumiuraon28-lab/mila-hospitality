@@ -391,7 +391,7 @@ class SupabaseAuthClient(
                 }
             } catch (e: Exception) {
                 Result.failure(
-                    IllegalStateException(e.localizedMessage ?: "Network error while sending Email OTP.")
+                    IllegalStateException(friendlyNetworkMessage(e, "Network error while sending Email OTP. Please try again."))
                 )
             }
         }
@@ -510,7 +510,7 @@ class SupabaseAuthClient(
                 Result.success(session)
             } catch (e: Exception) {
                 Result.failure(
-                    IllegalStateException(e.localizedMessage ?: "Network error while verifying Email OTP.")
+                    IllegalStateException(friendlyNetworkMessage(e, "Network error while verifying Email OTP. Please try again."))
                 )
             }
         }
@@ -675,7 +675,7 @@ class SupabaseAuthClient(
                 Result.success(authUrl)
             } catch (e: Exception) {
                 Result.failure(
-                    IllegalStateException(e.localizedMessage ?: "Could not start Google Sign-In. Please try Email OTP above.")
+                    IllegalStateException(friendlyNetworkMessage(e, "Could not start Google Sign-In. Please try Email OTP above."))
                 )
             }
         }
@@ -776,7 +776,7 @@ class SupabaseAuthClient(
                     }
                 } catch (e: Exception) {
                     Result.failure(
-                        IllegalStateException(e.localizedMessage ?: "Network error while completing Google Sign-In.")
+                        IllegalStateException(friendlyNetworkMessage(e, "Network error while completing Google Sign-In. Please try again."))
                     )
                 }
             }
@@ -928,7 +928,20 @@ class SupabaseAuthClient(
                     val bodyText = response.body?.string().orEmpty()
                     val json = parseJsonOrNull(bodyText)
                     if (!response.isSuccessful || json == null) {
-                        // Keep existing local session active; never auto-logout the user
+                        val errText = bodyText.lowercase()
+                        val isExplicitlyRevoked = (response.code == 400 || response.code == 401) && (
+                            errText.contains("invalid_grant") ||
+                                errText.contains("refresh_token_not_found") ||
+                                errText.contains("refresh token not found") ||
+                                errText.contains("revoked") ||
+                                errText.contains("already used")
+                            )
+                        if (isExplicitlyRevoked) {
+                            clearPersistedSession()
+                            _session.value = null
+                            return@withContext false
+                        }
+                        // Keep existing local session active on transient/network/5xx errors
                         return@withContext _session.value != null
                     }
 
@@ -1050,7 +1063,7 @@ class SupabaseAuthClient(
                     }
                 }
             } catch (e: Exception) {
-                Result.failure(IllegalStateException(e.localizedMessage ?: "Network error while sending OTP."))
+                Result.failure(IllegalStateException(friendlyNetworkMessage(e, "Network error while sending OTP. Please try again.")))
             }
         }
     }
@@ -1108,7 +1121,7 @@ class SupabaseAuthClient(
                     )
                 }
             } catch (e: Exception) {
-                Result.failure(IllegalStateException(e.localizedMessage ?: "Network error while verifying OTP."))
+                Result.failure(IllegalStateException(friendlyNetworkMessage(e, "Network error while verifying OTP. Please try again.")))
             }
         }
     }
@@ -1233,7 +1246,7 @@ class SupabaseAuthClient(
                     )
                 }
             } catch (e: Exception) {
-                ClientAuthOutcome.Failure(e.localizedMessage ?: "Network error while creating your MILA account.")
+                ClientAuthOutcome.Failure(friendlyNetworkMessage(e, "Network error while creating your MILA account. Please try again."))
             }
         }
     }
@@ -1270,7 +1283,7 @@ class SupabaseAuthClient(
         if (!isConfigured()) {
             _pendingDraftProfile.value = metadata
             return ClientAuthOutcome.RequiresGoogleSyncOrSecrets(
-                message = "Email registration requires Supabase configuration. Use Continue with Google below or configure SUPABASE_URL and SUPABASE_ANON_KEY.",
+                message = "Email registration is temporarily unavailable. Please use Continue with Google below.",
                 draftProfile = metadata
             )
         }
@@ -1323,7 +1336,7 @@ class SupabaseAuthClient(
                     }
                 }
             } catch (e: Exception) {
-                ClientAuthOutcome.Failure(e.localizedMessage ?: "Network error while creating your MILA account.")
+                ClientAuthOutcome.Failure(friendlyNetworkMessage(e, "Network error while creating your MILA account. Please try again."))
             }
         }
     }
@@ -1346,7 +1359,7 @@ class SupabaseAuthClient(
         if (!isConfigured()) {
             _pendingDraftProfile.value = metadata
             return ClientAuthOutcome.RequiresGoogleSyncOrSecrets(
-                message = "Your registration profile is ready. Continue with Google below to activate your MILA client account immediately, or add SUPABASE_URL and SUPABASE_ANON_KEY in Secrets for email/password authentication.",
+                message = "Your registration profile is ready. Please use Continue with Google below to activate your MILA client account immediately.",
                 draftProfile = metadata
             )
         }
@@ -1408,7 +1421,7 @@ class SupabaseAuthClient(
 
         if (!isConfigured()) {
             return ClientAuthOutcome.RequiresGoogleSyncOrSecrets(
-                message = "Supabase credentials are not yet configured in Secrets. Use Continue with Google below for instant client access, or configure SUPABASE_URL and SUPABASE_ANON_KEY."
+                message = "Email sign-in is temporarily unavailable. Please use Continue with Google below for instant client access."
             )
         }
 
@@ -1473,7 +1486,7 @@ class SupabaseAuthClient(
         if (!isConfigured()) {
             return Result.failure(
                 IllegalStateException(
-                    "Password reset emails activate once SUPABASE_URL and SUPABASE_ANON_KEY are added in AI Studio Secrets."
+                    "Password reset is temporarily unavailable. Please try Continue with Google or contact info@milahospitalityconsultant.in."
                 )
             )
         }
@@ -1508,12 +1521,12 @@ class SupabaseAuthClient(
 
     suspend fun updateUserProfile(metadata: SupabaseClientMetadata): Result<SupabaseSession> {
         val currentSession = _session.value
-            ?: return Result.failure(IllegalStateException("No active Supabase session."))
+            ?: return Result.failure(IllegalStateException("Please sign in to update your profile."))
         SupabaseAuthValidator.validateProfileUpdate(metadata)?.let { error ->
             return Result.failure(IllegalArgumentException(error))
         }
         if (!isConfigured()) {
-            return Result.failure(IllegalStateException("Supabase credentials are not configured."))
+            return Result.failure(IllegalStateException("Service is temporarily unavailable. Please try again later."))
         }
 
         return withContext(Dispatchers.IO) {
@@ -1601,7 +1614,7 @@ class SupabaseAuthClient(
         val current = _session.value
             ?: return Result.failure(IllegalStateException("Please sign in to submit a service enquiry."))
         if (!isConfigured()) {
-            return Result.failure(IllegalStateException("Supabase credentials are not configured in Secrets."))
+            return Result.failure(IllegalStateException("Service is temporarily unavailable. Please try again shortly."))
         }
         // Guarantee user_profiles & client_profiles rows exist before inserting into service_enquiries
         val syncedMeta = current.metadata.copy(
@@ -1762,18 +1775,25 @@ class SupabaseAuthClient(
      * (via the `delete_own_account` SECURITY DEFINER RPC, with RLS-scoped REST cleanup fallback)
      * and clears the local session on this device.
      */
-    suspend fun deleteOwnAccount(): Result<Unit> {
+    suspend fun deleteOwnAccount(
+        fallbackAccessToken: String? = null,
+        fallbackUserId: String? = null
+    ): Result<Unit> {
         runCatching { restoreSavedSession() }
-        val currentSession = _session.value ?: run {
+        val currentSession = _session.value
+        val activeToken = currentSession?.accessToken?.takeIf { it.isNotBlank() }
+            ?: fallbackAccessToken?.trim().orEmpty()
+        val activeUserId = currentSession?.userId?.takeIf { it.isNotBlank() }
+            ?: fallbackUserId?.trim().orEmpty()
+
+        if (activeToken.isBlank() || activeUserId.isBlank()) {
             clearPersistedSession()
             clearPendingGoogleProfile()
             clearPendingEmailOtpDraft()
             return Result.success(Unit)
         }
-        val activeToken = currentSession.accessToken
-        val activeUserId = currentSession.userId
 
-        if (!isConfigured() || activeToken.isBlank() || activeUserId.isBlank()) {
+        if (!isConfigured()) {
             clearPendingGoogleProfile()
             signOut()
             return Result.success(Unit)
@@ -2002,6 +2022,30 @@ class SupabaseAuthClient(
             email = resolvedEmail,
             metadata = metadata
         )
+    }
+
+    private fun friendlyNetworkMessage(e: Exception, fallback: String): String {
+        val raw = e.localizedMessage.orEmpty()
+        val lower = raw.lowercase()
+        if (e is java.net.UnknownHostException ||
+            e is java.net.ConnectException ||
+            e is java.net.SocketTimeoutException ||
+            "unable to resolve host" in lower ||
+            "failed to connect" in lower ||
+            "timed out" in lower ||
+            "timeout" in lower
+        ) {
+            return "No internet connection or slow network. Please check your connection and try again."
+        }
+        val looksTechnical = raw.isBlank() ||
+            "supabase" in lower ||
+            "http " in lower ||
+            "socket" in lower ||
+            "ssl" in lower ||
+            "certificate" in lower ||
+            "json" in lower ||
+            "exception" in lower
+        return if (looksTechnical) fallback else raw
     }
 
     companion object {

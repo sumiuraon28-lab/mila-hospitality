@@ -25,19 +25,23 @@ class MilaFirebaseMessagingService : FirebaseMessagingService() {
 
     override fun onNewToken(token: String) {
         super.onNewToken(token)
-        val uid = runCatching { FirebaseAuth.getInstance().currentUser?.uid }.getOrNull() ?: return
-        val dbId = runCatching { getString(R.string.firestore_database_id) }.getOrDefault("(default)")
-        val db = runCatching { FirebaseFirestore.getInstance(dbId) }.getOrNull() ?: return
-        val deviceLabel = "${Build.MANUFACTURER} ${Build.MODEL}".trim().take(80)
-        val record = CandidateDeviceToken(
-            userId = uid,
-            fcmToken = token,
-            platform = "ANDROID",
-            deviceLabel = deviceLabel,
-            active = true,
-            pushEnabled = true
-        )
+        val appContext = applicationContext
         serviceScope.launch {
+            runCatching {
+                PushTokenManager().syncRotatedTokenToSupabase(appContext, token)
+            }
+            val uid = runCatching { FirebaseAuth.getInstance().currentUser?.uid }.getOrNull() ?: return@launch
+            val dbId = runCatching { getString(R.string.firestore_database_id) }.getOrDefault("(default)")
+            val db = runCatching { FirebaseFirestore.getInstance(dbId) }.getOrNull() ?: return@launch
+            val deviceLabel = "${Build.MANUFACTURER} ${Build.MODEL}".trim().take(80)
+            val record = CandidateDeviceToken(
+                userId = uid,
+                fcmToken = token,
+                platform = "ANDROID",
+                deviceLabel = deviceLabel,
+                active = true,
+                pushEnabled = true
+            )
             runCatching {
                 db.collection("users").document(uid)
                     .collection("deviceTokens").document("android_primary")

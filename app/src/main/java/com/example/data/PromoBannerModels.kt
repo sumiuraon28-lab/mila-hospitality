@@ -302,8 +302,7 @@ fun parseHomeFrontEndConfig(items: List<SitePageContent>): HomeFrontEndConfig {
         }
         val rawSub = row.subheadline.trim()
         val isImagePayload = rawSub.startsWith("data:image/", ignoreCase = true) ||
-            rawSub.startsWith("https://", ignoreCase = true) ||
-            rawSub.startsWith("http://", ignoreCase = true)
+            rawSub.startsWith("https://", ignoreCase = true)
         return HomeBlockContent(
             eyebrow = row.eyebrow.trim(),
             title = row.headline.trim(),

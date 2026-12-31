@@ -59,11 +59,11 @@ data class AboutPageConfig(
 )
 
 data class ServicesPageConfig(
-    val eyebrow: String = "MILA Consultancy • Complete Service Catalogue",
+    val eyebrow: String = "MILA Consultancy • Complete Service Catalog",
     val title: String = "Specialized Hospitality Practices",
     val subtitle: String = "Select any practice to open its dedicated advisory page, inspect deliverables and owner benefits, or submit an enquiry.",
     val emptyCategoryTitle: String = "No Published Services in This Category",
-    val emptyCategoryBody: String = "Services published from the MILA Admin Panel will appear here automatically.",
+    val emptyCategoryBody: String = "Services will appear here once published.",
     val showMixologySection: Boolean = true,
     val mixologyEyebrow: String = "SPECIALIST MIXOLOGY LEADERSHIP",
     val mixologyTitle: String = "Three-Time Champion Mixologist",
@@ -132,7 +132,7 @@ data class CareersPageConfig(
     val hubEyebrow: String = "MILA TALENT • JOB SEEKER HUB",
     val primaryCta: String = "I AM LOOKING FOR A JOB",
     val secondaryCta: String = "Upload CV & Update Experience",
-    val searchPlaceholder: String = "Search roles, cities, or skills (e.g., Chef, Mixology, Udaipur)..."
+    val searchPlaceholder: String = "Search roles, cities, or skills (e.g., Chef, Mixology, Udaipur)…"
 )
 
 data class ContactPageConfig(
@@ -217,8 +217,7 @@ private fun parseSafeImageUrl(raw: String?): String? {
     if (trimmed.isEmpty() || trimmed.equals("null", ignoreCase = true)) return null
     return if (
         trimmed.startsWith("data:image/", ignoreCase = true) ||
-        trimmed.startsWith("https://", ignoreCase = true) ||
-        trimmed.startsWith("http://", ignoreCase = true)
+        trimmed.startsWith("https://", ignoreCase = true)
     ) trimmed else null
 }
 

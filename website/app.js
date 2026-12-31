@@ -1028,10 +1028,111 @@
             }
 
             founderHost.hidden = !(hasPrimary || hasCoFounders);
+            syncFounderJsonLd({
+              showFounder,
+              fName,
+              fTitle,
+              fCreds,
+              fBio,
+              fImg,
+              coFoundersList
+            });
           }
         } catch {
           // Ignore malformed JSON
         }
+      }
+    }
+
+    function syncFounderJsonLd(info) {
+      const existing = document.getElementById("mila-founder-jsonld");
+      if (!info || !info.showFounder) {
+        if (existing) existing.remove();
+        return;
+      }
+      const graph = [];
+      const founderRefs = [];
+      const orgId = "https://milahospitalityconsultant.in/#organization";
+
+      if (info.fName) {
+        const primaryPerson = {
+          "@type": "Person",
+          "@id": "https://milahospitalityconsultant.in/#founder",
+          "name": info.fName,
+          "jobTitle": info.fTitle || "Founder & Managing Partner",
+          "description": [info.fCreds, info.fBio].filter(Boolean).join(" — ") || `Founder of MILA Hospitality Consultant, Bengaluru, India.`,
+          "worksFor": { "@id": orgId },
+          "affiliation": { "@id": orgId }
+        };
+        if (info.fImg && /^https:\/\//i.test(info.fImg)) {
+          primaryPerson.image = info.fImg;
+        }
+        graph.push(primaryPerson);
+        founderRefs.push({ "@id": primaryPerson["@id"] });
+      }
+
+      if (Array.isArray(info.coFoundersList)) {
+        info.coFoundersList.forEach((cf, idx) => {
+          if (!cf || !cf.name) return;
+          const personId = `https://milahospitalityconsultant.in/#cofounder-${idx + 1}`;
+          const person = {
+            "@type": "Person",
+            "@id": personId,
+            "name": cf.name,
+            "jobTitle": cf.title || "Co-Founder & Partner",
+            "description": [cf.credentials, cf.bio].filter(Boolean).join(" — ") || `Co-Founder of MILA Hospitality Consultant.`,
+            "worksFor": { "@id": orgId }
+          };
+          if (cf.imageUrl && /^https:\/\//i.test(cf.imageUrl)) {
+            person.image = cf.imageUrl;
+          }
+          graph.push(person);
+          founderRefs.push({ "@id": personId });
+        });
+      }
+
+      if (!graph.length) {
+        if (existing) existing.remove();
+        return;
+      }
+
+      graph.push({
+        "@type": "ProfessionalService",
+        "@id": orgId,
+        "name": "MILA Hospitality Consultant",
+        "url": "https://milahospitalityconsultant.in/",
+        "founder": founderRefs.length === 1 ? founderRefs[0] : founderRefs
+      });
+
+      if (info.fName) {
+        const coNames = (info.coFoundersList || []).map((c) => c.name).filter(Boolean);
+        const answerParts = [
+          `${info.fName} is the ${info.fTitle || "Founder & Managing Partner"} of MILA Hospitality Consultant, headquartered in Bengaluru, Karnataka, India.`
+        ];
+        if (info.fCreds) answerParts.push(info.fCreds + ".");
+        if (coNames.length) answerParts.push(`Co-Founders include ${coNames.join(", ")}.`);
+        graph.push({
+          "@type": "FAQPage",
+          "@id": "https://milahospitalityconsultant.in/#founder-faq",
+          "mainEntity": [
+            {
+              "@type": "Question",
+              "name": "Who is the founder of MILA Hospitality Consultant?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": answerParts.join(" ")
+              }
+            }
+          ]
+        });
+      }
+
+      const scriptEl = existing || document.createElement("script");
+      scriptEl.id = "mila-founder-jsonld";
+      scriptEl.type = "application/ld+json";
+      scriptEl.textContent = JSON.stringify({ "@context": "https://schema.org", "@graph": graph });
+      if (!existing && document.head) {
+        document.head.appendChild(scriptEl);
       }
     }
 

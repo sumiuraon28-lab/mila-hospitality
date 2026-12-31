@@ -192,7 +192,18 @@ internal fun rememberRemoteOrDataBitmap(imageUrl: String?): ImageBitmap? {
                     }
                     else -> null
                 } ?: return@runCatching null
-                BitmapFactory.decodeByteArray(bytes, 0, bytes.size)?.asImageBitmap()?.also { decoded ->
+                val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
+                val maxSide = 1200
+                var sampleSize = 1
+                val longest = maxOf(bounds.outWidth, bounds.outHeight)
+                while (longest / (sampleSize * 2) >= maxSide) {
+                    sampleSize *= 2
+                }
+                val decodeOpts = BitmapFactory.Options().apply {
+                    inSampleSize = sampleSize
+                }
+                BitmapFactory.decodeByteArray(bytes, 0, bytes.size, decodeOpts)?.asImageBitmap()?.also { decoded ->
                     decodedImageMemoryCache.put(src, decoded)
                 }
             }.getOrNull()

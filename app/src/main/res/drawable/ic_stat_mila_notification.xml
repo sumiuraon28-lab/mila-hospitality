@@ -1,0 +1,10 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <!-- Crisp monochrome geometric M crest for Android 12–16 status bars -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M4,19V6.5C4,5.67 4.67,5 5.5,5H6.4L12,13.1L17.6,5H18.5C19.33,5 20,5.67 20,6.5V19H17.3V10.1L12,17.5L6.7,10.1V19H4Z" />
+</vector>

@@ -50,7 +50,7 @@ data class PublicPlatformStatus(
     val maintenanceMode: Boolean = false,
     val allowClientRegistrations: Boolean = true,
     val allowCandidateRegistrations: Boolean = true,
-    val supportEmail: String = "advisory@milahospitality.in",
+    val supportEmail: String = "info@milahospitalityconsultant.in",
     val officeRegions: String = "",
     val festivalMode: String = "AUTO",
     val festivalCustomHeadline: String = "",
@@ -147,7 +147,7 @@ class ServiceCatalogViewModel(
                     maintenanceMode = json.optBoolean("maintenance_mode", statusRow.eyebrow.equals("MAINTENANCE", ignoreCase = true)),
                     allowClientRegistrations = json.optBoolean("allow_client_registrations", true),
                     allowCandidateRegistrations = json.optBoolean("allow_candidate_registrations", true),
-                    supportEmail = json.optString("support_email").ifBlank { statusRow.subheadline.ifBlank { "advisory@milahospitality.in" } },
+                    supportEmail = json.optString("support_email").ifBlank { statusRow.subheadline.ifBlank { "info@milahospitalityconsultant.in" } },
                     officeRegions = json.optString("office_regions"),
                     festivalMode = json.optString("festival_mode").ifBlank { "AUTO" },
                     festivalCustomHeadline = json.optString("festival_custom_headline"),
@@ -156,7 +156,7 @@ class ServiceCatalogViewModel(
             }.getOrElse {
                 PublicPlatformStatus(
                     maintenanceMode = statusRow.eyebrow.equals("MAINTENANCE", ignoreCase = true),
-                    supportEmail = statusRow.subheadline.ifBlank { "advisory@milahospitality.in" }
+                    supportEmail = statusRow.subheadline.ifBlank { "info@milahospitalityconsultant.in" }
                 )
             }
             _platformStatus.value = parsedStatus

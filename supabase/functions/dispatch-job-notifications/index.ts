@@ -119,6 +119,8 @@ async function sendFcmPush(
       priority: "HIGH",
       notification: {
         channel_id: androidChannelId,
+        icon: "ic_stat_mila_notification",
+        color: "#D4AF37",
         sound: "default",
       },
     };

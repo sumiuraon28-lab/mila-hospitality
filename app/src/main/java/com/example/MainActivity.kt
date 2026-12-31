@@ -1,14 +1,19 @@
 package com.example
 
+import android.Manifest
 import android.content.Context
 import android.content.Intent
 import android.graphics.Color as AndroidColor
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
+import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -249,12 +254,15 @@ private fun buildDrawerDirectory(services: List<ConsultancyService>): List<Drawe
 class MainActivity : ComponentActivity() {
     private val _pendingOAuthUri = MutableStateFlow<Uri?>(null)
     private val pendingOAuthUri: StateFlow<Uri?> = _pendingOAuthUri.asStateFlow()
+    private val _pendingNotificationRoute = MutableStateFlow<String?>(null)
+    private val pendingNotificationRoute: StateFlow<String?> = _pendingNotificationRoute.asStateFlow()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         configureAppCheck(this, intent)
         MilaNotificationChannels.ensureChannelsCreated(this)
         captureOAuthRedirect(intent)
+        captureNotificationRoute(intent)
         enableEdgeToEdge(
             statusBarStyle = SystemBarStyle.dark(AndroidColor.TRANSPARENT),
             navigationBarStyle = SystemBarStyle.dark(AndroidColor.TRANSPARENT)
@@ -263,7 +271,9 @@ class MainActivity : ComponentActivity() {
             MilaHospitalityTheme {
                 MilaAppRoot(
                     pendingOAuthUriFlow = pendingOAuthUri,
-                    onConsumeOAuthUri = { _pendingOAuthUri.value = null }
+                    onConsumeOAuthUri = { _pendingOAuthUri.value = null },
+                    pendingNotificationRouteFlow = pendingNotificationRoute,
+                    onConsumeNotificationRoute = { _pendingNotificationRoute.value = null }
                 )
             }
         }
@@ -273,6 +283,7 @@ class MainActivity : ComponentActivity() {
         super.onNewIntent(intent)
         setIntent(intent)
         captureOAuthRedirect(intent)
+        captureNotificationRoute(intent)
     }
 
     private fun captureOAuthRedirect(intent: Intent?) {
@@ -284,6 +295,29 @@ class MainActivity : ComponentActivity() {
             intent.data = null
         }
     }
+
+    private fun captureNotificationRoute(intent: Intent?) {
+        val rawRoute = intent?.getStringExtra(MilaNotificationChannels.EXTRA_NOTIFICATION_ROUTE)
+            ?.trim()
+            ?.takeIf { it.isNotEmpty() }
+            ?: return
+        val allowedRoute = when (rawRoute) {
+            ROUTE_HOME,
+            ROUTE_ABOUT,
+            ROUTE_SERVICES,
+            ROUTE_INDUSTRIES,
+            ROUTE_EXPERTISE,
+            ROUTE_PORTFOLIO,
+            ROUTE_CAREERS,
+            ROUTE_CONTACT,
+            ROUTE_CLIENT_LOGIN,
+            ROUTE_JOB_SEEKER_LOGIN,
+            ROUTE_AI_CONCIERGE -> rawRoute
+            else -> ROUTE_CAREERS
+        }
+        _pendingNotificationRoute.value = allowedRoute
+        intent.removeExtra(MilaNotificationChannels.EXTRA_NOTIFICATION_ROUTE)
+    }
 }
 
 private fun firestoreOrNull(context: Context): FirebaseFirestore? = runCatching {
@@ -294,7 +328,9 @@ private fun firestoreOrNull(context: Context): FirebaseFirestore? = runCatching 
 @Composable
 fun MilaAppRoot(
     pendingOAuthUriFlow: StateFlow<Uri?> = MutableStateFlow(null),
-    onConsumeOAuthUri: () -> Unit = {}
+    onConsumeOAuthUri: () -> Unit = {},
+    pendingNotificationRouteFlow: StateFlow<String?> = MutableStateFlow(null),
+    onConsumeNotificationRoute: () -> Unit = {}
 ) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -453,7 +489,10 @@ fun MilaAppRoot(
         if (!isDeletingAccount) {
             scope.launch {
                 isDeletingAccount = true
-                val supaResult = supabaseAuthClient.deleteOwnAccount()
+                val supaResult = supabaseAuthClient.deleteOwnAccount(
+                    fallbackAccessToken = supabaseCandidateSession?.accessToken,
+                    fallbackUserId = supabaseCandidateSession?.userId
+                )
                 if (supaResult.isFailure) {
                     isDeletingAccount = false
                     onError(
@@ -567,6 +606,8 @@ fun MilaAppRoot(
                     onSignOut = handleMemberSignOut,
                     isDeletingAccount = isDeletingAccount,
                     onDeleteAccount = handleDeleteAccount,
+                    pendingNotificationRouteFlow = pendingNotificationRouteFlow,
+                    onConsumeNotificationRoute = onConsumeNotificationRoute,
                     mandatesViewModel = mandatesViewModel
                 )
             }
@@ -609,6 +650,8 @@ fun MilaAppRoot(
                 onSignOut = handleMemberSignOut,
                 isDeletingAccount = isDeletingAccount,
                 onDeleteAccount = handleDeleteAccount,
+                pendingNotificationRouteFlow = pendingNotificationRouteFlow,
+                onConsumeNotificationRoute = onConsumeNotificationRoute,
                 mandatesViewModel = null
             )
         }
@@ -756,6 +799,8 @@ private fun MilaAppShell(
     onSignOut: () -> Unit,
     isDeletingAccount: Boolean = false,
     onDeleteAccount: ((onError: (String) -> Unit) -> Unit)? = null,
+    pendingNotificationRouteFlow: StateFlow<String?> = MutableStateFlow(null),
+    onConsumeNotificationRoute: () -> Unit = {},
     mandatesViewModel: MandatesViewModel?
 ) {
     val context = LocalContext.current
@@ -768,6 +813,46 @@ private fun MilaAppShell(
     val scope = rememberCoroutineScope()
     val pushTokenManager = remember(context) {
         PushTokenManager(firestoreOrNull(context))
+    }
+    val pendingNotificationRoute by pendingNotificationRouteFlow.collectAsStateWithLifecycle()
+    var askedCareersNotifOnce by rememberSaveable { mutableStateOf(false) }
+    val careersNotificationLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        if (granted && (currentUser != null || supabaseCandidateSession != null)) {
+            scope.launch {
+                pushTokenManager.registerAndroidToken(
+                    firebaseUid = currentUser?.uid,
+                    supabaseUserId = supabaseCandidateSession?.userId,
+                    supabaseAccessToken = supabaseCandidateSession?.accessToken,
+                    pushEnabled = true,
+                    emailEnabled = false
+                )
+            }
+        }
+    }
+
+    LaunchedEffect(currentRoute) {
+        if (!askedCareersNotifOnce &&
+            (currentRoute == ROUTE_CAREERS || currentRoute == ROUTE_JOB_SEEKER_LOGIN) &&
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            !MilaNotificationChannels.hasNotificationPermission(context)
+        ) {
+            askedCareersNotifOnce = true
+            careersNotificationLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
+    }
+
+    LaunchedEffect(pendingNotificationRoute) {
+        val target = pendingNotificationRoute ?: return@LaunchedEffect
+        navController.navigate(target) {
+            popUpTo(navController.graph.findStartDestination().id) {
+                saveState = true
+            }
+            launchSingleTop = true
+            restoreState = true
+        }
+        onConsumeNotificationRoute()
     }
 
     LaunchedEffect(currentUser?.uid, supabaseCandidateSession?.userId) {

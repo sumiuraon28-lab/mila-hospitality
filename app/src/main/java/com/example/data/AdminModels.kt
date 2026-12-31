@@ -458,7 +458,7 @@ data class AdminSettings(
     val allowCandidateRegistrations: Boolean = true,
     val requireCvForApplications: Boolean = false,
     val defaultEnquirySlaHours: Long = 24L,
-    val supportEmail: String = "advisory@milahospitality.in",
+    val supportEmail: String = "info@milahospitalityconsultant.in",
     val officeRegions: String = "Mumbai • New Delhi NCR • Bengaluru • Rajasthan & Goa",
     val updatedAt: Timestamp? = null
 ) {

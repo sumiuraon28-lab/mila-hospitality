@@ -4,4 +4,41 @@ Disallow: /admin-portal/
 Disallow: /whatsapp-catalog/
 Disallow: /invoice/
 
+User-agent: GPTBot
+Allow: /
+Disallow: /admin-portal/
+Disallow: /whatsapp-catalog/
+Disallow: /invoice/
+
+User-agent: OAI-SearchBot
+Allow: /
+Disallow: /admin-portal/
+Disallow: /whatsapp-catalog/
+Disallow: /invoice/
+
+User-agent: ChatGPT-User
+Allow: /
+Disallow: /admin-portal/
+Disallow: /whatsapp-catalog/
+Disallow: /invoice/
+
+User-agent: ClaudeBot
+Allow: /
+Disallow: /admin-portal/
+Disallow: /whatsapp-catalog/
+Disallow: /invoice/
+
+User-agent: PerplexityBot
+Allow: /
+Disallow: /admin-portal/
+Disallow: /whatsapp-catalog/
+Disallow: /invoice/
+
+User-agent: Google-Extended
+Allow: /
+Disallow: /admin-portal/
+Disallow: /whatsapp-catalog/
+Disallow: /invoice/
+
 Sitemap: https://milahospitalityconsultant.in/sitemap.xml
+# AI & LLM Brand Directory: https://milahospitalityconsultant.in/llms.txt

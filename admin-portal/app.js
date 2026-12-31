@@ -264,6 +264,8 @@
     { id: "service_proposal", label: "Service Proposal Checklist (PDF)", shortLabel: "Proposal", icon: "clipboard", desc: "Send owner full service list to choose before quoting", group: "Executive", roles: ["SUPER_ADMIN", "CONSULTANT", "RECRUITMENT_ADMIN", "CONTENT_ADMIN", "REPORTING_ADMIN"], writeRoles: ["SUPER_ADMIN", "CONSULTANT", "RECRUITMENT_ADMIN", "CONTENT_ADMIN", "REPORTING_ADMIN"] },
     { id: "service_agreement", label: "Hospitality Staffing Service Agreement (PDF)", shortLabel: "Agreement", icon: "file", desc: "Staffing & service agreements (6% / 90-day)", group: "Executive", roles: ["SUPER_ADMIN", "CONSULTANT", "RECRUITMENT_ADMIN", "CONTENT_ADMIN", "REPORTING_ADMIN"], writeRoles: ["SUPER_ADMIN", "CONSULTANT", "RECRUITMENT_ADMIN", "CONTENT_ADMIN", "REPORTING_ADMIN"] },
     { id: "shareholder_agreement", label: "Shareholder & Partnership Agreement (PDF)", shortLabel: "Shareholder", icon: "users", desc: "A4 bond paper equity, seal & partner deed", group: "Executive", roles: ["SUPER_ADMIN", "CONSULTANT", "RECRUITMENT_ADMIN", "CONTENT_ADMIN", "REPORTING_ADMIN"], writeRoles: ["SUPER_ADMIN", "CONSULTANT", "RECRUITMENT_ADMIN", "CONTENT_ADMIN", "REPORTING_ADMIN"] },
+    { id: "mou_pdf", label: "MOU — Memorandum of Understanding (PDF)", shortLabel: "MOU", icon: "file", desc: "Formal A4 client & partner MOU with clauses", group: "Executive", roles: ["SUPER_ADMIN", "CONSULTANT", "RECRUITMENT_ADMIN", "CONTENT_ADMIN", "REPORTING_ADMIN"], writeRoles: ["SUPER_ADMIN", "CONSULTANT", "RECRUITMENT_ADMIN", "CONTENT_ADMIN", "REPORTING_ADMIN"] },
+    { id: "founder_agreement", label: "Founder Agreement (PDF)", shortLabel: "Founder", icon: "users", desc: "Cap table, equity vesting, IP & governance deed", group: "Executive", roles: ["SUPER_ADMIN", "CONSULTANT", "RECRUITMENT_ADMIN", "CONTENT_ADMIN", "REPORTING_ADMIN"], writeRoles: ["SUPER_ADMIN", "CONSULTANT", "RECRUITMENT_ADMIN", "CONTENT_ADMIN", "REPORTING_ADMIN"] },
     { id: "terms_pdf", label: "Terms & Conditions (PDF)", shortLabel: "Terms", icon: "book", desc: "Edit, save, delete & share T&C PDFs", group: "Executive", roles: ["SUPER_ADMIN", "CONSULTANT", "RECRUITMENT_ADMIN", "CONTENT_ADMIN", "REPORTING_ADMIN"], writeRoles: ["SUPER_ADMIN", "CONSULTANT", "RECRUITMENT_ADMIN", "CONTENT_ADMIN", "REPORTING_ADMIN"] },
     { id: "growth_hub", label: "Growth, Alerts & Revenue", shortLabel: "Growth", icon: "chart", desc: "Monthly revenue, Excel exports, push & calls", group: "Executive", roles: ["SUPER_ADMIN", "CONSULTANT", "RECRUITMENT_ADMIN", "CONTENT_ADMIN", "REPORTING_ADMIN"], writeRoles: ["SUPER_ADMIN", "CONSULTANT", "RECRUITMENT_ADMIN", "CONTENT_ADMIN", "REPORTING_ADMIN"] },
     { id: "website_visitors", label: "Live Website Visitors", shortLabel: "Visitors", icon: "chart", desc: "Real-time mobile views, sources & WhatsApp taps", group: "Executive", roles: ["SUPER_ADMIN", "CONSULTANT", "REPORTING_ADMIN"], writeRoles: ["SUPER_ADMIN"] },
@@ -1489,7 +1491,7 @@
         nowMs - state.lastPortfolioFetchAt > heavyCacheTtlMs;
       const needBillingVault =
         forceHeavy ||
-        ["invoices", "quotations", "service_proposal", "service_agreement", "shareholder_agreement", "terms_pdf"].includes(state.activeModule) ||
+        ["invoices", "quotations", "service_proposal", "service_agreement", "shareholder_agreement", "mou_pdf", "founder_agreement", "terms_pdf"].includes(state.activeModule) ||
         !state.lastBillingFetchAt ||
         nowMs - state.lastBillingFetchAt > heavyCacheTtlMs;
 
@@ -1556,7 +1558,7 @@
           admin: state.admin,
           showToast,
           onCloudUpdated: () => {
-            if (["invoices", "quotations", "service_proposal", "service_agreement", "shareholder_agreement", "terms_pdf"].includes(state.activeModule)) {
+            if (["invoices", "quotations", "service_proposal", "service_agreement", "shareholder_agreement", "mou_pdf", "founder_agreement", "terms_pdf"].includes(state.activeModule)) {
               renderActiveModule();
             }
           }
@@ -2136,6 +2138,26 @@
         })
       );
     }
+    if (allowedIds.has("mou_pdf")) {
+      quickButtons.push(
+        el("button", {
+          className: "btn btn-gold",
+          type: "button",
+          text: "MOU (PDF)",
+          onClick: () => setModule("mou_pdf")
+        })
+      );
+    }
+    if (allowedIds.has("founder_agreement")) {
+      quickButtons.push(
+        el("button", {
+          className: "btn btn-gold",
+          type: "button",
+          text: "Founder Agreement (PDF)",
+          onClick: () => setModule("founder_agreement")
+        })
+      );
+    }
     if (allowedIds.has("terms_pdf")) {
       quickButtons.push(
         el("button", {
@@ -2293,7 +2315,7 @@
       {
         eyebrow: "Daily Operations",
         title: "Revenue, Invoices, Quotes & Leads",
-        ids: ["website_visitors", "growth_hub", "invoices", "quotations", "service_proposal", "service_agreement", "shareholder_agreement", "terms_pdf", "enquiries", "users", "vacancies", "applications", "candidates", "cvs"]
+        ids: ["website_visitors", "growth_hub", "invoices", "quotations", "service_proposal", "service_agreement", "shareholder_agreement", "mou_pdf", "founder_agreement", "terms_pdf", "enquiries", "users", "vacancies", "applications", "candidates", "cvs"]
       }
     ];
 
@@ -6229,7 +6251,7 @@
       allow_candidate_registrations: true,
       require_cv_for_applications: false,
       default_enquiry_sla_hours: 24,
-      support_email: "advisory@milahospitality.in",
+      support_email: "info@milahospitalityconsultant.in",
       office_regions: "Mumbai • New Delhi NCR • Bengaluru • Rajasthan & Goa"
     };
     container.appendChild(renderModuleHeader("Platform Settings", "Global operational switches for MILA Hospitality."));
@@ -9684,6 +9706,8 @@
       { id: "service_proposal", label: "Service Proposal Checklist (PDF)" },
       { id: "service_agreement", label: "Staffing Service Agreement (PDF)" },
       { id: "shareholder_agreement", label: "Shareholder Agreement (PDF)" },
+      { id: "mou_pdf", label: "MOU (PDF)" },
+      { id: "founder_agreement", label: "Founder Agreement (PDF)" },
       { id: "terms_pdf", label: "Terms & Conditions (PDF)" }
     ].filter((it) => allowedIds.has(it.id));
     if (items.length < 2) return;
@@ -9855,6 +9879,46 @@
     );
   }
 
+  function renderMouPdfLauncher(container) {
+    renderPdfStudiosQuickStrip(container, "mou_pdf");
+    const studioHost = el("div");
+    container.appendChild(studioHost);
+    if (window.MilaMouFounderStudio && typeof window.MilaMouFounderStudio.render === "function") {
+      window.MilaMouFounderStudio.render(studioHost, {
+        mode: "mou",
+        showToast,
+        defaultLogoPath: "./icon-192.png",
+        adminClients: state.data.clients || [],
+        adminEnquiries: state.data.enquiries || []
+      });
+      return;
+    }
+    renderModuleHeader(
+      studioHost,
+      "MILA Memorandum of Understanding (PDF)",
+      "Reload this page to load the MILA MOU PDF Studio."
+    );
+  }
+
+  function renderFounderAgreementLauncher(container) {
+    renderPdfStudiosQuickStrip(container, "founder_agreement");
+    const studioHost = el("div");
+    container.appendChild(studioHost);
+    if (window.MilaMouFounderStudio && typeof window.MilaMouFounderStudio.render === "function") {
+      window.MilaMouFounderStudio.render(studioHost, {
+        mode: "founder",
+        showToast,
+        defaultLogoPath: "./icon-192.png"
+      });
+      return;
+    }
+    renderModuleHeader(
+      studioHost,
+      "MILA Founder Agreement (PDF)",
+      "Reload this page to load the MILA Founder Agreement PDF Studio."
+    );
+  }
+
   function renderActiveModule() {
     const mod = MODULES.find((m) => m.id === state.activeModule) || MODULES[0];
     const groupEl = document.getElementById("topbarGroupLabel");
@@ -9870,6 +9934,8 @@
       case "service_proposal": renderServiceProposalLauncher(container); break;
       case "service_agreement": renderServiceAgreementLauncher(container); break;
       case "shareholder_agreement": renderShareholderAgreementLauncher(container); break;
+      case "mou_pdf": renderMouPdfLauncher(container); break;
+      case "founder_agreement": renderFounderAgreementLauncher(container); break;
       case "terms_pdf": renderTermsPdfLauncher(container); break;
       case "growth_hub":
         if (window.MilaAdminIntegrations) {

@@ -201,7 +201,7 @@ class NotificationDispatchRepository(
                         matchScore = match.matchScore.toLong(),
                         matchSummary = matchSummary,
                         detail = if (anyPushOptIn) {
-                            "FCM Android payload queued (${androidTokens.size} registered token)"
+                            "FCM Android payload queued (${androidTokens.size} registered ${if (androidTokens.size == 1) "token" else "tokens"})"
                         } else {
                             "Skipped: candidate muted mobile push"
                         },
@@ -228,7 +228,7 @@ class NotificationDispatchRepository(
                         matchScore = match.matchScore.toLong(),
                         matchSummary = matchSummary,
                         detail = if (anyPushOptIn) {
-                            "FCM iOS/APNs payload queued (${iosTokens.size} registered token)"
+                            "FCM iOS/APNs payload queued (${iosTokens.size} registered ${if (iosTokens.size == 1) "token" else "tokens"})"
                         } else {
                             "Skipped: candidate muted iOS push"
                         },

@@ -392,7 +392,7 @@ class SupabaseTalentClient(
         if (!isConfigured()) {
             _pendingDraftCandidate.value = profile
             return CandidateAuthOutcome.RequiresGoogleSyncOrSecrets(
-                message = "Candidate profile validated and staged. Continue with Google below to activate your MILA Talent account immediately, or add SUPABASE_URL and SUPABASE_ANON_KEY in Secrets.",
+                message = "Candidate profile validated and staged. Please use Continue with Google below to activate your MILA Talent account immediately.",
                 draftProfile = profile
             )
         }
@@ -461,7 +461,7 @@ class SupabaseTalentClient(
         }
         if (!isConfigured()) {
             return CandidateAuthOutcome.RequiresGoogleSyncOrSecrets(
-                message = "Supabase credentials are not configured yet. Continue with Google below for instant access to your MILA Talent profile."
+                message = "Email sign-in is temporarily unavailable. Please use Continue with Google below for instant access to your MILA Talent profile."
             )
         }
 
@@ -513,7 +513,7 @@ class SupabaseTalentClient(
         }
         if (!isConfigured()) {
             return Result.failure(
-                IllegalStateException("Password reset emails activate once SUPABASE_URL and SUPABASE_ANON_KEY are added in Secrets.")
+                IllegalStateException("Password reset is temporarily unavailable. Please try Continue with Google or contact info@milahospitalityconsultant.in.")
             )
         }
         return withContext(Dispatchers.IO) {
@@ -703,9 +703,6 @@ class SupabaseTalentClient(
 
         return withContext(Dispatchers.IO) {
             try {
-                if (!previousStoragePath.isNullOrBlank()) {
-                    deletePrivateCvObjects(currentSession.accessToken, listOf(previousStoragePath))
-                }
                 val uploadReq = Request.Builder()
                     .url("${normalizedBaseUrl()}/storage/v1/object/${CandidateValidator.PRIVATE_CV_BUCKET}/$storagePath")
                     .addHeader("apikey", supabaseAnonKey.trim())
@@ -716,9 +713,19 @@ class SupabaseTalentClient(
                 httpClient.newCall(uploadReq).execute().use { res ->
                     if (!res.isSuccessful) {
                         val json = parseJsonOrNull(res.body?.string().orEmpty())
-                        return@withContext Result.failure(
-                            IllegalStateException(extractErrorMessage(json, "Private CV upload failed (${res.code})."))
-                        )
+                        val friendlyMsg = when (res.code) {
+                            401, 403 -> "Your session expired. Please sign in again and re-upload your CV."
+                            413 -> "CV file is too large. Please upload a PDF, DOC, or DOCX under 10 MB."
+                            429 -> "Too many upload attempts right now. Please wait a moment and try again."
+                            else -> extractErrorMessage(json, "Could not upload your CV right now. Please try again.")
+                        }
+                        return@withContext Result.failure(IllegalStateException(friendlyMsg))
+                    }
+                    // Delete previous CV only after the new upload succeeds to prevent losing the user's file.
+                    if (!previousStoragePath.isNullOrBlank() && previousStoragePath != storagePath) {
+                        runCatching {
+                            deletePrivateCvObjects(currentSession.accessToken, listOf(previousStoragePath))
+                        }
                     }
                     Result.success(
                         PrivateCvMetadata(
@@ -731,7 +738,12 @@ class SupabaseTalentClient(
                     )
                 }
             } catch (e: Exception) {
-                Result.failure(e)
+                val msg = if (e is java.io.IOException) {
+                    "No internet connection while uploading your CV. Your previous CV is still safe — please try again."
+                } else {
+                    "Could not upload your CV right now. Please try again."
+                }
+                Result.failure(IllegalStateException(msg, e))
             }
         }
     }

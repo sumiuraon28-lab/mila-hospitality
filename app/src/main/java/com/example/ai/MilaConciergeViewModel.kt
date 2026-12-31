@@ -145,10 +145,9 @@ class MilaConciergeViewModel(
     private fun isAppCheckError(e: Exception): Boolean {
         val msg = "${e.localizedMessage.orEmpty()} ${e.cause?.localizedMessage.orEmpty()}"
         return msg.contains("App Check", ignoreCase = true) ||
+            msg.contains("appcheck", ignoreCase = true) ||
             msg.contains("attestation", ignoreCase = true) ||
-            msg.contains("token is invalid", ignoreCase = true) ||
-            msg.contains("403", ignoreCase = true) ||
-            msg.contains("PERMISSION_DENIED", ignoreCase = true)
+            msg.contains("token is invalid", ignoreCase = true)
     }
 
     private fun isTransientAiFailure(e: Exception): Boolean {
@@ -164,9 +163,10 @@ class MilaConciergeViewModel(
         return isRateLimitError(e)
     }
 
-    private fun formatFriendlyError(e: Exception): String {
+    private fun formatFriendlyError(e: Throwable): String {
         val raw = e.localizedMessage.orEmpty()
-        if (isRateLimitError(e)) {
+        val lower = raw.lowercase()
+        if (e is Exception && isRateLimitError(e)) {
             val seconds = Regex("""retry in (\d+)""", RegexOption.IGNORE_CASE)
                 .find(raw)
                 ?.groupValues
@@ -177,7 +177,35 @@ class MilaConciergeViewModel(
                 "MILA AI is temporarily busy due to high traffic. Please wait a moment and tap Retry."
             }
         }
-        return raw.ifBlank { "Unable to reach MILA AI Concierge right now." }
+        if (e is java.net.UnknownHostException ||
+            e is java.net.ConnectException ||
+            e is java.net.SocketTimeoutException ||
+            e is TimeoutCancellationException ||
+            e is RequestTimeoutException ||
+            "unable to resolve host" in lower ||
+            "failed to connect" in lower ||
+            "network" in lower ||
+            "timeout" in lower ||
+            "timed out" in lower
+        ) {
+            return "Unable to connect right now. Please check your internet connection and tap Retry."
+        }
+        val looksTechnical = raw.isBlank() ||
+            "http " in lower ||
+            "googleapis" in lower ||
+            "supabase" in lower ||
+            "firebase" in lower ||
+            "exception" in lower ||
+            "socket" in lower ||
+            "ssl" in lower ||
+            "certificate" in lower ||
+            "json" in lower ||
+            "permission_denied" in lower
+        return if (looksTechnical) {
+            "MILA AI Concierge is temporarily unavailable. Please tap Retry in a moment."
+        } else {
+            raw
+        }
     }
 
     private suspend fun streamFromModel(
@@ -320,8 +348,7 @@ class MilaConciergeViewModel(
                     removeMessageAndReportError(
                         messageId = assistantPlaceholderId,
                         failedPrompt = trimmed,
-                        error = err.localizedMessage?.takeIf { it.isNotBlank() }
-                            ?: "Unable to reach MILA AI Concierge right now."
+                        error = formatFriendlyError(err)
                     )
                 }
                 return@launch
@@ -382,9 +409,7 @@ class MilaConciergeViewModel(
                         removeMessageAndReportError(
                             messageId = assistantPlaceholderId,
                             failedPrompt = trimmed,
-                            error = fallbackErr.localizedMessage
-                                ?.takeIf { it.isNotBlank() }
-                                ?: formatFriendlyError(e)
+                            error = formatFriendlyError(fallbackErr)
                         )
                     }
                     return@launch

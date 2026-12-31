@@ -29,7 +29,7 @@
     <string name="delete_account_title">Delete My Account</string>
     <string name="delete_account_in_progress">Deleting Account…</string>
     <string name="delete_account_dialog_title">Delete Your Account?</string>
-    <string name="delete_account_dialog_body">This will permanently remove your personal MILA profile, saved roles, enquiries, and sign you out of this device. This action cannot be undone.</string>
+    <string name="delete_account_dialog_body">This will permanently remove your personal MILA profile, saved roles, and enquiries, and sign you out of this device. This action cannot be undone.</string>
     <string name="delete_account_web_option">View full deletion &amp; data details on web</string>
     <string name="delete_account_confirm">Permanently Delete</string>
     <string name="delete_account_cancel">Cancel</string>
@@ -45,13 +45,13 @@
     <string name="retention_reward_step_three">3. Earn ₹3,000 UPI</string>
     <string name="retention_reward_ethos">Better people. Stronger teams. Better hospitality.</string>
     <string name="retention_reward_cta">Apply Now &amp; Earn ₹3,000</string>
-    <string name="retention_reward_view_terms">View Programme Terms</string>
-    <string name="retention_reward_disclaimer">*Verified MILA placements. Subject to programme terms.</string>
-    <string name="retention_terms_eyebrow">MILA RETENTION PROGRAMME</string>
+    <string name="retention_reward_view_terms">View Program Terms</string>
+    <string name="retention_reward_disclaimer">*Verified MILA placements. Subject to program terms.</string>
+    <string name="retention_terms_eyebrow">MILA RETENTION PROGRAM</string>
     <string name="retention_terms_title">₹3,000 MILA Retention Reward Terms</string>
     <string name="retention_terms_subtitle">Flat ₹3,000 reward across every hospitality role and department, with zero fee for candidates.</string>
     <string name="retention_terms_rule_1_title">Verified MILA Placement Only</string>
-    <string name="retention_terms_rule_1_body">Applicable to candidates hired through MILA Hospitality Consultant at verified partner hotels, restaurants, cafes, bars, or resorts.</string>
+    <string name="retention_terms_rule_1_body">Applicable to candidates hired through MILA Hospitality Consultant at verified partner hotels, restaurants, cafés, bars, or resorts.</string>
     <string name="retention_terms_rule_2_title">60 Continuous Working Days</string>
     <string name="retention_terms_rule_2_body">Complete 60 continuous days of active employment with your joining property, verified via employer joining confirmation and 2 months of salary or attendance proof.</string>
     <string name="retention_terms_rule_3_title">Flat ₹3,000 Direct UPI Payout</string>

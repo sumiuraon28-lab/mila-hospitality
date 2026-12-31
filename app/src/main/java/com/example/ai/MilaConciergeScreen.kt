@@ -139,7 +139,7 @@ fun MilaAiConciergeFab(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            MilaConciergeCrestAvatar(size = 36.dp)
+            MilaConciergeCrestAvatar(size = 42.dp)
 
             Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
                 Text(
@@ -175,7 +175,7 @@ private fun MilaConciergeCrestAvatar(
         contentAlignment = Alignment.Center
     ) {
         Image(
-            painter = painterResource(id = R.drawable.ic_launcher_crest_1795637231719),
+            painter = painterResource(id = R.drawable.img_mila_concierge_avatar),
             contentDescription = stringResource(R.string.ai_concierge_title),
             contentScale = ContentScale.Crop,
             modifier = Modifier

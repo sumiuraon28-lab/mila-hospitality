@@ -76,13 +76,18 @@ class MilaSupabaseAiFallback(
         val userToken = userContext.supabaseAccessToken?.takeIf { it.isNotBlank() }
         val primary = executeRequest(baseUrl, anonKey, userToken ?: anonKey, payload)
         if (primary.isFailure && userToken != null) {
-            val msg = primary.exceptionOrNull()?.message.orEmpty()
-            if (msg.contains("HTTP 401") || msg.contains("HTTP 403")) {
+            val statusCode = (primary.exceptionOrNull() as? FallbackHttpException)?.code
+            if (statusCode == 401 || statusCode == 403) {
                 return@withContext executeRequest(baseUrl, anonKey, anonKey, payload)
             }
         }
         primary
     }
+
+    private class FallbackHttpException(
+        val code: Int,
+        message: String
+    ) : IllegalStateException(message)
 
     private fun executeRequest(
         baseUrl: String,
@@ -104,14 +109,18 @@ class MilaSupabaseAiFallback(
                 val json = runCatching { JSONObject(rawBody) }.getOrNull()
                 if (!response.isSuccessful) {
                     val serverErr = json?.optString("error").orEmpty()
-                        .ifBlank { "MILA AI server error (HTTP ${response.code})." }
                     Log.w(TAG, "Fallback Edge Function failed: HTTP ${response.code} - $serverErr")
-                    return Result.failure(IllegalStateException(serverErr))
+                    val friendly = when (response.code) {
+                        429 -> "MILA AI is handling a lot of requests right now. Please wait a moment and tap Retry."
+                        401, 403 -> "MILA AI Concierge could not verify this request. Please tap Retry."
+                        else -> "MILA AI Concierge is temporarily unavailable. Please tap Retry in a moment."
+                    }
+                    return Result.failure(FallbackHttpException(response.code, friendly))
                 }
 
                 val reply = json?.optString("reply").orEmpty().trim()
                 if (reply.isBlank()) {
-                    return Result.failure(IllegalStateException("MILA AI returned an empty response."))
+                    return Result.failure(IllegalStateException("MILA AI returned an empty response. Please tap Retry."))
                 }
 
                 val recCode = json?.optJSONObject("recommended_service")?.optString("code").orEmpty()
@@ -126,7 +135,12 @@ class MilaSupabaseAiFallback(
             }
         } catch (e: Exception) {
             Log.e(TAG, "Fallback Edge Function request failed", e)
-            Result.failure(e)
+            val msg = if (e is java.io.IOException) {
+                "Unable to connect right now. Please check your internet connection and tap Retry."
+            } else {
+                "MILA AI Concierge is temporarily unavailable. Please tap Retry in a moment."
+            }
+            Result.failure(IllegalStateException(msg, e))
         }
     }
 

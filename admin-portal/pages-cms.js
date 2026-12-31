@@ -68,11 +68,11 @@
       secondaryCta: "MILA Academy"
     },
     services: {
-      eyebrow: "MILA Consultancy • Complete Service Catalogue",
+      eyebrow: "MILA Consultancy • Complete Service Catalog",
       headline: "Specialized Hospitality Practices",
       subheadline: "Select any practice to open its dedicated advisory page, inspect deliverables and owner benefits, or submit an enquiry.",
       emptyCategoryTitle: "No Published Services in This Category",
-      emptyCategoryBody: "Services published from the MILA Admin Panel will appear here automatically.",
+      emptyCategoryBody: "Services will appear here once published.",
       showMixologySection: true,
       mixologyEyebrow: "SPECIALIST MIXOLOGY LEADERSHIP",
       mixologyTitle: "Three-Time Champion Mixologist",
@@ -255,7 +255,7 @@
       hubEyebrow: "MILA TALENT • JOB SEEKER HUB",
       primaryCta: "I AM LOOKING FOR A JOB",
       secondaryCta: "Upload CV & Update Experience",
-      searchPlaceholder: "Search roles, cities, or skills (e.g., Chef, Mixology, Udaipur)...",
+      searchPlaceholder: "Search roles, cities, or skills (e.g., Chef, Mixology, Udaipur)…",
       iosHubTitle: "Update Your CV Profile in Seconds",
       iosHubBody: "Quickly tap Hostess, GRE, Bartender, Housekeeping, Driver, Store Keeper, Store Manager, Maintenance, or any hospitality department."
     }
@@ -276,7 +276,7 @@
 
   function isSafeImg(raw) {
     const v = String(raw || "").trim();
-    return /^data:image\//i.test(v) || /^https?:\/\//i.test(v);
+    return /^data:image\//i.test(v) || /^https:\/\//i.test(v);
   }
 
   function findRow(state, pageKey) {
@@ -1132,7 +1132,7 @@
 
     container.appendChild(
       el("div", { className: "panel" }, [
-        el("h3", { className: "serif", text: "1. Our Services Header & Catalogue Text" }),
+        el("h3", { className: "serif", text: "1. Our Services Header & Catalog Text" }),
         fieldBox(el, "Eyebrow Label", fEyebrow),
         fieldBox(el, "Main Page Title *", fHeadline),
         fieldBox(el, "Subtitle / Description", fSub),

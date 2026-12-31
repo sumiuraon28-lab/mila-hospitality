@@ -58,7 +58,7 @@ object ServiceCatalogDefaults {
                 "Balances culinary craft with disciplined food-cost and margin targets",
                 "Eliminates kitchen and barista station bottlenecks during peak hours",
                 "Reduces wastage through standardized prep and par-level systems",
-                "Accelerates path to stable unit-level profitability post launch"
+                "Accelerates path to stable unit-level profitability post-launch"
             ),
             deliverables = listOf(
                 "Kitchen & Espresso Bar Workflow Schematic",
@@ -216,7 +216,7 @@ object ServiceCatalogDefaults {
                 "Catchment feasibility, competitive landscape, and pricing power study",
                 "Original hospitality, restaurant, café, or lifestyle concept creation",
                 "Space allocation, revenue-per-square-foot, and daypart optimization",
-                "CAPEX, OPEX, breakeven, and 3-to-5 year financial feasibility modeling",
+                "CAPEX, OPEX, breakeven, and 3-to-5-year financial feasibility modeling",
                 "Franchise or multi-city expansion readiness frameworks"
             ),
             ownerBenefits = listOf(
@@ -250,7 +250,7 @@ object ServiceCatalogDefaults {
                 "Ongoing owner-representative asset management and operator reviews",
                 "Multi-outlet standard operating procedure harmonization and compliance",
                 "Quarterly quality audits, guest sentiment analysis, and revenue strategy",
-                "Annual budgeting, capex planning, and seasonal business readiness"
+                "Annual budgeting, CAPEX planning, and seasonal business readiness"
             ),
             ownerBenefits = listOf(
                 "Gives independent owners institutional hospitality expertise on retainer",

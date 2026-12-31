@@ -46,7 +46,7 @@ fun shareMilaJob(context: Context, role: HospitalityRole) {
             appendLine("Highlight: ${role.tagline}")
         }
         appendLine()
-        appendLine("Zero Candidate Fees + Rs. 3,000 Retention Reward (after 60 days).")
+        appendLine("Zero Candidate Fees + ₹3,000 Retention Reward (after 60 days).")
         appendLine()
         appendLine("Apply directly on the MILA Hospitality App:")
         appendLine(MILA_SMART_APP_URL)
@@ -69,7 +69,7 @@ fun shareMilaApp(context: Context) {
         appendLine()
         appendLine("Looking for hospitality jobs in Bengaluru & across India, or hiring trained hotel, bar & restaurant staff?")
         appendLine("- 100% Zero Candidate Fee")
-        appendLine("- Rs. 3,000 Retention Reward after 60 days")
+        appendLine("- ₹3,000 Retention Reward after 60 days")
         appendLine("- Pre-Opening, Turnkey & Staffing Solutions")
         appendLine()
         appendLine("Download now:")
@@ -121,7 +121,7 @@ fun ApplicationSubmittedGrowthDialog(
                     )
                 )
                 Text(
-                    text = "Our MILA Talent desk has received your candidacy. Remember: MILA charges zero candidate fees and rewards placed staff with Rs. 3,000 after 60 days of retention.",
+                    text = "Our MILA Talent desk has received your candidacy. Remember: MILA charges zero candidate fees and rewards placed staff with ₹3,000 after 60 days of retention.",
                     style = MaterialTheme.typography.bodySmall.copy(color = MilaIvoryMuted)
                 )
                 HorizontalDivider(color = MilaGoldSubtle)

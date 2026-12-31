@@ -345,7 +345,7 @@ class SupabaseAdminRepository(
                 allowCandidateRegistrations = o.optBoolean("allow_candidate_registrations", true),
                 requireCvForApplications = o.optBoolean("require_cv_for_applications", false),
                 defaultEnquirySlaHours = o.optLong("default_enquiry_sla_hours", 24L),
-                supportEmail = o.optString("support_email", "advisory@milahospitality.in"),
+                supportEmail = o.optString("support_email", "info@milahospitalityconsultant.in"),
                 officeRegions = o.optString("office_regions", "Mumbai • New Delhi NCR • Bengaluru • Rajasthan & Goa")
             )
         }.map { it.firstOrNull() }

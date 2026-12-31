@@ -80,7 +80,8 @@ object MilaNotificationChannels {
         )
 
         val notification = NotificationCompat.Builder(context, channelId)
-            .setSmallIcon(R.mipmap.ic_launcher)
+            .setSmallIcon(R.drawable.ic_stat_mila_notification)
+            .setColor(ContextCompat.getColor(context, R.color.mila_gold))
             .setContentTitle(title)
             .setContentText(body)
             .setStyle(NotificationCompat.BigTextStyle().bigText(body))

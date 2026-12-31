@@ -62,7 +62,7 @@ object AdminDefaults {
             sortOrder = 7L,
             title = "Business and Concept Development",
             divisionName = "MILA Consultancy",
-            summary = "Feasibility intelligence, capex/opex validation, guest positioning, and F&B concept architecture.",
+            summary = "Feasibility intelligence, CAPEX/OPEX validation, guest positioning, and F&B concept architecture.",
             published = true
         ),
         ServiceCategoryRecord(

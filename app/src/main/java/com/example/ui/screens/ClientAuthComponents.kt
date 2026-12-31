@@ -405,7 +405,7 @@ fun ClientPasswordResetForm(
                 style = MaterialTheme.typography.headlineSmall.copy(color = MilaIvory)
             )
             Text(
-                text = "Enter your registered email address to receive a secure Supabase password recovery link.",
+                text = "Enter your registered email address to receive a secure password recovery link.",
                 style = MaterialTheme.typography.bodySmall.copy(color = MilaIvoryMuted)
             )
             ClientTextField(
