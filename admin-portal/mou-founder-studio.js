@@ -1106,9 +1106,9 @@
     });
 
     const sigPromises = isFounder
-      ? (d.founders || []).map((f, i) => loadImageSafe(f.signatureDataUrl || (i === 0 ? biz.signatureDataUrl : "")))
+      ? (d.founders || []).map((f, i) => loadImageSafe(f.signatureDataUrl || (i === 0 && !f.sigRemoved ? biz.signatureDataUrl : "")))
       : [
-          loadImageSafe(d.firstPartySignatureDataUrl || biz.signatureDataUrl || ""),
+          loadImageSafe(d.firstPartySignatureDataUrl || (!d.firstPartySigRemoved ? biz.signatureDataUrl : "") || ""),
           loadImageSafe(d.secondPartySignatureDataUrl || "")
         ];
 
@@ -1196,13 +1196,15 @@
     ctx.textAlign = "left";
     ctx.fillStyle = "#171410";
     ctx.font = "bold 26px Georgia, serif";
-    ctx.fillText(biz.name || "MILA Hospitality Consultant", brandX, leftY);
+    const pdfOrgName = isFounder ? (d.companyName || biz.name || "MILA Hospitality Consultant") : (d.firstPartyName || biz.name || "MILA Hospitality Consultant");
+    const pdfOrgTag = isFounder ? (d.entityType || "Hospitality Venture") : (biz.tagline || "");
+    ctx.fillText(wrapCanvasText(ctx, pdfOrgName, 560)[0] || pdfOrgName, brandX, leftY);
     leftY += 20;
 
-    if (biz.tagline) {
+    if (pdfOrgTag) {
       ctx.fillStyle = "#8f6f39";
       ctx.font = "bold 11.5px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
-      ctx.fillText(biz.tagline.toUpperCase(), brandX, leftY);
+      ctx.fillText(wrapCanvasText(ctx, pdfOrgTag.toUpperCase(), 560)[0] || pdfOrgTag.toUpperCase(), brandX, leftY);
       leftY += 19;
     }
 
@@ -1286,19 +1288,30 @@
     const badgeStr = isFounder
       ? `${d.entityType || "Venture"}  •  ${d.registeredCity || "Bengaluru, India"}`
       : bindingLabel(d.bindingMode);
-    ctx.font = "bold 12.5px -apple-system, BlinkMacSystemFont, sans-serif";
     const bText = badgeStr.toUpperCase();
-    const bWidth = Math.min(CW - 40, ctx.measureText(bText).width + 32);
+    const maxPillW = CW - 36;
+    let badgeFontSize = 12.5;
+    ctx.font = `bold ${badgeFontSize}px -apple-system, BlinkMacSystemFont, sans-serif`;
+    while (badgeFontSize > 9.5 && ctx.measureText(bText).width + 32 > maxPillW) {
+      badgeFontSize -= 0.5;
+      ctx.font = `bold ${badgeFontSize}px -apple-system, BlinkMacSystemFont, sans-serif`;
+    }
+    const bLines = wrapCanvasText(ctx, bText, maxPillW - 32);
+    const bWidth = Math.min(maxPillW, Math.max(...bLines.map((ln) => ctx.measureText(ln).width)) + 34);
+    const bHeight = bLines.length > 1 ? 16 + bLines.length * (badgeFontSize + 5) : 28;
     y += 8;
-    drawRoundedRect(ctx, (W - bWidth) / 2, y, bWidth, 28, 14);
+    drawRoundedRect(ctx, (W - bWidth) / 2, y, bWidth, bHeight, 14);
     ctx.fillStyle = "#faf4e6";
     ctx.fill();
     ctx.strokeStyle = "#c9ae74";
     ctx.lineWidth = 1.2;
     ctx.stroke();
     ctx.fillStyle = "#6a501e";
-    ctx.fillText(bText, W / 2, y + 18);
-    y += 48;
+    bLines.forEach((ln, bi) => {
+      const ly = bLines.length > 1 ? y + 12 + badgeFontSize + bi * (badgeFontSize + 5) : y + 18;
+      ctx.fillText(ln, W / 2, ly);
+    });
+    y += bHeight + 20;
 
     // ---- HELPER: Draw KPI Strip ----
     const drawKpiStrip = (items) => {
@@ -2411,7 +2424,7 @@
       const sigGrid = el("div", { className: "mls2-sig-grid" });
       if (isFounder) {
         (d.founders || []).forEach((f, idx) => {
-          const sigSrc = safeImageSrc(f.signatureDataUrl || (idx === 0 ? biz.signatureDataUrl : ""));
+          const sigSrc = safeImageSrc(f.signatureDataUrl || (idx === 0 && !f.sigRemoved ? biz.signatureDataUrl : ""));
           sigGrid.appendChild(el("div", { className: "mls2-sig-card" }, [
             el("div", { className: "mls2-sig-stage" }, [
               sigSrc ? el("img", { src: sigSrc, alt: "Signature", className: "mls2-sig-img" }) : null,
@@ -2422,8 +2435,8 @@
                 onClick: () => openSigPad(
                   f.name || `Founder ${idx + 1}`,
                   sigSrc,
-                  (url) => { f.signatureDataUrl = url; },
-                  () => { f.signatureDataUrl = ""; }
+                  (url) => { f.signatureDataUrl = url; f.sigRemoved = false; },
+                  () => { f.signatureDataUrl = ""; f.sigRemoved = true; }
                 )
               })
             ]),
@@ -2433,7 +2446,7 @@
           ]));
         });
       } else {
-        const s1 = safeImageSrc(d.firstPartySignatureDataUrl || biz.signatureDataUrl);
+        const s1 = safeImageSrc(d.firstPartySignatureDataUrl || (!d.firstPartySigRemoved ? biz.signatureDataUrl : ""));
         const s2 = safeImageSrc(d.secondPartySignatureDataUrl);
         sigGrid.appendChild(el("div", { className: "mls2-sig-card" }, [
           el("div", { className: "mls2-sig-stage" }, [
@@ -2445,8 +2458,8 @@
               onClick: () => openSigPad(
                 d.firstPartySignatory || biz.signatoryName,
                 s1,
-                (url) => { d.firstPartySignatureDataUrl = url; },
-                () => { d.firstPartySignatureDataUrl = ""; }
+                (url) => { d.firstPartySignatureDataUrl = url; d.firstPartySigRemoved = false; },
+                () => { d.firstPartySignatureDataUrl = ""; d.firstPartySigRemoved = true; }
               )
             })
           ]),
