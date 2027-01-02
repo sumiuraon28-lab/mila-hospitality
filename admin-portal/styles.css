@@ -2227,6 +2227,49 @@ body.is-offline .live-micro-pill .live-dot {
   font-weight: 700;
 }
 
+.mila-p-summary-input {
+  font-size: 20px;
+  line-height: 1.25;
+  width: 100%;
+  background: transparent;
+  border: 1px dashed transparent;
+  border-radius: 6px;
+  padding: 2px 4px;
+  margin-left: -4px;
+}
+
+.mila-p-summary-input:hover,
+.mila-p-summary-input:focus {
+  border-color: rgba(173, 136, 75, 0.55);
+  background: rgba(255, 255, 255, 0.65);
+  outline: none;
+}
+
+.mila-p-th-input {
+  width: 100%;
+  background: transparent;
+  color: #ead5b0;
+  font-size: 10.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+  font-weight: 700;
+  border: 1px dashed transparent;
+  border-radius: 4px;
+  padding: 2px 4px;
+  margin: -2px -4px;
+}
+
+.mila-p-th-input::placeholder {
+  color: rgba(234, 213, 176, 0.55);
+}
+
+.mila-p-th-input:hover,
+.mila-p-th-input:focus {
+  border-color: rgba(234, 213, 176, 0.55);
+  background: rgba(234, 213, 176, 0.08);
+  outline: none;
+}
+
 .mila-p-table th.num, .mila-p-table td.num { text-align: right; }
 .mila-p-table th.center, .mila-p-table td.center { text-align: center; }
 

@@ -2661,7 +2661,8 @@
 
       ctx.fillStyle = "#171410";
       ctx.font = "bold 22px Georgia, serif";
-      const propTitleLines = wrapCanvasText(ctx, inv.projectTitle || "Scope of Work & Deliverables", boxW - 44).slice(0, 2);
+      const summaryHeading = String(inv.summaryTitle || "").trim() || "Scope & Deliverables";
+      const propTitleLines = wrapCanvasText(ctx, inv.projectTitle || summaryHeading, boxW - 44).slice(0, 2);
       let pty = partyStartY + 50;
       propTitleLines.forEach((ln) => {
         ctx.fillText(ln, boxX + 22, pty);
@@ -2671,9 +2672,9 @@
       ctx.fillStyle = "#6e6558";
       ctx.font = "16px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
       const propCaption = inv.dueDate
-        ? `Scope & Deliverables  •  Valid until ${formatDisplayDate(inv.dueDate)}`
-        : "Scope of Work & Deliverables Only";
-      ctx.fillText(propCaption, boxX + 22, partyStartY + 106);
+        ? `${summaryHeading}  •  Valid until ${formatDisplayDate(inv.dueDate)}`
+        : summaryHeading;
+      ctx.fillText(propCaption, boxX + 22, partyStartY + 106, boxW - 44);
     } else {
       ctx.fillStyle = "#8f6f39";
       ctx.font = "bold 15px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
@@ -2735,7 +2736,10 @@
       ctx.textAlign = "center";
       ctx.fillText("#", colNumX, y + 30);
       ctx.textAlign = "left";
-      ctx.fillText(isProposalOnly ? "SCOPE OF WORK & DELIVERABLES" : "SERVICE / DESCRIPTION", colDescX, y + 30);
+      const tableColHeading = isProposalOnly
+        ? (String(inv.tableHeaderTitle || "").trim() || "Scope of Work & Deliverables").toUpperCase()
+        : "SERVICE / DESCRIPTION";
+      ctx.fillText(tableColHeading, colDescX, y + 30, isProposalOnly ? (CW - 92) : 510);
       if (!isProposalOnly) {
         ctx.textAlign = "center";
         ctx.fillText("SAC", colSacX, y + 30);
@@ -3489,6 +3493,8 @@
           ? cloneDefaultProposalOnlyClauses()
           : (isQuoteMode ? cloneDefaultQuoteClauses() : undefined),
         acceptanceNote: isPropOnly ? DEFAULT_PROPOSAL_ONLY_ACCEPTANCE_NOTE : DEFAULT_ACCEPTANCE_NOTE,
+        summaryTitle: isPropOnly ? "Scope & Deliverables" : "",
+        tableHeaderTitle: isPropOnly ? "Scope of Work & Deliverables" : "",
         acceptName: "",
         acceptDesignation: "",
         acceptDate: ""
@@ -4040,8 +4046,8 @@
         const t = calculateTotals(d);
         if (isProposalOnly) {
           if (live.summaryLabel) live.summaryLabel.textContent = "Engagement Proposal";
-          if (live.summaryBig) live.summaryBig.textContent = "Scope & Deliverables";
-          if (live.summarySub) live.summarySub.textContent = d.dueDate ? `No pricing included  •  Valid until ${formatDisplayDate(d.dueDate)}` : "Scope of Work & Deliverables Only (No Pricing)";
+          const customSummary = String(d.summaryTitle || "").trim() || "Scope & Deliverables";
+          if (live.summarySub) live.summarySub.textContent = d.dueDate ? `No pricing included  •  Valid until ${formatDisplayDate(d.dueDate)}` : `${customSummary} Only (No Pricing)`;
         } else if (isQuoteMode) {
           if (live.summaryLabel) live.summaryLabel.textContent = d.status === "APPROVED" ? "Approved Estimate" : "Estimated Total";
           if (live.summaryBig) live.summaryBig.textContent = formatMoney(t.grandTotal, d.currency);
@@ -4222,10 +4228,28 @@
         : null;
 
       live.summaryLabel = el("div", { className: "mila-p-kicker", text: isProposalOnly ? "Engagement Proposal" : "Total Payable" });
-      live.summaryBig = el("div", {
-        className: "mila-p-bigamt",
-        style: isProposalOnly ? "font-size:20px;line-height:1.25;" : null
-      });
+      live.summaryBig = isProposalOnly
+        ? pInput(
+            {
+              className: "mila-p-bigamt mila-p-summary-input",
+              placeholder: "Scope & Deliverables",
+              title: "Click to rename this proposal heading",
+              "aria-label": "Proposal summary heading"
+            },
+            d.summaryTitle !== undefined ? d.summaryTitle : "Scope & Deliverables",
+            (v) => {
+              d.summaryTitle = v;
+              persistDraft();
+              if (live.summarySub && !d.dueDate) {
+                const heading = String(v || "").trim() || "Scope & Deliverables";
+                live.summarySub.textContent = `${heading} Only (No Pricing)`;
+              }
+            },
+            false
+          )
+        : el("div", {
+            className: "mila-p-bigamt"
+          });
       live.summarySub = el("div", { className: "mila-p-subcap" });
 
       const projWrap = el("div", { className: "mila-p-proj hide-empty" }, [
@@ -4340,7 +4364,19 @@
             isProposalOnly
               ? [
                   el("th", { className: "center", style: "width:42px;", text: "#" }),
-                  el("th", { text: "Scope of Work & Deliverables" }),
+                  el("th", {}, [
+                    pInput(
+                      {
+                        className: "mila-p-th-input",
+                        placeholder: "Scope of Work & Deliverables",
+                        title: "Click to edit this section heading (e.g., Scope of Work, Deliverables, Bar Consultancy Scope)",
+                        "aria-label": "Scope of Work table heading"
+                      },
+                      d.tableHeaderTitle !== undefined ? d.tableHeaderTitle : "Scope of Work & Deliverables",
+                      (v) => { d.tableHeaderTitle = v; persistDraft(); },
+                      false
+                    )
+                  ]),
                   el("th", { className: "center editor-only", style: "width:34px;", text: "" })
                 ]
               : [
