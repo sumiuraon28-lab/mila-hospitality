@@ -589,105 +589,166 @@
 
     const source = state.services.length ? state.services : DEFAULT_SERVICES;
     const filtered = source.filter((svc) => matchesDivisionFilter(svc, state.serviceFilter));
-    const list = filtered.length ? filtered : source;
+    const list = (filtered.length ? filtered : source).slice(0, 6);
 
     list.forEach((svc, idx) => {
-      const img = el("img", {
-        src: serviceImageFor(svc, idx),
-        alt: svc.title || "MILA Hospitality Service",
-        loading: "lazy"
-      });
-      const pill = el("span", {
-        className: "card-pill",
-        text: svc.division_name || "MILA Consultancy"
-      });
-      const media = el("div", { className: "card-media" }, [img, pill]);
-
-      const highlights = Array.isArray(svc.services_included) ? svc.services_included.slice(0, 3) : [];
-      const ul = highlights.length
-        ? el(
-            "ul",
-            { className: "bullet-list" },
-            highlights.map((h) => el("li", { text: String(h) }))
-          )
-        : null;
-
-      const footer = el("div", { className: "card-footer" }, [
-        el("span", { className: "meta-chip", text: svc.typical_timeline || "Tailored Mandate" }),
-        el("button", {
-          type: "button",
-          className: "btn btn-ghost btn-sm",
-          text: "View Scope",
-          onClick: () => openServiceModal(svc)
-        })
+      const card = el("button", {
+        type: "button",
+        className: "cmn-svc-photo-card",
+        "aria-label": "Inspect " + (svc.title || "MILA Hospitality Service"),
+        onClick: () => openServiceModal(svc)
+      }, [
+        el("img", {
+          src: serviceImageFor(svc, idx),
+          alt: svc.title || "MILA Hospitality Service",
+          loading: "lazy"
+        }),
+        el("span", { className: "cmn-svc-photo-scrim", "aria-hidden": "true" }),
+        el("span", { className: "cmn-svc-photo-label" }, [
+          el("span", { className: "cmn-svc-photo-title", text: svc.title || "Advisory Practice" }),
+          el("span", { className: "cmn-svc-photo-meta", text: "Explore Scope \u2192" })
+        ])
       ]);
 
-      const body = el("div", { className: "card-body" }, [
-        el("h3", { className: "card-title", text: svc.title || "Advisory Practice" }),
-        svc.subtitle ? el("p", { className: "card-subtitle", text: svc.subtitle }) : null,
-        el("p", { className: "card-text", text: svc.summary || svc.detailed_description || "" }),
-        ul,
-        footer
-      ]);
-
-      grid.appendChild(el("article", { className: "service-card" }, [media, body]));
+      grid.appendChild(card);
     });
   }
 
+  function makeCircleInitials(name) {
+    const words = String(name || "M")
+      .replace(/[^a-zA-Z0-9\s]/g, " ")
+      .trim()
+      .split(/\s+/)
+      .filter(Boolean);
+    if (!words.length) return "MH";
+    if (words.length === 1) return words[0].slice(0, 2).toUpperCase();
+    return (words[0][0] + words[1][0]).toUpperCase();
+  }
+
+  function buildPortfolioBadgeCard(item, idx, fallbackActionLabel) {
+    const projectName = item.property_name || item.title || "Hospitality Engagement";
+    const loc = item.location || item.city || "";
+    const imgSrc = portfolioImageFor(item, idx);
+    const hasCustomHref = Boolean(item.href);
+
+    const badgeVisual = el("div", { className: "cmn-pf-circle" }, [
+      el("img", {
+        src: imgSrc,
+        alt: projectName,
+        loading: "lazy"
+      }),
+      el("span", { className: "cmn-pf-circle-ring", "aria-hidden": "true" })
+    ]);
+
+    const nameEl = el("h4", { className: "cmn-pf-name", text: projectName });
+    const locEl = loc ? el("span", { className: "cmn-pf-loc", text: loc }) : null;
+
+    const btn = hasCustomHref
+      ? el("a", {
+          href: item.href,
+          className: "cmn-pf-btn",
+          text: fallbackActionLabel || "EXPLORE CITY"
+        })
+      : el("button", {
+          type: "button",
+          className: "cmn-pf-btn",
+          text: fallbackActionLabel || "VIEW MANDATE",
+          onClick: () => prefillConsultation(projectName)
+        });
+
+    return el("article", { className: "cmn-pf-item" }, [badgeVisual, nameEl, locEl, btn]);
+  }
+
   function renderPortfolio() {
-    const grid = document.getElementById("portfolio-grid");
-    if (!grid) return;
-    clear(grid);
+    const host = document.getElementById("portfolio-grid");
+    if (!host) return;
+    clear(host);
 
     const list = state.portfolio.length ? state.portfolio : DEFAULT_PORTFOLIO;
+
+    const barItems = [];
+    const cafeItems = [];
+    const turnkeyItems = [];
+
     list.forEach((item, idx) => {
-      const projectName = item.property_name || item.title || "Hospitality Engagement";
-      const firstOutcome =
-        (Array.isArray(item.outcomes) && item.outcomes.length ? item.outcomes[0] : "") ||
-        item.outcome ||
-        item.impact_metric ||
-        "";
-      const locationMeta = [item.location || item.city, item.scale].filter(Boolean).join(" • ") || "Pan-India";
+      const hay = [
+        item.category,
+        item.sector,
+        item.filter_group,
+        item.property_name,
+        item.title,
+        item.summary
+      ]
+        .join(" ")
+        .toLowerCase();
 
-      const media = el("div", { className: "card-media" }, [
-        el("img", {
-          src: portfolioImageFor(item, idx),
-          alt: projectName,
-          loading: "lazy"
-        }),
-        el("span", {
-          className: "card-pill",
-          text: item.category || item.sector || item.filter_group || "India Mandate"
-        })
-      ]);
-
-      const footer = el("div", { className: "card-footer" }, [
-        el("span", {
-          className: "meta-chip",
-          text: locationMeta
-        }),
-        el("button", {
-          type: "button",
-          className: "btn btn-ghost btn-sm",
-          text: "Similar Mandate",
-          onClick: () => prefillConsultation(projectName)
-        })
-      ]);
-
-      const body = el("div", { className: "card-body" }, [
-        el("h3", { className: "card-title", text: projectName }),
-        el("p", { className: "card-text", text: item.summary || item.description || "" }),
-        firstOutcome
-          ? el("p", {
-              className: "card-subtitle",
-              text: firstOutcome
-            })
-          : null,
-        footer
-      ]);
-
-      grid.appendChild(el("article", { className: "portfolio-card" }, [media, body]));
+      const entry = { item, idx };
+      if (hay.includes("bar") || hay.includes("lounge") || hay.includes("mixolog") || hay.includes("pub") || hay.includes("brew")) {
+        barItems.push(entry);
+      } else if (hay.includes("caf") || hay.includes("coffee") || hay.includes("bakery") || hay.includes("restaurant") || hay.includes("dining")) {
+        cafeItems.push(entry);
+      } else {
+        turnkeyItems.push(entry);
+      }
     });
+
+    // Helper to build each clean category band
+    const appendGroup = (titleNodes, entries, colsClass, btnLabel) => {
+      if (!entries.length) return;
+      const head = el("h3", { className: "cmn-pf-group-title" }, titleNodes);
+      const grid = el("div", { className: "cmn-pf-row " + colsClass });
+      entries.forEach(({ item, idx }) => {
+        grid.appendChild(buildPortfolioBadgeCard(item, idx, btnLabel));
+      });
+      host.appendChild(el("div", { className: "cmn-pf-group" }, [head, grid]));
+    };
+
+    const barDisplay = barItems.length ? barItems : list.slice(0, 1).map((item, idx) => ({ item, idx }));
+    const cafeDisplay = cafeItems.length ? cafeItems : list.slice(1, 2).map((item, idx) => ({ item, idx: idx + 1 }));
+    const turnkeyDisplay = turnkeyItems.length ? turnkeyItems : list.slice(0, 3).map((item, idx) => ({ item, idx }));
+
+    appendGroup(
+      [el("span", { text: "Resto Bar & Nightlife" })],
+      barDisplay,
+      barDisplay.length >= 4 ? "cmn-pf-row--5" : "cmn-pf-row--center",
+      "ENQUIRE NOW"
+    );
+
+    appendGroup(
+      [el("span", { text: "Caf\u00e9 & Restaurant" })],
+      cafeDisplay,
+      cafeDisplay.length >= 4 ? "cmn-pf-row--5" : "cmn-pf-row--center",
+      "ENQUIRE NOW"
+    );
+
+    appendGroup(
+      [
+        el("span", { className: "cmn-white", text: "Turnkey " }),
+        el("span", { text: "Projects" })
+      ],
+      turnkeyDisplay.slice(0, 3),
+      "cmn-pf-row--3",
+      "SIMILAR MANDATE"
+    );
+
+    // Pan-India Regional Hubs band (mirrors screenshot 11 "Our International Clients" 5-circle row)
+    const hubs = [
+      { title: "Bengaluru", location: "HQ \u2022 Karnataka", image: "./assets/concept-design.jpg", href: "./services/hospitality-consultant-bangalore.html" },
+      { title: "Mumbai & Pune", location: "Maharashtra", image: "./assets/mixology-bar.jpg", href: "./services/hospitality-consultant-mumbai-pune.html" },
+      { title: "Delhi NCR", location: "North India", image: "./assets/hero-hotel.jpg", href: "./services/hospitality-consultant-delhi-ncr.html" },
+      { title: "Goa & Coastal", location: "Leisure Hub", image: "./assets/palace-resort.jpg", href: "./services/hospitality-consultant-goa.html" },
+      { title: "Hyderabad", location: "Telangana", image: "./assets/fine-dining.jpg", href: "./services/hospitality-consultant-hyderabad.html" }
+    ];
+    appendGroup(
+      [
+        el("span", { className: "cmn-white", text: "Our " }),
+        el("span", { text: "Pan-India " }),
+        el("span", { className: "cmn-white", text: "Presence" })
+      ],
+      hubs.map((item, idx) => ({ item, idx })),
+      "cmn-pf-row--5",
+      "EXPLORE HUB"
+    );
   }
 
   function renderVacancies() {
@@ -822,32 +883,79 @@
     });
   }
 
+  let activeTestimonialIndex = 0;
+
   function renderTestimonials() {
-    const grid = document.getElementById("testimonials-grid");
-    if (!grid) return;
-    clear(grid);
+    const host = document.getElementById("testimonials-grid");
+    if (!host) return;
+    clear(host);
 
-    const list = state.testimonials.length ? state.testimonials : DEFAULT_TESTIMONIALS;
-    list.slice(0, 6).forEach((rev) => {
-      const starsCount = Math.max(1, Math.min(5, Number(rev.rating || 5)));
-      const body = el("div", { className: "card-body" }, [
-        el("div", { className: "review-stars", text: "★".repeat(starsCount) }),
-        el("blockquote", {
-          className: "review-quote",
-          text: "“" + String(rev.quote || rev.testimonial_text || "").trim() + "”"
-        }),
-        el("div", {
-          className: "review-author",
-          text: rev.author_name || rev.client_name || "Hospitality Partner"
-        }),
-        el("div", {
-          className: "review-role",
-          text: rev.author_role || rev.company_context || "MILA Client"
-        })
-      ]);
+    const list = (state.testimonials.length ? state.testimonials : DEFAULT_TESTIMONIALS).slice(0, 6);
+    if (!list.length) return;
+    if (activeTestimonialIndex >= list.length) activeTestimonialIndex = 0;
 
-      grid.appendChild(el("article", { className: "review-card" }, [body]));
+    const current = list[activeTestimonialIndex];
+    const starsCount = Math.max(1, Math.min(5, Number(current.rating || 5)));
+
+    const bubble = el("blockquote", {
+      className: "cmn-testi-bubble",
+      text: "\u201C" + String(current.quote || current.testimonial_text || "").trim() + "\u201D"
     });
+
+    const author = el("div", { className: "cmn-testi-author" }, [
+      el("div", { className: "cmn-testi-stars", text: "\u2605".repeat(starsCount) }),
+      el("div", {
+        className: "cmn-testi-name",
+        text: current.author_name || current.client_name || "Hospitality Partner"
+      }),
+      el("div", {
+        className: "cmn-testi-role",
+        text: current.author_role || current.company_context || "MILA Client"
+      })
+    ]);
+
+    const controls = list.length > 1
+      ? el("div", { className: "cmn-testi-controls" }, [
+          el("button", {
+            type: "button",
+            className: "cmn-testi-arrow",
+            "aria-label": "Previous testimonial",
+            text: "\u2190",
+            onClick: () => {
+              activeTestimonialIndex = (activeTestimonialIndex - 1 + list.length) % list.length;
+              renderTestimonials();
+            }
+          }),
+          el(
+            "div",
+            { className: "cmn-testi-dots", role: "tablist", "aria-label": "Select testimonial" },
+            list.map((_, i) =>
+              el("button", {
+                type: "button",
+                className: "cmn-testi-dot" + (i === activeTestimonialIndex ? " is-active" : ""),
+                "aria-label": "Show testimonial " + (i + 1),
+                "aria-selected": String(i === activeTestimonialIndex),
+                onClick: () => {
+                  activeTestimonialIndex = i;
+                  renderTestimonials();
+                }
+              })
+            )
+          ),
+          el("button", {
+            type: "button",
+            className: "cmn-testi-arrow",
+            "aria-label": "Next testimonial",
+            text: "\u2192",
+            onClick: () => {
+              activeTestimonialIndex = (activeTestimonialIndex + 1) % list.length;
+              renderTestimonials();
+            }
+          })
+        ])
+      : null;
+
+    host.appendChild(el("div", { className: "cmn-testi-wrap" }, [bubble, author, controls]));
   }
 
   function applyLiveWebsiteContent(pages) {
