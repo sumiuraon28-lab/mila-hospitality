@@ -969,10 +969,19 @@
       if (badgeEl && heroRow.eyebrow) badgeEl.textContent = String(heroRow.eyebrow).trim();
       if (titleEl && heroRow.headline) {
         const cmsHeadline = String(heroRow.headline).trim();
-        const isLegacyDefault = cmsHeadline.toLowerCase().replace(/\s+/g, " ") === "elevating standards across hospitality";
-        if (!isLegacyDefault) titleEl.textContent = cmsHeadline;
+        const normalized = cmsHeadline.toLowerCase().replace(/\s+/g, " ");
+        const isLegacyDefault = normalized === "elevating standards across hospitality";
+        const isCurrentStyled =
+          normalized.includes("microbrewery consultants") &&
+          normalized.includes("from first idea to scale-up");
+        if (!isLegacyDefault && !isCurrentStyled) titleEl.textContent = cmsHeadline;
       }
-      if (subEl && heroRow.subheadline) subEl.textContent = String(heroRow.subheadline).trim();
+      if (subEl && heroRow.subheadline) {
+        const cleanedSub = String(heroRow.subheadline)
+          .trim()
+          .replace(/zero-?fee\s+hospitality\s+recruitment/gi, "executive hospitality talent");
+        subEl.textContent = cleanedSub;
+      }
     }
 
     const metricRows = pages
