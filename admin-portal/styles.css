@@ -4848,3 +4848,447 @@ body.is-offline .live-micro-pill .live-dot {
     grid-template-columns: 1fr;
   }
 }
+
+/* ---- MILA Branded Theme Override for Transformation Proposals ---- */
+.mila-tp-branded {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid #e7decb;
+  padding: 0 50px 44px;
+}
+
+.mila-tp-top-ribbon {
+  height: 8px;
+  margin: 0 -50px 28px;
+  background: linear-gradient(90deg, #171511 0%, #8f6f39 30%, #ead5b0 55%, #8f6f39 80%, #171511 100%);
+}
+
+.mila-tp-letterhead {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 20px;
+  align-items: flex-start;
+}
+
+.mila-tp-brand-left {
+  display: flex;
+  gap: 16px;
+  align-items: flex-start;
+  flex: 1 1 320px;
+}
+
+.mila-tp-logo-wrap {
+  width: 68px;
+  height: 68px;
+  border-radius: 12px;
+  background: #141816;
+  border: 2px solid #c9ac78;
+  overflow: hidden;
+  flex: 0 0 68px;
+}
+
+.mila-tp-logo-wrap img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.mila-tp-brand-name {
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 20px;
+  font-weight: 700;
+  color: #171410;
+  line-height: 1.2;
+}
+
+.mila-tp-brand-tag {
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.9px;
+  color: #8f6f39;
+  margin: 3px 0 5px;
+}
+
+.mila-tp-brand-meta {
+  font-size: 11.5px;
+  color: #4e473e;
+  line-height: 1.4;
+}
+
+.mila-tp-brand-udyam {
+  font-size: 11px;
+  font-weight: 700;
+  color: #6f5425;
+  margin-top: 2px;
+}
+
+.mila-tp-brand-right {
+  text-align: right;
+  min-width: 220px;
+}
+
+.mila-tp-status-pill {
+  display: inline-block;
+  background: #faf6ed;
+  border: 1px solid #d5c4a1;
+  color: #7c5e2b;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.8px;
+  padding: 3px 11px;
+  border-radius: 999px;
+  margin-bottom: 6px;
+}
+
+.mila-tp-doc-kicker {
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 18px;
+  font-weight: 700;
+  color: #171410;
+  letter-spacing: 1px;
+  margin-bottom: 6px;
+}
+
+.mila-tp-meta-grid {
+  display: grid;
+  grid-template-columns: auto 150px;
+  gap: 3px 8px;
+  align-items: center;
+  justify-content: end;
+  font-size: 11px;
+  color: #6e6558;
+}
+
+.mila-tp-meta-val {
+  text-align: right;
+  font-weight: 700;
+  color: #171410;
+  font-size: 11px;
+  padding: 1px 4px;
+}
+
+.mila-tp-gold-rule {
+  height: 2px;
+  background: #c9ac78;
+  border-bottom: 1px solid #efe6d5;
+  margin: 18px 0 20px;
+}
+
+.mila-tp-party-row {
+  display: grid;
+  grid-template-columns: 1.35fr 1fr;
+  gap: 14px;
+  margin-bottom: 24px;
+}
+
+.mila-tp-party-card {
+  background: #faf7f0;
+  border: 1px solid #e7decb;
+  border-radius: 10px;
+  padding: 12px 15px;
+}
+
+.mila-tp-summary-card {
+  border-left: 4px solid #b5945b;
+}
+
+.mila-tp-kicker {
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.9px;
+  color: #8f6f39;
+  margin-bottom: 4px;
+}
+
+.mila-tp-client-name {
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 16.5px;
+  font-weight: 700;
+  color: #171410;
+  margin-bottom: 2px;
+}
+
+.mila-tp-summary-big {
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 15.5px;
+  font-weight: 700;
+  color: #171410;
+  margin-bottom: 4px;
+}
+
+.mila-tp-party-meta {
+  font-size: 11.5px;
+  color: #5b5449;
+  line-height: 1.4;
+}
+
+.mila-tp-valid-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+  font-size: 10.5px;
+  color: #766d5f;
+}
+
+.mila-tp-valid-row .mila-tp-input {
+  width: 140px;
+  font-size: 11px;
+  background: #ffffff;
+  border: 1px solid #dfd7c6;
+  padding: 2px 5px;
+}
+
+.mila-tp-branded .mila-tp-title {
+  font-size: 26px;
+  font-weight: 700;
+  color: #171410;
+  margin-bottom: 6px;
+}
+
+.mila-tp-title-bar {
+  width: 72px;
+  height: 3.5px;
+  background: #b5945b;
+  margin-bottom: 12px;
+  border-radius: 2px;
+}
+
+.mila-tp-branded .mila-tp-h2 {
+  font-weight: 700;
+  color: #171410;
+  border-bottom: 1.5px solid #c9ac78;
+  padding-bottom: 4px;
+  margin: 22px 0 10px;
+}
+
+.mila-tp-branded .mila-tp-h3 {
+  color: #8f6f39;
+  font-weight: 700;
+}
+
+.mila-tp-branded .mila-tp-table th {
+  background: #171511;
+  color: #ead5b0;
+  border-color: #2f2922;
+  text-transform: uppercase;
+  font-size: 10.5px;
+  letter-spacing: 0.7px;
+  font-weight: 700;
+}
+
+.mila-tp-branded .mila-tp-table th .mila-tp-th-input {
+  color: #ead5b0;
+  text-transform: uppercase;
+  font-size: 10.5px;
+  letter-spacing: 0.7px;
+}
+
+.mila-tp-branded .mila-tp-table td {
+  border-color: #e7decb;
+}
+
+.mila-tp-branded .mila-tp-table tbody tr:nth-child(even) td {
+  background: #fcfaf6;
+}
+
+.mila-tp-branded .mila-tp-gantt-box {
+  background: #faf7f0;
+  border: 1px solid #e7decb;
+}
+
+.mila-tp-branded .mila-tp-gantt-title {
+  font-family: Georgia, "Times New Roman", serif;
+  color: #171410;
+}
+
+.mila-tp-branded .mila-tp-gantt-months {
+  color: #8f6f39;
+  font-weight: 700;
+  border-bottom-color: #c9ac78;
+  text-transform: uppercase;
+  font-size: 10px;
+  letter-spacing: 0.5px;
+}
+
+.mila-tp-branded .mila-tp-gantt-bar {
+  background: linear-gradient(90deg, #ad884b, #e6cea0);
+  border-color: #8f6f39;
+}
+
+.mila-tp-branded .mila-tp-gantt-diamond {
+  background: #171511;
+  border: 1.8px solid #c9ac78;
+}
+
+.mila-tp-branded .mila-tp-gantt-mileline {
+  border-left-color: #b5945b;
+}
+
+.mila-tp-branded .mila-tp-gantt-note-bold {
+  color: #8f6f39;
+}
+
+.mila-tp-branded .mila-tp-check {
+  accent-color: #171511;
+}
+
+.mila-tp-sign-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 20px;
+  margin-top: 28px;
+  padding-top: 12px;
+}
+
+.mila-tp-seal-preview img {
+  max-width: 96px;
+  max-height: 96px;
+  object-fit: contain;
+}
+
+.mila-tp-sig-right {
+  text-align: right;
+  min-width: 220px;
+}
+
+.mila-tp-sig-company {
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 15px;
+  font-weight: 700;
+  color: #171410;
+  margin-bottom: 6px;
+}
+
+.mila-tp-sig-img {
+  max-width: 170px;
+  max-height: 44px;
+  object-fit: contain;
+  display: block;
+  margin-left: auto;
+}
+
+.mila-tp-sig-spacer {
+  height: 36px;
+}
+
+.mila-tp-sig-line {
+  border-top: 1.4px solid #b5a892;
+  margin: 4px 0 5px;
+}
+
+.mila-tp-sig-name {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #171410;
+}
+
+.mila-tp-sig-role {
+  font-size: 11px;
+  color: #6e6558;
+}
+
+.mila-tp-accept-card {
+  margin-top: 18px;
+  background: #faf7f0;
+  border: 1.5px solid #d9c9a9;
+  border-left: 5px solid #b5945b;
+  border-radius: 10px;
+  padding: 14px 18px;
+}
+
+.mila-tp-accept-title {
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 13.5px;
+  font-weight: 700;
+  color: #8f6f39;
+  letter-spacing: 0.6px;
+  margin-bottom: 6px;
+}
+
+.mila-tp-accept-note {
+  font-family: Georgia, "Times New Roman", serif;
+  font-style: italic;
+  font-size: 12px;
+  color: #413b33;
+  margin: 0 0 14px;
+}
+
+.mila-tp-accept-grid {
+  display: grid;
+  grid-template-columns: 1fr 190px;
+  gap: 16px;
+  align-items: end;
+}
+
+.mila-tp-accept-fields {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px 18px;
+}
+
+.mila-tp-af-val {
+  min-height: 22px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #171410;
+}
+
+.mila-tp-af-lbl {
+  border-top: 1.2px solid #b5a892;
+  padding-top: 4px;
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.6px;
+  color: #766d5f;
+}
+
+.mila-tp-seal-box {
+  height: 86px;
+  border: 1.5px dashed #c9ac78;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.7px;
+  color: #8f6f39;
+  text-align: center;
+  padding: 8px;
+}
+
+.mila-tp-colophon {
+  margin-top: 22px;
+  padding-top: 10px;
+  border-top: 1px solid #e7decb;
+  text-align: center;
+  font-size: 11px;
+  color: #766d5f;
+}
+
+@media (max-width: 720px) {
+  .mila-tp-branded {
+    padding: 0 16px 32px;
+  }
+  .mila-tp-top-ribbon {
+    margin: 0 -16px 20px;
+  }
+  .mila-tp-brand-right {
+    text-align: left;
+  }
+  .mila-tp-meta-grid {
+    justify-content: start;
+  }
+  .mila-tp-meta-val {
+    text-align: left;
+  }
+  .mila-tp-party-row,
+  .mila-tp-accept-grid,
+  .mila-tp-accept-fields {
+    grid-template-columns: 1fr;
+  }
+}

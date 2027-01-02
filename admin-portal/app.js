@@ -9794,7 +9794,8 @@
         adminClients: state.data.clients || [],
         adminEnquiries: state.data.enquiries || [],
         onOpenInvoice: () => setModule("invoices"),
-        onOpenProposal: () => setModule("service_proposal")
+        onOpenProposal: () => setModule("service_proposal"),
+        onOpenTransformationProposal: () => setModule("transformation_proposal")
       });
       return;
     }
@@ -9945,7 +9946,8 @@
     container.appendChild(studioHost);
     if (window.MilaTransformationProposalStudio && typeof window.MilaTransformationProposalStudio.render === "function") {
       window.MilaTransformationProposalStudio.render(studioHost, {
-        showToast
+        showToast,
+        defaultLogoPath: "./icon-192.png"
       });
       return;
     }

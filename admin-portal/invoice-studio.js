@@ -4409,6 +4409,15 @@
                 onClick: loadKatheCoffeeProposalTemplate
               })
             : null,
+          isQuoteMode && typeof opts.onOpenTransformationProposal === "function"
+            ? el("button", {
+                type: "button",
+                className: "mila-p-preset",
+                style: "border-color:#8f6f39;background:rgba(181,148,91,0.22);color:#171410;font-weight:700;",
+                text: "★ SOL55 Transformation Proposal (16-Page MILA Deck)",
+                onClick: () => opts.onOpenTransformationProposal()
+              })
+            : null,
           isQuoteMode
             ? el("button", {
                 type: "button",

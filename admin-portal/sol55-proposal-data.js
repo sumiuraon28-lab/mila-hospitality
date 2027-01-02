@@ -3,13 +3,24 @@
 
   const SOL55_TEMPLATE = {
     id: "sol55_transformation_proposal_v1",
-    slug: "SOL55_Transformation_Proposal_-_Mila_Hospitality",
+    slug: "SOL55_Transformation_Proposal_-_MILA_Hospitality_Consultant",
+    proposalNumber: "MILA-PR-2027-055",
     clientName: "SOL55 Community Bar, Koramangala",
+    clientContact: "Management Team",
+    clientAddress: "749, 10th Main Road, 80 Feet Road, 4th Block, Koramangala, Bengaluru 560034",
+    clientPhone: "",
+    clientEmail: "",
+    engagementLabel: "6-Month Transformation Engagement",
     title: "SOL55 Community Bar, Koramangala — Transformation Proposal",
     dateText: "Jan 2, 2027",
+    validUntil: "2027-01-31",
     author: "Chef Seemanta Baruah ( Sam )",
-    subtitle: "Prepared by Mila Hospitality for the management of SOL55 Community Bar.",
+    subtitle: "Prepared by MILA Hospitality Consultant for the management of SOL55 Community Bar.",
     status: "READY",
+    acceptanceNote: "We have reviewed and approved the above Proposal, Scope of Work, and Deliverables. Please proceed to share the commercial quotation.",
+    acceptName: "",
+    acceptDesignation: "",
+    acceptDate: "",
     updatedAt: "2027-01-02T00:00:00.000Z",
     blocks: [
       { id: "b_01", type: "h2", text: "Executive summary" },
@@ -488,11 +499,11 @@
         ]
       },
 
-      { id: "b_80", type: "h2", text: "Mila Hospitality scope and deliverables" },
+      { id: "b_80", type: "h2", text: "MILA Hospitality Consultant scope and deliverables" },
       {
         id: "b_81",
         type: "p",
-        text: "Mila Hospitality leads the transformation end to end, over a six-month engagement, from diagnosis to relaunch at the start of month 3 and four months of support after it."
+        text: "MILA Hospitality Consultant leads the transformation end to end, over a six-month engagement, from diagnosis to relaunch at the start of month 3 and four months of support after it."
       },
       {
         id: "b_82",
@@ -537,7 +548,7 @@
         type: "numbered",
         items: [
           "Site walk-through with the SOL55 team.",
-          "Mila Hospitality shares the audit findings, a confirmed zone plan and a detailed implementation plan.",
+          "MILA Hospitality Consultant shares the audit findings, a confirmed zone plan and a detailed implementation plan.",
           "Sign-off on concept and timeline, then the six-month engagement starts."
         ]
       }
