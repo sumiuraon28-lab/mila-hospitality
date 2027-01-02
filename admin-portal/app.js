@@ -262,6 +262,7 @@
     { id: "invoices", label: "Client Invoices (PDF)", shortLabel: "Invoices", icon: "file", desc: "Edit, save, delete & share invoice PDFs", group: "Executive", roles: ["SUPER_ADMIN", "CONSULTANT", "RECRUITMENT_ADMIN", "CONTENT_ADMIN", "REPORTING_ADMIN"], writeRoles: ["SUPER_ADMIN", "CONSULTANT", "RECRUITMENT_ADMIN", "CONTENT_ADMIN", "REPORTING_ADMIN"] },
     { id: "quotations", label: "Client Quotations (PDF)", shortLabel: "Quotes", icon: "clipboard", desc: "Create, edit, delete & share service quotes", group: "Executive", roles: ["SUPER_ADMIN", "CONSULTANT", "RECRUITMENT_ADMIN", "CONTENT_ADMIN", "REPORTING_ADMIN"], writeRoles: ["SUPER_ADMIN", "CONSULTANT", "RECRUITMENT_ADMIN", "CONTENT_ADMIN", "REPORTING_ADMIN"] },
     { id: "service_proposal", label: "Service Proposal Checklist (PDF)", shortLabel: "Proposal", icon: "clipboard", desc: "Send owner full service list to choose before quoting", group: "Executive", roles: ["SUPER_ADMIN", "CONSULTANT", "RECRUITMENT_ADMIN", "CONTENT_ADMIN", "REPORTING_ADMIN"], writeRoles: ["SUPER_ADMIN", "CONSULTANT", "RECRUITMENT_ADMIN", "CONTENT_ADMIN", "REPORTING_ADMIN"] },
+    { id: "transformation_proposal", label: "Transformation Proposals (PDF)", shortLabel: "Deck", icon: "book", desc: "Editable multi-page decks (SOL55 loaded) with charts & PDF export", group: "Executive", roles: ["SUPER_ADMIN", "CONSULTANT", "RECRUITMENT_ADMIN", "CONTENT_ADMIN", "REPORTING_ADMIN"], writeRoles: ["SUPER_ADMIN", "CONSULTANT", "RECRUITMENT_ADMIN", "CONTENT_ADMIN", "REPORTING_ADMIN"] },
     { id: "service_agreement", label: "Hospitality Staffing Service Agreement (PDF)", shortLabel: "Agreement", icon: "file", desc: "Staffing & service agreements (6% / 90-day)", group: "Executive", roles: ["SUPER_ADMIN", "CONSULTANT", "RECRUITMENT_ADMIN", "CONTENT_ADMIN", "REPORTING_ADMIN"], writeRoles: ["SUPER_ADMIN", "CONSULTANT", "RECRUITMENT_ADMIN", "CONTENT_ADMIN", "REPORTING_ADMIN"] },
     { id: "shareholder_agreement", label: "Shareholder & Partnership Agreement (PDF)", shortLabel: "Shareholder", icon: "users", desc: "A4 bond paper equity, seal & partner deed", group: "Executive", roles: ["SUPER_ADMIN", "CONSULTANT", "RECRUITMENT_ADMIN", "CONTENT_ADMIN", "REPORTING_ADMIN"], writeRoles: ["SUPER_ADMIN", "CONSULTANT", "RECRUITMENT_ADMIN", "CONTENT_ADMIN", "REPORTING_ADMIN"] },
     { id: "mou_pdf", label: "MOU — Memorandum of Understanding (PDF)", shortLabel: "MOU", icon: "file", desc: "Formal A4 client & partner MOU with clauses", group: "Executive", roles: ["SUPER_ADMIN", "CONSULTANT", "RECRUITMENT_ADMIN", "CONTENT_ADMIN", "REPORTING_ADMIN"], writeRoles: ["SUPER_ADMIN", "CONSULTANT", "RECRUITMENT_ADMIN", "CONTENT_ADMIN", "REPORTING_ADMIN"] },
@@ -2126,6 +2127,16 @@
         })
       );
     }
+    if (allowedIds.has("transformation_proposal")) {
+      quickButtons.push(
+        el("button", {
+          className: "btn btn-gold",
+          type: "button",
+          text: "SOL55 Transformation Proposal (PDF)",
+          onClick: () => setModule("transformation_proposal")
+        })
+      );
+    }
     if (allowedIds.has("service_agreement")) {
       quickButtons.push(
         el("button", {
@@ -2323,7 +2334,7 @@
       {
         eyebrow: "Daily Operations",
         title: "Revenue, Invoices, Quotes & Leads",
-        ids: ["website_visitors", "growth_hub", "invoices", "quotations", "service_proposal", "service_agreement", "shareholder_agreement", "mou_pdf", "founder_agreement", "terms_pdf", "enquiries", "users", "vacancies", "applications", "candidates", "cvs"]
+        ids: ["website_visitors", "growth_hub", "invoices", "quotations", "service_proposal", "transformation_proposal", "service_agreement", "shareholder_agreement", "mou_pdf", "founder_agreement", "terms_pdf", "enquiries", "users", "vacancies", "applications", "candidates", "cvs"]
       }
     ];
 
@@ -9712,6 +9723,7 @@
       { id: "invoices", label: "Invoices (PDF)" },
       { id: "quotations", label: "Quotations (PDF)" },
       { id: "service_proposal", label: "Service Proposal Checklist (PDF)" },
+      { id: "transformation_proposal", label: "Transformation Proposals (PDF)" },
       { id: "service_agreement", label: "Staffing Service Agreement (PDF)" },
       { id: "shareholder_agreement", label: "Shareholder Agreement (PDF)" },
       { id: "mou_pdf", label: "MOU (PDF)" },
@@ -9927,6 +9939,23 @@
     );
   }
 
+  function renderTransformationProposalLauncher(container) {
+    renderPdfStudiosQuickStrip(container, "transformation_proposal");
+    const studioHost = el("div");
+    container.appendChild(studioHost);
+    if (window.MilaTransformationProposalStudio && typeof window.MilaTransformationProposalStudio.render === "function") {
+      window.MilaTransformationProposalStudio.render(studioHost, {
+        showToast
+      });
+      return;
+    }
+    renderModuleHeader(
+      studioHost,
+      "MILA Transformation Proposals (PDF)",
+      "Reload this page to load the Transformation Proposal PDF Studio."
+    );
+  }
+
   function renderActiveModule() {
     const mod = MODULES.find((m) => m.id === state.activeModule) || MODULES[0];
     const groupEl = document.getElementById("topbarGroupLabel");
@@ -9940,6 +9969,7 @@
       case "invoices": renderClientInvoicesLauncher(container); break;
       case "quotations": renderClientQuotationsLauncher(container); break;
       case "service_proposal": renderServiceProposalLauncher(container); break;
+      case "transformation_proposal": renderTransformationProposalLauncher(container); break;
       case "service_agreement": renderServiceAgreementLauncher(container); break;
       case "shareholder_agreement": renderShareholderAgreementLauncher(container); break;
       case "mou_pdf": renderMouPdfLauncher(container); break;
