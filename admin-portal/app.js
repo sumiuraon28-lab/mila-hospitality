@@ -1512,7 +1512,7 @@
           tasks.push(
             (async () => {
               const pageSize = 1000;
-              const maxRows = notifyUser ? 5000 : 2000;
+              const maxRows = notifyUser ? 20000 : 10000;
               const collected = [];
               for (let offset = 0; offset < maxRows; offset += pageSize) {
                 const batch = await apiFetch(
@@ -1586,10 +1586,18 @@
 
       const enqBadge = document.getElementById("topbarEnqBadge");
       const bellBadge = document.getElementById("topbarBellBadge");
+      const bellBtn = document.getElementById("topbarBellBtn");
       if (enqBadge) enqBadge.textContent = String((state.data.enquiries || []).length);
       if (bellBadge) {
-        const visitsCount = (state.data.websiteVisits || []).filter((v) => (v.event_type || "page_view") === "page_view").length;
+        const allVisits = state.data.websiteVisits || [];
+        const visitsCount = allVisits.filter((v) => (v.event_type || "page_view") === "page_view").length;
+        const tapCount = Math.max(0, allVisits.length - visitsCount);
         bellBadge.textContent = String(visitsCount);
+        if (bellBtn) {
+          bellBtn.title = tapCount > 0
+            ? `Live Website Visitors: ${visitsCount} page views • ${tapCount} WhatsApp/Call/App taps (${allVisits.length} total)`
+            : `Live Website Visitors: ${visitsCount} page views`;
+        }
       }
 
       renderSidebar();

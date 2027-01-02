@@ -319,6 +319,18 @@
     }
 
     const allRows = Array.isArray(state.data.websiteVisits) ? state.data.websiteVisits : [];
+    const totalPageViews = allRows.filter((r) => (r.event_type || "page_view") === "page_view").length;
+    const totalTapEvents = Math.max(0, allRows.length - totalPageViews);
+    const bellBadge = document.getElementById("topbarBellBadge");
+    const bellBtn = document.getElementById("topbarBellBtn");
+    if (bellBadge) {
+      bellBadge.textContent = String(totalPageViews);
+    }
+    if (bellBtn) {
+      bellBtn.title = totalTapEvents > 0
+        ? "Live Website Visitors: " + totalPageViews + " page views • " + totalTapEvents + " WhatsApp/Call/App taps (" + allRows.length + " total)"
+        : "Live Website Visitors: " + totalPageViews + " page views";
+    }
     const baseFiltered = filterByRangeDeviceEvent(allRows);
     const availableStates = topCounts(
       baseFiltered.filter((r) => (r.event_type || "page_view") === "page_view"),
@@ -377,17 +389,23 @@
         "padding:14px 16px;margin-bottom:18px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;"
     });
     const rangeWrap = el("div", { style: "display:flex;flex-wrap:wrap;gap:8px;" });
+    const allRangeLabel = totalTapEvents > 0
+      ? "All (" + totalPageViews + " views + " + totalTapEvents + " taps)"
+      : "All (" + totalPageViews + ")";
     [
-      ["today", "Today"],
-      ["7d", "Last 7 Days"],
-      ["30d", "Last 30 Days"],
-      ["all", "All (" + allRows.length + ")"]
-    ].forEach(([val, label]) => {
+      ["today", "Today", "Filter to visits from midnight IST today"],
+      ["7d", "Last 7 Days", "Filter to the last 7 days"],
+      ["30d", "Last 30 Days", "Filter to the last 30 days"],
+      ["all", allRangeLabel, totalTapEvents > 0
+        ? totalPageViews + " page views + " + totalTapEvents + " WhatsApp/Call/App button taps = " + allRows.length + " total logged events"
+        : totalPageViews + " total page views"]
+    ].forEach(([val, label, tip]) => {
       rangeWrap.appendChild(
         el("button", {
           type: "button",
           className: uiRange === val ? "btn btn-gold btn-sm" : "btn btn-outline btn-sm",
           text: label,
+          title: tip,
           onClick: () => {
             uiRange = val;
             container.replaceChildren();
