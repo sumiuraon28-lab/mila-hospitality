@@ -29,6 +29,7 @@ copyRecursive(path.join(root, "services"), path.join(outDir, "services"));
 copyRecursive(path.join(root, "guides"), path.join(outDir, "guides"));
 copyRecursive(path.join(root, "tools"), path.join(outDir, "tools"));
 copyRecursive(path.join(root, "profile"), path.join(outDir, "profile"));
+copyRecursive(path.join(root, "careers"), path.join(outDir, "careers"));
 if (fs.existsSync(path.join(root, "invoice"))) {
   copyRecursive(path.join(root, "invoice"), path.join(outDir, "invoice"));
   copyFileSafe("admin-portal/icon-192.png", "invoice/icon-192.png");
