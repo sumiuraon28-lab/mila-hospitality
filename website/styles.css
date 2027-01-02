@@ -3349,3 +3349,478 @@ textarea {
     grid-template-columns: 1fr;
   }
 }
+
+/* ============================================================================
+   chefmn.in Same-to-Same Layout Architecture & Visual Geometry
+   ============================================================================ */
+
+/* 1. Header: Bold DM Serif Display amber-gold links + clean spacing */
+.site-header .nav-inner {
+  min-height: 78px;
+}
+
+.site-header .nav-links {
+  gap: 28px;
+}
+
+.site-header .nav-links a {
+  font-family: var(--font-display);
+  font-size: 1.12rem;
+  font-weight: 400;
+  letter-spacing: 0.01em;
+  color: #fcbd14;
+  text-transform: none;
+}
+
+.site-header .nav-links a:hover {
+  color: #ffffff;
+}
+
+/* 2. Centered Full-Bleed Editorial Hero (same-to-same chefmn.in hero) */
+.hero {
+  min-height: 86vh;
+  display: flex;
+  align-items: center;
+  padding: 132px 0 88px;
+  border-bottom: 3px solid #fcbd14;
+  text-align: center;
+}
+
+.hero-bg::after {
+  background:
+    radial-gradient(circle at 50% 42%, rgba(252, 189, 20, 0.14), transparent 52%),
+    linear-gradient(180deg, rgba(15, 15, 15, 0.72) 0%, rgba(15, 15, 15, 0.68) 48%, #0f0f0f 100%) !important;
+}
+
+.hero-shell {
+  display: flex !important;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 28px;
+  max-width: 960px;
+  margin-inline: auto;
+}
+
+.hero-content {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  max-width: 900px;
+}
+
+.hero-content .eyebrow {
+  justify-content: center;
+  font-size: 0.78rem;
+  letter-spacing: 0.28em;
+  color: #fcbd14;
+}
+
+.hero-content .eyebrow::after {
+  content: "";
+  width: 28px;
+  height: 1px;
+  background: #fcbd14;
+}
+
+.hero-title {
+  font-family: var(--font-display);
+  font-size: clamp(2.6rem, 5vw, 4.35rem);
+  font-weight: 400;
+  line-height: 1.1;
+  color: #ffe3a3;
+  max-width: 880px;
+  margin: 18px 0 18px;
+  text-wrap: balance;
+}
+
+.hero-title em {
+  color: #fcbd14;
+  font-style: italic;
+}
+
+.hero-subtitle {
+  max-width: 680px;
+  margin: 0 auto 30px;
+  text-align: center;
+  font-size: clamp(1rem, 1.3vw, 1.14rem);
+  color: #e8e6e1;
+}
+
+.hero-cta-row,
+.hero-trust-row {
+  justify-content: center;
+}
+
+/* Slim dual-path bar underneath hero headline instead of blocking right half */
+.hero-dossier {
+  width: 100%;
+  max-width: 920px;
+  padding: 20px 22px;
+  background: rgba(16, 16, 15, 0.88);
+  border: 1px solid rgba(252, 189, 20, 0.45);
+  border-top: 3px solid #fcbd14;
+  border-radius: 14px;
+  text-align: left;
+  box-shadow: 0 22px 54px rgba(0, 0, 0, 0.45);
+}
+
+.hero-dossier .dossier-crest-row,
+.hero-dossier .dossier-lead {
+  display: none;
+}
+
+.hero-dossier .dossier-tracks {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.hero-dossier .dossier-contact-strip {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid rgba(252, 189, 20, 0.22);
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  font-size: 0.86rem;
+}
+
+/* 3. Centered Editorial Section Headers + Signature Amber Divider Rule */
+.section,
+#what-we-do,
+#team {
+  padding: clamp(72px, 7.5vw, 108px) 0;
+}
+
+.section-header,
+.section-header-row,
+#what-we-do .core-head,
+#team .team-head {
+  text-align: center;
+  margin-left: auto;
+  margin-right: auto;
+  max-width: 820px;
+}
+
+.section-header-row {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+  margin-bottom: 40px;
+}
+
+.section-header .eyebrow,
+#what-we-do .core-head .eyebrow,
+#team .team-head .eyebrow {
+  justify-content: center;
+  color: #fcbd14;
+}
+
+.section-light .section-header .eyebrow,
+.section-light .core-head .eyebrow,
+.section-light .team-head .eyebrow {
+  color: #8a5a00;
+}
+
+.section-header .eyebrow::after,
+#what-we-do .core-head .eyebrow::after,
+#team .team-head .eyebrow::after {
+  content: "";
+  width: 28px;
+  height: 1px;
+  background: currentColor;
+}
+
+.section-title,
+#what-we-do-title,
+#team-title {
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: clamp(2.15rem, 3.8vw, 3.25rem);
+  line-height: 1.12;
+  letter-spacing: -0.01em;
+}
+
+.section-title::after,
+#what-we-do-title::after,
+#team-title::after {
+  content: "";
+  display: block;
+  width: 72px;
+  height: 3px;
+  background: #fcbd14;
+  border-radius: 99px;
+  margin: 16px auto 0;
+}
+
+#about .section-title,
+#mixology .section-title,
+#faq .section-title {
+  text-align: left;
+}
+
+#about .section-title::after,
+#mixology .section-title::after,
+#faq .section-title::after {
+  margin-left: 0;
+}
+
+.section-desc,
+#what-we-do .core-lead,
+#team .team-lead {
+  margin-left: auto;
+  margin-right: auto;
+}
+
+#about .section-desc,
+#mixology .section-desc,
+#faq .section-desc {
+  margin-left: 0;
+}
+
+/* 4. chefmn.in Our Story Split (#about) */
+#about .about-grid {
+  gap: 54px;
+  align-items: center;
+}
+
+#about .about-media img {
+  border: 2px solid rgba(252, 189, 20, 0.42);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+}
+
+/* 5. chefmn.in Stacked New Business / Existing Business Horizontal Bands */
+.cmn-band-block {
+  margin-top: 44px;
+}
+
+.cmn-band-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  padding-bottom: 14px;
+  margin-bottom: 22px;
+  border-bottom: 2px solid #fcbd14;
+}
+
+.cmn-band-head h3 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(1.95rem, 3vw, 2.55rem);
+  font-weight: 400;
+  color: #10100f;
+  line-height: 1.1;
+}
+
+.cmn-band-head span {
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: #8a5a00;
+}
+
+.cmn-tile-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.cmn-tile {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-height: 168px;
+  padding: 22px 18px;
+  background: #1a1a1a;
+  color: #ffffff !important;
+  border: 1px solid rgba(252, 189, 20, 0.34);
+  border-top: 4px solid #fcbd14;
+  border-radius: 12px;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.16);
+  transition: transform 0.22s ease, border-color 0.22s ease, background 0.22s ease;
+}
+
+.cmn-tile--existing {
+  background: #242021;
+  border-top-color: #b45309;
+}
+
+.cmn-tile:hover {
+  transform: translateY(-4px);
+  border-color: #fcbd14;
+  background: #10100f;
+}
+
+.cmn-tile-num {
+  font-family: var(--font-display);
+  font-size: 1.55rem;
+  color: #fcbd14;
+  line-height: 1;
+  margin-bottom: 12px;
+}
+
+.cmn-tile strong {
+  display: block;
+  font-family: var(--font-display);
+  font-size: 1.24rem;
+  font-weight: 400;
+  line-height: 1.25;
+  color: #ffe3a3;
+  margin-bottom: 12px;
+}
+
+.cmn-tile small {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #fcbd14;
+}
+
+/* 6. Signature Amber "Ask Us Anything" Callout Banner */
+.ask-banner {
+  background: #fcbd14;
+  color: #10100f;
+  padding: clamp(54px, 6vw, 76px) 0;
+  text-align: center;
+  border-top: 2px solid #ffe3a3;
+  border-bottom: 2px solid #10100f;
+}
+
+.ask-banner-kicker {
+  font-size: 0.78rem;
+  font-weight: 900;
+  letter-spacing: 0.26em;
+  text-transform: uppercase;
+  color: #10100f;
+  margin-bottom: 10px;
+}
+
+.ask-banner h2 {
+  margin: 0 auto 14px;
+  max-width: 820px;
+  font-family: var(--font-display);
+  font-size: clamp(2rem, 3.6vw, 3rem);
+  font-weight: 400;
+  line-height: 1.12;
+  color: #10100f;
+}
+
+.ask-banner p {
+  margin: 0 auto 26px;
+  max-width: 640px;
+  font-size: 1.02rem;
+  color: #242021;
+  font-weight: 500;
+}
+
+.ask-banner-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 14px;
+}
+
+.ask-banner .btn-dark {
+  background: #10100f;
+  color: #fcbd14;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  padding: 13px 26px;
+  border-radius: 10px;
+}
+
+.ask-banner .btn-dark:hover {
+  background: #242021;
+  color: #ffffff;
+}
+
+.ask-banner .btn-dark-outline {
+  background: transparent;
+  color: #10100f;
+  border: 2px solid #10100f;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  padding: 11px 24px;
+  border-radius: 10px;
+}
+
+.ask-banner .btn-dark-outline:hover {
+  background: #10100f;
+  color: #fcbd14;
+}
+
+/* 7. Centered Filter Tabs & Symmetrical Dark Cards */
+.filter-bar {
+  justify-content: center;
+}
+
+.division-card,
+.sector-card,
+.blueprint-step,
+.platform-card {
+  border-top: 3px solid #fcbd14;
+  background: #1a1a1a;
+}
+
+.division-card .card-title,
+.sector-card .card-title,
+.blueprint-step h3,
+.platform-card h3 {
+  font-family: var(--font-display);
+  font-weight: 400;
+  color: #ffe3a3;
+}
+
+/* 8. Team Grid Symmetry & Centered CTA */
+.team-grid article {
+  text-align: center;
+}
+
+.team-footer-cta {
+  text-align: center;
+}
+
+@media (max-width: 1120px) {
+  .cmn-tile-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 780px) {
+  .hero {
+    min-height: auto;
+    padding: 116px 0 64px;
+  }
+
+  .hero-dossier .dossier-tracks {
+    grid-template-columns: 1fr;
+  }
+
+  .cmn-tile-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .cmn-band-head {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
+
+@media (max-width: 520px) {
+  .cmn-tile-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
