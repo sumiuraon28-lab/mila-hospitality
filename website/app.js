@@ -859,7 +859,11 @@
       const titleEl = document.getElementById("hero-title");
       const subEl = document.getElementById("hero-subtitle");
       if (badgeEl && heroRow.eyebrow) badgeEl.textContent = String(heroRow.eyebrow).trim();
-      if (titleEl && heroRow.headline) titleEl.textContent = String(heroRow.headline).trim();
+      if (titleEl && heroRow.headline) {
+        const cmsHeadline = String(heroRow.headline).trim();
+        const isLegacyDefault = cmsHeadline.toLowerCase().replace(/\s+/g, " ") === "elevating standards across hospitality";
+        if (!isLegacyDefault) titleEl.textContent = cmsHeadline;
+      }
       if (subEl && heroRow.subheadline) subEl.textContent = String(heroRow.subheadline).trim();
     }
 
